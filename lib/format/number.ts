@@ -23,6 +23,10 @@ function resolveFractionDigits(
   return digits;
 }
 
+function defaultFractionDigits(value: number, unit: AmountUnit): number {
+  return unit === "円" && !Number.isInteger(value) ? 2 : 0;
+}
+
 function formatNumber(
   value: number,
   fractionDigits: number,
@@ -57,7 +61,10 @@ export function formatAmount(
   }
 
   assertFinite(value);
-  const digits = resolveFractionDigits(fractionDigits, 0);
+  const digits = resolveFractionDigits(
+    fractionDigits,
+    defaultFractionDigits(value, unit),
+  );
   return `${formatNumber(value, digits, signDisplay)}${unit}`;
 }
 

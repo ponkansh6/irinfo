@@ -18,6 +18,11 @@ describe("formatAmount", () => {
     expect(formatAmount(1234567, "円")).toBe("1,234,567円");
   });
 
+  it("円単位の小数を落とさずに表示する", () => {
+    expect(formatAmount(6.15, "円")).toBe("6.15円");
+    expect(formatAmount(12.2, "円")).toBe("12.20円");
+  });
+
   it("指定した小数桁で丸める", () => {
     expect(formatAmount(1234.56, "億円", { fractionDigits: 1 })).toBe(
       "1,234.6億円",

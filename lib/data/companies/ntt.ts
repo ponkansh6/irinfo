@@ -115,7 +115,7 @@ export const nttMetrics: FinancialMetric[] = [
   },
 ];
 
-export const nttGuidance: Guidance[] = [
+export const nttForecastGuidance: Guidance[] = [
   {
     label: "通期営業収益予想",
     value: 15_080_000,
@@ -151,6 +151,9 @@ export const nttGuidance: Guidance[] = [
     sourceUrl: KESSAN_URL,
     retrievedAt: RETRIEVED_AT,
   },
+];
+
+export const nttDividendGuidance: Guidance[] = [
   {
     label: "年間配当予想",
     value: 5.40,
@@ -165,6 +168,11 @@ export const nttGuidance: Guidance[] = [
     sourceUrl: KESSAN_URL,
     retrievedAt: RETRIEVED_AT,
   },
+];
+
+export const nttGuidance: Guidance[] = [
+  ...nttForecastGuidance,
+  ...nttDividendGuidance,
 ];
 
 export const nttEarningsSummary: EarningsSummary = {

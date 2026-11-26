@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { EarningsSummaryView } from "@/components/earnings-summary/earnings-summary";
+import { GuidanceView } from "@/components/guidance/guidance";
 import { PresentationList } from "@/components/presentation-list/presentation-list";
 import {
   nttCompany,
+  nttDividendGuidance,
   nttEarningsSummary,
+  nttForecastGuidance,
+  nttKessanSource,
   nttPresentation,
 } from "@/lib/data/companies/ntt";
 
@@ -18,6 +22,9 @@ const companies = [
     company: nttCompany,
     period: nttEarningsSummary.period,
     summary: nttEarningsSummary,
+    forecast: nttForecastGuidance,
+    dividends: nttDividendGuidance,
+    guidanceSources: [nttKessanSource],
     presentation: nttPresentation,
   },
 ];
@@ -76,6 +83,18 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
         </p>
       </div>
       <EarningsSummaryView summary={entry.summary} />
+      <GuidanceView
+        title="通期業績予想"
+        caption={`${entry.period.label} の通期業績予想`}
+        items={entry.forecast}
+        sources={entry.guidanceSources}
+      />
+      <GuidanceView
+        title="配当"
+        caption={`${entry.period.label} の配当`}
+        items={entry.dividends}
+        sources={entry.guidanceSources}
+      />
       <PresentationList presentation={entry.presentation} />
     </main>
   );
