@@ -111,153 +111,166 @@ export function QuarterlyChart({ series }: QuarterlyChartProps) {
   return (
     <figure className={styles.figure}>
       <h3 className={styles.title}>{series.label}</h3>
-      <svg
-        className={styles.chart}
-        viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
-        role="img"
-        focusable="false"
+      <p id={`quarterly-chart-${series.key}-scroll-hint`} className={styles.scrollHint}>
+        グラフは横にスクロールできます
+      </p>
+      <div
+        className={styles.chartViewport}
+        role="region"
+        aria-label={`${series.label}のグラフ`}
+        aria-describedby={`quarterly-chart-${series.key}-scroll-hint`}
+        tabIndex={0}
       >
-        <title>{series.label}の2024年度Q1〜2026年度Q2四半期別推移</title>
-        <desc>{description}</desc>
-        <text className={styles.unitLabel} x={PLOT_LEFT} y={VIEW_HEIGHT - 2}>
-          （{series.unit}）
-        </text>
-        {groupStartIndex.map((start, groupIndex) => {
-          const count = groupIndex === 2 ? 2 : 4;
-          const center =
-            PLOT_LEFT +
-            SLOT_WIDTH * (start + (count - 1) / 2) +
-            GROUP_GAP * groupIndex;
-          return (
-            <text
-              key={YEAR_LABELS[groupIndex]}
-              className={styles.groupLabel}
-              x={center}
-              y={16}
-              textAnchor="middle"
-            >
-              {YEAR_LABELS[groupIndex]}年度
-            </text>
-          );
-        })}
-        <text className={styles.groupNote} x={PLOT_RIGHT} y={30} textAnchor="end">
-          2026年度はQ2まで公表済み
-        </text>
-        {ticks.map((tick) => {
-          const y = yOf(tick);
-          return (
-            <g key={tick}>
+        <svg
+          className={styles.chart}
+          viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
+          role="img"
+          focusable="false"
+        >
+          <title>{`${series.label}の2024年度Q1〜2026年度Q2四半期別推移`}</title>
+          <desc>{description}</desc>
+          <text className={styles.unitLabel} x={PLOT_LEFT} y={VIEW_HEIGHT - 2}>
+            （{series.unit}）
+          </text>
+          {groupStartIndex.map((start, groupIndex) => {
+            const count = groupIndex === 2 ? 2 : 4;
+            const center =
+              PLOT_LEFT +
+              SLOT_WIDTH * (start + (count - 1) / 2) +
+              GROUP_GAP * groupIndex;
+            return (
+              <text
+                key={YEAR_LABELS[groupIndex]}
+                className={styles.groupLabel}
+                x={center}
+                y={16}
+                textAnchor="middle"
+              >
+                {YEAR_LABELS[groupIndex]}年度
+              </text>
+            );
+          })}
+          <text className={styles.groupNote} x={PLOT_RIGHT} y={30} textAnchor="end">
+            2026年度はQ2まで公表済み
+          </text>
+          {ticks.map((tick) => {
+            const y = yOf(tick);
+            return (
+              <g key={tick}>
+                <line
+                  className={tick === 0 ? styles.baseline : styles.grid}
+                  x1={PLOT_LEFT}
+                  x2={PLOT_RIGHT}
+                  y1={y}
+                  y2={y}
+                />
+                <text
+                  className={styles.tickLabel}
+                  x={PLOT_LEFT - 8}
+                  y={y + 4}
+                  textAnchor="end"
+                >
+                  {formatTick(tick)}
+                </text>
+              </g>
+            );
+          })}
+          {separatorIndexes.map((index) => {
+            const x =
+              PLOT_LEFT +
+              SLOT_WIDTH * (index + 1) +
+              GROUP_GAP * (separatorIndexes.indexOf(index) + 1) -
+              GROUP_GAP / 2;
+            return (
               <line
-                className={tick === 0 ? styles.baseline : styles.grid}
-                x1={PLOT_LEFT}
-                x2={PLOT_RIGHT}
-                y1={y}
-                y2={y}
+                key={index}
+                className={styles.separator}
+                x1={x}
+                x2={x}
+                y1={PLOT_TOP - 8}
+                y2={PLOT_BOTTOM + 4}
               />
-              <text
-                className={styles.tickLabel}
-                x={PLOT_LEFT - 8}
-                y={y + 4}
-                textAnchor="end"
-              >
-                {formatTick(tick)}
-              </text>
-            </g>
-          );
-        })}
-        {separatorIndexes.map((index) => {
-          const x =
-            PLOT_LEFT +
-            SLOT_WIDTH * (index + 1) +
-            GROUP_GAP * (separatorIndexes.indexOf(index) + 1) -
-            GROUP_GAP / 2;
-          return (
-            <line
-              key={index}
-              className={styles.separator}
-              x1={x}
-              x2={x}
-              y1={PLOT_TOP - 8}
-              y2={PLOT_BOTTOM + 4}
-            />
-          );
-        })}
-        {series.points.map((point, index) => {
-          const groupIndex = index < 4 ? 0 : index < 8 ? 1 : 2;
-          const x =
-            PLOT_LEFT +
-            SLOT_WIDTH * index +
-            GROUP_GAP * groupIndex +
-            (SLOT_WIDTH - BAR_WIDTH) / 2;
-          const valueY = yOf(point.value);
-          const top = Math.min(valueY, zeroY);
-          const height = Math.abs(valueY - zeroY);
-          const shortLabel = `${YEAR_LABELS[groupIndex]}${QUARTER_LABELS[index % 4]}`;
-          return (
-            <g key={point.periodId}>
-              <rect
-                className={styles[`bar${YEAR_LABELS[groupIndex]}` as "bar2024" | "bar2025" | "bar2026"]}
-                x={x}
-                y={top}
-                width={BAR_WIDTH}
-                height={height}
-                rx="3"
-              />
-              <text
-                className={styles.yearTickLabel}
-                x={x + BAR_WIDTH / 2}
-                y={PLOT_BOTTOM + 18}
-                textAnchor="middle"
-              >
-                {YEAR_LABELS[groupIndex]}
-              </text>
-              <text
-                className={styles.quarterLabel}
-                x={x + BAR_WIDTH / 2}
-                y={PLOT_BOTTOM + 34}
-                textAnchor="middle"
-              >
-                {QUARTER_LABELS[index % 4]}
-              </text>
-              <text
-                className={styles.shortLabel}
-                x={x + BAR_WIDTH / 2}
-                y={PLOT_BOTTOM + 26}
-                textAnchor="middle"
-              >
-                {shortLabel}
-              </text>
-            </g>
-          );
-        })}
-      </svg>
+            );
+          })}
+          {series.points.map((point, index) => {
+            const groupIndex = index < 4 ? 0 : index < 8 ? 1 : 2;
+            const x =
+              PLOT_LEFT +
+              SLOT_WIDTH * index +
+              GROUP_GAP * groupIndex +
+              (SLOT_WIDTH - BAR_WIDTH) / 2;
+            const valueY = yOf(point.value);
+            const top = Math.min(valueY, zeroY);
+            const height = Math.abs(valueY - zeroY);
+            const shortLabel = `${YEAR_LABELS[groupIndex]}${QUARTER_LABELS[index % 4]}`;
+            return (
+              <g key={point.periodId}>
+                <rect
+                  className={styles[`bar${YEAR_LABELS[groupIndex]}` as "bar2024" | "bar2025" | "bar2026"]}
+                  x={x}
+                  y={top}
+                  width={BAR_WIDTH}
+                  height={height}
+                  rx="3"
+                />
+                <text
+                  className={styles.yearTickLabel}
+                  x={x + BAR_WIDTH / 2}
+                  y={PLOT_BOTTOM + 18}
+                  textAnchor="middle"
+                >
+                  {YEAR_LABELS[groupIndex]}
+                </text>
+                <text
+                  className={styles.quarterLabel}
+                  x={x + BAR_WIDTH / 2}
+                  y={PLOT_BOTTOM + 34}
+                  textAnchor="middle"
+                >
+                  {QUARTER_LABELS[index % 4]}
+                </text>
+                <text
+                  className={styles.shortLabel}
+                  x={x + BAR_WIDTH / 2}
+                  y={PLOT_BOTTOM + 26}
+                  textAnchor="middle"
+                >
+                  {shortLabel}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+      </div>
       <figcaption className={styles.caption}>
         {series.label}（単位: {series.unit}）・{series.note}　2026年度はQ2まで公表済み
       </figcaption>
-      <table className={styles.visuallyHidden}>
-        <caption>{series.label}の四半期別業績（2024年度Q1〜2026年度Q2）</caption>
-        <thead>
-          <tr>
-            <th scope="col">四半期</th>
-            <th scope="col">値</th>
-          </tr>
-        </thead>
-        <tbody>
-          {series.points.map((point) => (
-            <tr key={point.periodId}>
-              <th scope="row">{point.label}</th>
-              <td>{formatValue(point.value)}</td>
+      <div className={styles.visuallyHidden}>
+        <table>
+          <caption>{series.label}の四半期別業績（2024年度Q1〜2026年度Q2）</caption>
+          <thead>
+            <tr>
+              <th scope="col">四半期</th>
+              <th scope="col">値</th>
             </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr>
-            <td colSpan={2}>
-              <span>単位: {series.unit}</span>・{series.note}
-            </td>
-          </tr>
-        </tfoot>
-      </table>
+          </thead>
+          <tbody>
+            {series.points.map((point) => (
+              <tr key={point.periodId}>
+                <th scope="row">{point.label}</th>
+                <td>{formatValue(point.value)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colSpan={2}>
+                <span>単位: {series.unit}</span>・{series.note}
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
     </figure>
   );
 }

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import CompanyPage from "@/app/companies/[slug]/page";
 import { nttPresentation } from "@/lib/data/companies/ntt";
@@ -32,5 +32,25 @@ describe("CompanyPage", () => {
     expect(
       screen.getByRole("link", { name: "公式資料を開く（PDF）" }),
     ).toHaveAttribute("href", nttPresentation.documentUrl);
+  });
+
+  it("provides in-page links to each existing section heading", async () => {
+    const { container } = render(
+      await CompanyPage({ params: Promise.resolve({ slug: "ntt" }) }),
+    );
+    const navigation = screen.getByRole("navigation", { name: "ページ内目次" });
+    const expectedSections = [
+      ["決算概要", "earnings-summary-heading"],
+      ["決算プレゼンテーション", "presentation-heading"],
+      ["前期・当期比較", "presentation-comparison-heading"],
+    ];
+
+    for (const [label, headingId] of expectedSections) {
+      expect(
+        within(navigation).getByRole("link", { name: label }),
+      ).toHaveAttribute("href", `#${headingId}`);
+      expect(container.querySelectorAll(`#${headingId}`)).toHaveLength(1);
+      expect(container.querySelector(`#${headingId}`)?.tagName).toBe("H2");
+    }
   });
 });

@@ -158,6 +158,34 @@ describe("QuarterlyChart", () => {
     expect(footer).not.toContain("2026-11-26");
   });
 
+  it("グラフの横スクロール領域は名前付きでキーボード到達でき、10本の棒を保つ", () => {
+    const { container } = render(<QuarterlyChart series={revenue} />);
+    const region = screen.getByRole("region", {
+      name: "営業収益のグラフ",
+    });
+
+    expect(region).toHaveAttribute("tabindex", "0");
+    expect(region.getAttribute("aria-describedby")).toBe(
+      screen.getByText("グラフは横にスクロールできます").getAttribute("id"),
+    );
+    expect(screen.getByText("グラフは横にスクロールできます")).toBeInTheDocument();
+    expect(within(region).getByRole("img", { name: /営業収益/ })).toBeInTheDocument();
+    expect(region.querySelector("svg")?.getAttribute("viewBox")).toMatch(/^0 0 720 /);
+    expect(container.querySelectorAll("svg rect")).toHaveLength(10);
+    expect(screen.getByRole("table", { name: /営業収益/ }).querySelectorAll("tbody tr"))
+      .toHaveLength(10);
+  });
+
+  it("SVGグラフを指標名と期間を含む単一のアクセッシブルネームで特定できる", () => {
+    render(<QuarterlyChart series={revenue} />);
+
+    expect(
+      screen.getByRole("img", {
+        name: "営業収益の2024年度Q1〜2026年度Q2四半期別推移",
+      }),
+    ).toBeInTheDocument();
+  });
+
   it("キャプションには単位と算出方法の短い注記のみを表示し、出典リストを繰り返さない", () => {
     const { container } = render(<QuarterlyChart series={revenue} />);
     const caption = container.querySelector("figcaption")!;

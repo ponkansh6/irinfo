@@ -77,6 +77,19 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
           </a>
         </p>
       </div>
+      <nav className="sectionNav" aria-label="ページ内目次">
+        <ul>
+          <li>
+            <a href="#earnings-summary-heading">決算概要</a>
+          </li>
+          <li>
+            <a href="#presentation-heading">決算プレゼンテーション</a>
+          </li>
+          <li>
+            <a href="#presentation-comparison-heading">前期・当期比較</a>
+          </li>
+        </ul>
+      </nav>
       <EarningsSummaryView summary={entry.summary} />
       <PresentationList presentation={entry.presentation} />
       <PresentationComparison comparison={presentationComparison} />

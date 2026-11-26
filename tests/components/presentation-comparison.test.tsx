@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { PresentationComparison } from "@/components/presentation-comparison/presentation-comparison";
-import { presentationComparison } from "@/lib/data/presentation-comparison";
+import { presentationComparison, structuredStatement } from "@/lib/data/presentation-comparison";
 import type { PresentationComparison as PresentationComparisonData } from "@/lib/data/presentation-comparison";
 
 const PREVIOUS_URL = "https://group.ntt/jp/ir/library/presentation/2026/260806.pdf";
@@ -171,6 +171,30 @@ describe("PresentationComparison", () => {
     })) {
       expect(link).toHaveAttribute("href", CURRENT_CONFERENCE_URL);
     }
+  });
+
+  it("長い連続英数字の比較本文と根拠リンクを省略せず表示する", () => {
+    const comparison = structuredClone(
+      presentationComparison,
+    ) as unknown as PresentationComparisonData;
+    const entry = comparison[0].previous;
+    const longText = `QuarterlyRevenueOutlook2026${"RevenueOutlook2026".repeat(12)}`;
+    const finalParagraph = entry.blocks.at(-1)!.paragraphs.at(-1)!;
+    finalParagraph.push({ text: longText });
+    entry.statement = structuredStatement(entry);
+
+    render(<PresentationComparison comparison={comparison} />);
+
+    expect(
+      screen.getByText((_, element) =>
+        element?.tagName === "P" && (element.textContent ?? "").includes(longText),
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen
+        .getAllByRole("link", { name: "2026年度第1四半期決算プレゼンテーション" })
+        .some((link) => link.getAttribute("href") === PREVIOUS_URL),
+    ).toBe(true);
   });
 
   it("遡及の注記は今後の予想スタンスの前期側にのみ表示する", () => {

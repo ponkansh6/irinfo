@@ -38,16 +38,18 @@
 3. 算出は整数の減算のみで、丸め・換算・按分・前年比逆算は行わない。負値はクランプせずそのまま保持する。入力の累計レコードは変更しない。
 4. 各単独値レコードは `derivedFrom`（Q1は1件、Q2〜Q4は2件）と参照元の `source` を保持する。`getQuarterlySeries` が3指標を固定順でまとめ、出典を URL で重複排除する。
 5. `app/companies/[slug]/page.tsx` は `summary` と `presentation` のみを保持し、SSG でページを生成する。
-6. `EarningsSummaryView` → `QuarterlyChart` ×3 + `SourceList`、`PresentationList` の順に描画する。`SourceList` は3系列の出典と `summary.sources` を URL で重複排除し、セクション末尾に1回だけ描画する。新しいクライアント JS や外部ライブラリは追加しない。
-7. `QuarterlyChart` は同じ `points` 配列から棒・`<desc>`・キャプション・隠し表を生成し、数値を二重管理しない。出典の詳細は `SourceList` に集約し、グラフ側には短い注記だけを置く。
-8. y軸の step・上限・下限はその指標の10値から算出する。下限は `min(0, 最小値)`、上限は `max(0, 最大値)` を `1 / 2 / 2.5 / 5 × 10^n` の nice step で丸める。3指標でスケールを共有しない。
+6. `CompanyPage` は通常のアンカーを持つページ内目次を描画し、決算概要・決算プレゼンテーション・比較の各見出しIDへ移動できるようにする。
+7. `EarningsSummaryView` → `QuarterlyChart` ×3 + `SourceList`、`PresentationList` の順に描画する。`SourceList` は3系列の出典と `summary.sources` を URL で重複排除し、セクション末尾に1回だけ描画する。新しいクライアント JS や外部ライブラリは追加しない。
+8. `QuarterlyChart` は同じ `points` 配列から棒・`<desc>`・キャプション・隠し表を生成し、数値を二重管理しない。狭幅で図を横スクロールさせる場合は、名前付きでキーボード操作できる viewport に SVG を置き、短い操作案内を表示する。出典の詳細は `SourceList` に集約し、グラフ側には短い注記だけを置く。
+9. y軸の step・上限・下限はその指標の10値から算出する。下限は `min(0, 最小値)`、上限は `max(0, 最大値)` を `1 / 2 / 2.5 / 5 × 10^n` の nice step で丸める。3指標でスケールを共有しない。
 
 ## Component Tree
 
 ```text
 CompanyPage
+├── SectionNav（「ページ内目次」/ 3つの通常アンカー）
 ├── EarningsSummaryView
-│   ├── QuarterlyChart ×3（figure / h3 / role=img の inline SVG / figcaption / 視覚的に隠した table）
+│   ├── QuarterlyChart ×3（figure / h3 / 横スクロール案内 / 名前付き・focusable region / role=img の inline SVG / figcaption / 視覚的に隠した table）
 │   └── SourceList ×1（出典ラベルのリンク一覧・取得日）
 ├── PresentationList（SourceCitation ×1、変更なし）
 └── PresentationComparison（観点 ×3、前期/当期 ×2、リード文 + 内容別ブロック + 列挙リスト、数値チップ/変更フロー、出典リンク ×8、注記 ×1）
@@ -105,6 +107,11 @@ WHEN グラフ対象外の指標を含む決算概要を表示すると、THEN �
 WHEN SVG を描画すると、THEN `role="img"` と `<title>` / `<desc>` が付き、`desc` に10四半期分の値・単位・算出方法・「2026年度はQ2まで公表済み」が含まれ、生URL・出典名・取得日は含まれない。
 WHEN グラフを描画すると、THEN 視覚的に隠した table に10行の値と単位・算出方法が含まれ、生URL・出典名・取得日は含まれず、`aria-hidden` で隠さない。
 WHEN 年度・四半期を提示すると、THEN 色だけではなくテキストラベルでも判別できる。
-WHEN 390px 幅で表示すると、THEN グラフは1列のまま折り返し、年度ラベルと目盛りが重ならない。
+WHEN 企業詳細を表示すると、THEN 「ページ内目次」が3つの通常アンカーを表示し、決算概要・決算プレゼンテーション・前期/当期比較の各見出しIDへ一意に到達できる。
+WHEN 390px 幅で表示すると、THEN グラフカードは1列に並び、図の固定幅を保った内部領域を横スクロールでき、ページ全体には横はみ出しがなく、年度ラベルと目盛りが重ならない。
+WHEN 390px 幅で固定 viewBox のグラフを表示すると、THEN 720単位幅のSVGを横スクロールできる viewport 内に保ち、ページ全体に横はみ出しを発生させない。
+WHEN 横スクロール可能なグラフ viewport を表示すると、THEN region は指標名からなるアクセシブルな名前を持ち、`tabIndex="0"` と `aria-describedby` で視認可能なスクロール案内に関連付けられる。
+WHEN グラフ viewport にキーボードフォーカスがあると、THEN `Tab` で到達でき、`:focus-visible` の輪郭が見え、矢印キーで10期間の全点へ横スクロールできる。
+WHEN 狭幅用 viewport 内にグラフを表示すると、THEN SVG の10本の四半期データと視覚的に隠した10行の表を維持する。
 WHEN `forced-colors: active` の場合、THEN 2024/2025/2026の棒は塗り・ストローク・破線によって区別できる。
 WHEN `prefers-reduced-motion: reduce` の場合、THEN 追加したアニメーションは無効化される。

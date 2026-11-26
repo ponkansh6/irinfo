@@ -177,6 +177,7 @@
   font-size: 0.9375rem;
   line-height: 1.8;
   orphans: 2;
+  overflow-wrap: anywhere;
   text-wrap: pretty;
   widows: 2;
 }
