@@ -11,6 +11,8 @@ const PREVIOUS_CONFERENCE_URL =
   "https://group.ntt/jp/corporate/press_conference/2026/08/260806.html";
 const OUTLOOK_CONFERENCE_URL =
   "https://group.ntt/jp/corporate/press_conference/2026/05/260508.html";
+const CURRENT_CONFERENCE_URL =
+  "https://group.ntt/jp/corporate/press_conference/2026/11/261104.html";
 
 function expectText(pattern: string | RegExp) {
   expect(screen.getAllByText(pattern).length).toBeGreaterThan(0);
@@ -97,6 +99,10 @@ describe("PresentationComparison", () => {
     expectText("「対前年増収・減益」");
     expectText("▲12.2%");
     expectText(/グローバル・ソリューション事業に集中した/);
+    expectText("1,370億円");
+    expectText(/ARPUの改善によりモバイル通信サービス収入の改善基調が継続/);
+    expectText("約1,300億円");
+    expectText(/グループ全体でも対前年増益・想定通りの進捗/);
 
     expectText("「対前年増収、EBITDA・営業利益増益、当期利益減益」");
     expectText("15兆600億円");
@@ -105,6 +111,8 @@ describe("PresentationComparison", () => {
     expectText("通期業績予想を上方修正");
     expectText("+200億円");
     expectText("16期連続増配の予定");
+    expectText(/足元の販売の好調や、先日公表したモバイル料金の改定/);
+    expectText("設備投資の増額は、上方修正した利益を原資とする。");
 
     expectText(/令和8年熊本地震への対応/);
     expectText(/GPU over APN Testbed/);
@@ -115,21 +123,23 @@ describe("PresentationComparison", () => {
   it("6記述すべてに出典リンクと取得日を表示する", () => {
     render(<PresentationComparison comparison={presentationComparison} />);
     const links = screen.getAllByRole("link");
-    expect(links).toHaveLength(8);
+    expect(links).toHaveLength(10);
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       PREVIOUS_URL,
       PREVIOUS_CONFERENCE_URL,
       CURRENT_URL,
+      CURRENT_CONFERENCE_URL,
       OUTLOOK_PREVIOUS_URL,
       OUTLOOK_CONFERENCE_URL,
       CURRENT_URL,
+      CURRENT_CONFERENCE_URL,
       PREVIOUS_URL,
       CURRENT_URL,
     ]);
     expect(links.every((link) => link.getAttribute("rel") === "noopener noreferrer")).toBe(
       true,
     );
-    expect(screen.getAllByText(/取得日: 2026-11-26/)).toHaveLength(8);
+    expect(screen.getAllByText(/取得日: 2026-11-26/)).toHaveLength(10);
   });
 
   it("出典リンクの名称に資料名を使う", () => {
@@ -153,6 +163,14 @@ describe("PresentationComparison", () => {
     expect(
       screen.getByRole("link", { name: "2025年度決算について(社長記者会見)" }),
     ).toHaveAttribute("href", OUTLOOK_CONFERENCE_URL);
+    expect(
+      screen.getAllByRole("link", { name: "2026年度第2四半期決算について(社長記者会見)" }),
+    ).toHaveLength(2);
+    for (const link of screen.getAllByRole("link", {
+      name: "2026年度第2四半期決算について(社長記者会見)",
+    })) {
+      expect(link).toHaveAttribute("href", CURRENT_CONFERENCE_URL);
+    }
   });
 
   it("遡及の注記は今後の予想スタンスの前期側にのみ表示する", () => {

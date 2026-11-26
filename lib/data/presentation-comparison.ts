@@ -8,6 +8,8 @@ export const PRESENTATION_COMPARISON_SOURCE_URLS = {
     "https://group.ntt/jp/corporate/press_conference/2026/08/260806.html",
   previousOutlookConference:
     "https://group.ntt/jp/corporate/press_conference/2026/05/260508.html",
+  currentConference:
+    "https://group.ntt/jp/corporate/press_conference/2026/11/261104.html",
 } as const;
 
 const sourceRefSchema = z.object({
@@ -52,6 +54,7 @@ const comparisonEntrySchema = z
     termLabel: z.string().min(1),
     periodLabel: z.string().min(1),
     statement: z.string().min(1),
+    visualStatement: z.string().min(1).optional(),
     lead: z.array(inlineSegmentSchema),
     blocks: z.array(statementBlockSchema),
     source: sourceRefSchema,
@@ -126,7 +129,9 @@ export const presentationComparisonSchema = z
 
     const allowed = [
       { id: "stanceOnResults", term: "previous" },
+      { id: "stanceOnResults", term: "current" },
       { id: "futureOutlook", term: "previous" },
+      { id: "futureOutlook", term: "current" },
     ];
     if (
       additional.length !== allowed.length ||
@@ -141,7 +146,7 @@ export const presentationComparisonSchema = z
     ) {
       ctx.addIssue({
         code: "custom",
-        message: "追加出典は決算スタンス前期と予想スタンス前期側にのみ1件付与できます",
+        message: "追加出典は決算スタンスと予想スタンスの前期/当期にのみ1件付与できます",
       });
     }
   });
@@ -184,6 +189,12 @@ const previousConferenceSource: SourceRef = {
 const previousOutlookConferenceSource: SourceRef = {
   label: "2025年度決算について(社長記者会見)",
   url: PRESENTATION_COMPARISON_SOURCE_URLS.previousOutlookConference,
+  retrievedAt: "2026-11-26",
+};
+
+const currentConferenceSource: SourceRef = {
+  label: "2026年度第2四半期決算について(社長記者会見)",
+  url: PRESENTATION_COMPARISON_SOURCE_URLS.currentConference,
   retrievedAt: "2026-11-26",
 };
 
@@ -252,6 +263,8 @@ export const presentationComparison: PresentationComparison =
         termLabel: "当期",
         periodLabel: "2026年度第2四半期",
         statement:
+          "「対前年増収・減益」。営業収益は過去最高を更新した一方、営業利益は対前年▲12.2%。増収は総合ICT事業(+2,494億円)とグローバル・ソリューション事業(+2,563億円)が牽引した。増収のうち為替の影響は1,370億円とされた。ドコモはMNPのプラスを維持し、ARPUの改善によりモバイル通信サービス収入の改善基調が継続しているとされた。減益の主因はグローバル・ソリューション事業の減益で、総合ICT事業は増収・微増益。減益はグローバル・ソリューション事業に集中した。決算会見では、減益の主因は前年度に実施したデータセンターのREIT化に伴う一過性利益の反動減(約1,300億円)とされ、反動減を除けばグローバル・ソリューション事業も増益で、グループ全体でも対前年増益・想定通りの進捗とされた。",
+        visualStatement:
           "「対前年増収・減益」。営業収益は過去最高を更新した一方、営業利益は対前年▲12.2%。増収は総合ICT事業(+2,494億円)とグローバル・ソリューション事業(+2,563億円)が牽引した。減益の主因はグローバル・ソリューション事業の減益で、総合ICT事業は増収・微増益。減益はグローバル・ソリューション事業に集中した。",
         lead: [text("「対前年増収・減益」"), text("。")],
         blocks: [
@@ -275,6 +288,13 @@ export const presentationComparison: PresentationComparison =
                 metric("(+2,563億円)"),
                 text("が牽引した。"),
               ],
+              [
+                text("増収のうち為替の影響は"),
+                metric("1,370億円"),
+                text(
+                  "とされた。ドコモはMNPのプラスを維持し、ARPUの改善によりモバイル通信サービス収入の改善基調が継続しているとされた。",
+                ),
+              ],
             ],
           },
           {
@@ -286,10 +306,20 @@ export const presentationComparison: PresentationComparison =
                 ),
               ],
               [text("減益はグローバル・ソリューション事業に集中した。")],
+              [
+                text(
+                  "決算会見では、減益の主因は前年度に実施したデータセンターのREIT化に伴う一過性利益の反動減(",
+                ),
+                metric("約1,300億円"),
+                text(
+                  ")とされ、反動減を除けばグローバル・ソリューション事業も増益で、グループ全体でも対前年増益・想定通りの進捗とされた。",
+                ),
+              ],
             ],
           },
         ],
         source: currentSource,
+        additionalSources: [currentConferenceSource],
       },
     },
     {
@@ -360,6 +390,8 @@ export const presentationComparison: PresentationComparison =
         termLabel: "当期",
         periodLabel: "2026年度第2四半期",
         statement:
+          "通期業績予想を上方修正。営業収益・営業利益を当初予想から各+200億円(営業収益15兆800億円、営業利益1兆7,300億円)。設備投資も+430億円増額。年間配当予想は5.4円(16期連続増配の予定)。「ドコモにおける好調な業績を反映し」営業収益の上方修正はドコモのみで、他のグループ会社は当初予想を据え置いた。上方修正には、足元の販売の好調や、先日公表したモバイル料金の改定に伴うモバイル通信サービス収入の増を織り込んだとされた。営業利益の上方修正もドコモのみ。設備投資の増額分も全額ドコモで、トラヒック増大に対応したモバイルネットワーク品質改善の確実な実行のためとしている。設備投資の増額は、上方修正した利益を原資とする。",
+        visualStatement:
           "通期業績予想を上方修正。営業収益・営業利益を当初予想から各+200億円(営業収益15兆800億円、営業利益1兆7,300億円)。設備投資も+430億円増額。年間配当予想は5.4円(16期連続増配の予定)。「ドコモにおける好調な業績を反映し」営業収益の上方修正はドコモのみで、他のグループ会社は当初予想を据え置いた。営業利益の上方修正もドコモのみ。設備投資の増額分も全額ドコモで、トラヒック増大に対応したモバイルネットワーク品質改善の確実な実行のためとしている。",
         lead: [text("通期業績予想を上方修正"), text("。")],
         blocks: [
@@ -393,6 +425,11 @@ export const presentationComparison: PresentationComparison =
                   "「ドコモにおける好調な業績を反映し」営業収益の上方修正はドコモのみで、他のグループ会社は当初予想を据え置いた。",
                 ),
               ],
+              [
+                text(
+                  "上方修正には、足元の販売の好調や、先日公表したモバイル料金の改定に伴うモバイル通信サービス収入の増を織り込んだとされた。",
+                ),
+              ],
             ],
           },
           {
@@ -404,10 +441,12 @@ export const presentationComparison: PresentationComparison =
                   "設備投資の増額分も全額ドコモで、トラヒック増大に対応したモバイルネットワーク品質改善の確実な実行のためとしている。",
                 ),
               ],
+              [text("設備投資の増額は、上方修正した利益を原資とする。")],
             ],
           },
         ],
         source: currentSource,
+        additionalSources: [currentConferenceSource],
       },
     },
     {

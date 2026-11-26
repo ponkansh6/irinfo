@@ -19,6 +19,10 @@ type ComparisonTermProps = {
 
 const NUMBER_PATTERN = /(?:約|[+＋▲])?\d[\d,]*(?:\.\d+)?(?:兆[\d,]+億円|億円|%|円)/g;
 
+function getVisualStatement(entry: ComparisonEntry): string {
+  return entry.visualStatement ?? entry.statement;
+}
+
 function renderSegments(segments: readonly InlineSegment[]) {
   return segments.map((segment, index) => {
     const key = `${index}-${segment.text}`;
@@ -66,8 +70,9 @@ function getChangeValue(statement: string): string {
 
 function ComparisonTerm({ entry, viewpointId }: ComparisonTermProps) {
   const sources: SourceRef[] = [entry.source, ...(entry.additionalSources ?? [])];
-  const callout = getCallout(entry.statement);
-  const numbers = getNumbers(entry.statement);
+  const visualStatement = getVisualStatement(entry);
+  const callout = getCallout(visualStatement);
+  const numbers = getNumbers(visualStatement);
 
   return (
     <article className={styles.term}>
@@ -142,13 +147,13 @@ export function PresentationComparison({ comparison }: PresentationComparisonPro
                 <div className={styles.changeFlow} aria-hidden="true">
                   <span className={styles.changeLabel}>{viewpoint.previous.termLabel}</span>
                   <span className={styles.changeValue}>
-                    {getChangeValue(viewpoint.previous.statement)}
+                    {getChangeValue(getVisualStatement(viewpoint.previous))}
                   </span>
                   <span className={styles.changeArrow} aria-hidden="true">
                     →
                   </span>
                   <span className={styles.changeValue}>
-                    {getChangeValue(viewpoint.current.statement)}
+                    {getChangeValue(getVisualStatement(viewpoint.current))}
                   </span>
                   <span className={styles.changeLabel}>{viewpoint.current.termLabel}</span>
                 </div>
