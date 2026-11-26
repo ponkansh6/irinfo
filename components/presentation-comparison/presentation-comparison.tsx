@@ -10,14 +10,74 @@ type PresentationComparisonProps = {
   comparison: PresentationComparisonData;
 };
 
-function ComparisonTerm({ entry }: { entry: ComparisonEntry }) {
+type ComparisonTermProps = {
+  entry: ComparisonEntry;
+  viewpointId: string;
+};
+
+const NUMBER_PATTERN = /(?:約|[+＋▲])?\d[\d,]*(?:\.\d+)?(?:兆[\d,]+億円|億円|%|円)/g;
+
+function getCallout(statement: string): string {
+  const firstSentence = statement.split("。")[0] ?? "";
+  const openingQuotes = firstSentence.match(/^(「[^」]+」(?:「[^」]+」)?)/);
+  if (openingQuotes) {
+    return openingQuotes[0];
+  }
+
+  const quoted = firstSentence.match(/「[^」]+」/);
+  if (quoted && quoted.index !== undefined && quoted.index <= 12) {
+    return `${firstSentence.slice(0, quoted.index)}${quoted[0]}`;
+  }
+
+  return firstSentence.split(/[(（]/)[0] ?? firstSentence;
+}
+
+function getNumbers(statement: string): string[] {
+  return [...new Set(statement.match(NUMBER_PATTERN) ?? [])];
+}
+
+function getChangeValue(statement: string): string {
+  const numbers = getNumbers(statement);
+  return numbers.find((number) => number.includes("兆")) ?? numbers[0] ?? getCallout(statement);
+}
+
+function getTopicLines(statement: string): string[] {
+  return statement
+    .split("。")
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+function ComparisonTerm({ entry, viewpointId }: ComparisonTermProps) {
   const sources: SourceRef[] = [entry.source, ...(entry.additionalSources ?? [])];
+  const callout = getCallout(entry.statement);
+  const numbers = getNumbers(entry.statement);
 
   return (
     <article className={styles.term}>
       <h4 className={styles.termTitle}>
         {entry.termLabel}（{entry.periodLabel}）
       </h4>
+      <div className={styles.termVisual} aria-hidden="true">
+        <span className={styles.termBadge}>{entry.termLabel}</span>
+        <strong className={styles.stanceBadge}>{callout}</strong>
+        {numbers.length > 0 ? (
+          <span className={styles.numberRow}>
+            {numbers.map((number) => (
+              <span className={styles.numberChip} key={number}>
+                {number}
+              </span>
+            ))}
+          </span>
+        ) : null}
+      </div>
+      {viewpointId === "topics" ? (
+        <ul className={styles.topicList} aria-hidden="true">
+          {getTopicLines(entry.statement).map((topic) => (
+            <li key={topic}>{topic}</li>
+          ))}
+        </ul>
+      ) : null}
       <p className={styles.statement}>{entry.statement}</p>
       {entry.note ? <p className={styles.note}>{entry.note}</p> : null}
       <p className={styles.source}>
@@ -50,9 +110,24 @@ export function PresentationComparison({ comparison }: PresentationComparisonPro
               <h3 id={headingId} className={styles.viewpointTitle}>
                 {viewpoint.label}
               </h3>
+              {viewpoint.id !== "topics" ? (
+                <div className={styles.changeFlow} aria-hidden="true">
+                  <span className={styles.changeLabel}>{viewpoint.previous.termLabel}</span>
+                  <span className={styles.changeValue}>
+                    {getChangeValue(viewpoint.previous.statement)}
+                  </span>
+                  <span className={styles.changeArrow} aria-hidden="true">
+                    →
+                  </span>
+                  <span className={styles.changeValue}>
+                    {getChangeValue(viewpoint.current.statement)}
+                  </span>
+                  <span className={styles.changeLabel}>{viewpoint.current.termLabel}</span>
+                </div>
+              ) : null}
               <div className={styles.terms}>
-                <ComparisonTerm entry={viewpoint.previous} />
-                <ComparisonTerm entry={viewpoint.current} />
+                <ComparisonTerm entry={viewpoint.previous} viewpointId={viewpoint.id} />
+                <ComparisonTerm entry={viewpoint.current} viewpointId={viewpoint.id} />
               </div>
             </section>
           );
