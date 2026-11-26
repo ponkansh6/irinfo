@@ -133,7 +133,7 @@ describe("QuarterlyChart", () => {
     expect(texts.some((text) => text.startsWith("-"))).toBe(true);
   });
 
-  it("SVGのtitle/descと隠し表に10四半期分の値・単位・出典が含まれる", () => {
+  it("SVGのtitle/descと隠し表に10四半期分の値・単位が含まれ、出典URLは含まれない", () => {
     const { container } = render(<QuarterlyChart series={revenue} />);
     const svg = container.querySelector("svg")!;
     expect(svg).toHaveAttribute("role", "img");
@@ -143,12 +143,19 @@ describe("QuarterlyChart", () => {
       const value = new Intl.NumberFormat("ja-JP").format(QUARTER_FIXTURES.operatingRevenue[index]!);
       expect(desc).toContain(`${label}: ${value}百万円`);
     }
-    expect(desc).toContain("https://group.ntt/jp/ir/library/results/2024/pdf/fy2024q1kessan0807.pdf");
-    expect(desc).toContain("2026-11-26");
+    expect(desc).not.toContain("https://");
+    expect(desc).not.toContain("決算短信");
+    expect(desc).not.toContain("2026-11-26");
+    expect(desc).toContain("2026年度はQ2まで公表済み");
 
     const table = screen.getByRole("table", { name: /営業収益/ });
     expect(within(table).getAllByRole("row")).toHaveLength(12);
     expect(within(table).getAllByText(/百万円/).length).toBeGreaterThan(10);
+    const footer = table.querySelector("tfoot")?.textContent ?? "";
+    expect(footer).toContain("単位: 百万円");
+    expect(footer).not.toContain("https://");
+    expect(footer).not.toContain("決算短信");
+    expect(footer).not.toContain("2026-11-26");
   });
 
   it("キャプションには単位と算出方法の短い注記のみを表示し、出典リストを繰り返さない", () => {

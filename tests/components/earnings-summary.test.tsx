@@ -28,7 +28,7 @@ describe("EarningsSummaryView", () => {
     expect(within(revenueTable).getAllByRole("row")).toHaveLength(12);
   });
 
-  it("グラフ対象外の指標を表示せず、短信の出典と取得日を残す", () => {
+  it("グラフ対象外の指標を表示せず、出典をセクション末尾に1回だけまとめる", () => {
     const { container } = render(
       <EarningsSummaryView summary={nttEarningsSummary} />,
     );
@@ -37,19 +37,34 @@ describe("EarningsSummaryView", () => {
     expect(screen.queryByText("20.3%")).toBeNull();
     expect(screen.queryByText("税引前中間利益")).toBeNull();
 
-    const citations = screen.getAllByRole("link", { name: nttKessanSource.label });
-    expect(citations.length).toBeGreaterThan(0);
-    expect(citations[0]).toHaveAttribute("href", nttKessanSource.url);
+    const sourceLists = screen.getAllByRole("list", { name: "出典" });
+    expect(sourceLists).toHaveLength(1);
+    const sources = within(sourceLists[0]!).getAllByRole("link");
+    expect(sources).toHaveLength(9);
+    const hrefs = sources.map((link) => link.getAttribute("href") ?? "");
+    expect(new Set(hrefs).size).toBe(hrefs.length);
+    for (const [index, link] of sources.entries()) {
+      expect(link.textContent ?? "").not.toContain("https://");
+      expect((link.textContent ?? "").length).toBeGreaterThan(0);
+      expect(hrefs[index]!).toMatch(/^https:\/\/group\.ntt\/jp\/ir\/library\/results\//);
+      expect(link).toHaveAttribute("target", "_blank");
+    }
+    expect(screen.getAllByRole("link", { name: nttKessanSource.label })).toHaveLength(1);
+
+    expect(container.textContent).toContain("取得日: 2026-11-26");
+    expect(container.textContent).toContain("2026年度はQ2まで公表済み");
+    expect(container.textContent).not.toContain("https://");
 
     const captions = Array.from(container.querySelectorAll("figcaption")).map(
       (caption) => caption.textContent ?? "",
     );
     expect(captions).toHaveLength(3);
     for (const caption of captions) {
-      expect(caption).toContain("2026-11-26");
       expect(caption).toContain("単位: 百万円");
       expect(caption).toContain("累計値の差し引き");
-      expect(caption).toContain("https://group.ntt/jp/ir/library/results/");
+      expect(caption).not.toContain("決算短信");
+      expect(caption).not.toContain("2026-11-26");
+      expect(caption).not.toContain("https://");
     }
   });
 });
