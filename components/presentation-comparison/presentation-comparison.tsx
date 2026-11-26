@@ -2,6 +2,7 @@ import {
   presentationComparisonSchema,
   type ComparisonEntry,
   type PresentationComparison as PresentationComparisonData,
+  type SourceRef,
 } from "@/lib/data/presentation-comparison";
 import styles from "./presentation-comparison.module.css";
 
@@ -10,6 +11,8 @@ type PresentationComparisonProps = {
 };
 
 function ComparisonTerm({ entry }: { entry: ComparisonEntry }) {
+  const sources: SourceRef[] = [entry.source, ...(entry.additionalSources ?? [])];
+
   return (
     <article className={styles.term}>
       <h4 className={styles.termTitle}>
@@ -18,10 +21,14 @@ function ComparisonTerm({ entry }: { entry: ComparisonEntry }) {
       <p className={styles.statement}>{entry.statement}</p>
       {entry.note ? <p className={styles.note}>{entry.note}</p> : null}
       <p className={styles.source}>
-        <a href={entry.source.url} target="_blank" rel="noopener noreferrer">
-          {entry.source.label}
-        </a>
-        <span>・取得日: {entry.source.retrievedAt}</span>
+        {sources.map((source) => (
+          <span key={source.url} className={styles.sourceItem}>
+            <a href={source.url} target="_blank" rel="noopener noreferrer">
+              {source.label}
+            </a>
+            <span>・取得日: {source.retrievedAt}</span>
+          </span>
+        ))}
       </p>
     </article>
   );

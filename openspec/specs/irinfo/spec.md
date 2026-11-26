@@ -3,6 +3,7 @@
 企業ページは、主要3指標の2024年度Q1〜2026年度Q2までの四半期単独値を10本の棒グラフで並べた決算概要と、決算プレゼンテーションのみを表示する。単独値は公式決算短信の累計値から差し引きで算出し、累計値と出典をデータとして保持する。
 
 ## Data Sources
+- 比較データの各記述は主出典に加え `additionalSources` を持てる。決算スタンス前期は 2026年度第1四半期決算について(社長記者会見)（https://group.ntt/jp/corporate/press_conference/2026/08/260806.html）、予想スタンス前期側は 2025年度決算について(社長記者会見)（https://group.ntt/jp/corporate/press_conference/2026/05/260508.html）を追加出典とし、取得日は 2026-11-26。
 - `lib/data/presentation-comparison.ts`: 3観点×前期/当期の比較データと Zod スキーマ。前期=2026年度第1四半期（https://group.ntt/jp/ir/library/presentation/2026/260806.pdf）、当期=2026年度第2四半期（https://group.ntt/jp/ir/library/presentation/2026/261104.pdf）、今後の予想スタンスの前期側=前々期・2025年度通期決算（https://group.ntt/jp/ir/library/presentation/2025/260508.pdf）。取得日はすべて 2026-11-26。
 
 - `lib/data/companies/ntt.ts`: 企業情報、決算概要の期間・出典、決算プレゼンテーション。取得日は `2026-11-26`。
@@ -53,6 +54,7 @@ CompanyPage
 ```
 
 ## Requirements
+- WHEN 決算スタンス前期または予想スタンス前期側を表示すると、THEN 主出典に加えて社長記者会見の追加出典リンクが同じ形式で表示される。
 - WHEN 企業ページを表示すると、THEN 「前期と当期の決算プレゼンテーション比較」の下に3観点×前期/当期の記述、出典リンク、取得日 2026-11-26 が表示される。
 - WHEN 2026年度第1四半期の資料に通期業績予想の記載がないとき、THEN 今後の予想スタンスの前期側に前々期(2025年度通期決算)の資料を用いた旨の注記が表示される。
 

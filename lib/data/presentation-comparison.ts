@@ -4,6 +4,10 @@ export const PRESENTATION_COMPARISON_SOURCE_URLS = {
   previous: "https://group.ntt/jp/ir/library/presentation/2026/260806.pdf",
   current: "https://group.ntt/jp/ir/library/presentation/2026/261104.pdf",
   previousOutlook: "https://group.ntt/jp/ir/library/presentation/2025/260508.pdf",
+  previousConference:
+    "https://group.ntt/jp/corporate/press_conference/2026/08/260806.html",
+  previousOutlookConference:
+    "https://group.ntt/jp/corporate/press_conference/2026/05/260508.html",
 } as const;
 
 const sourceRefSchema = z.object({
@@ -19,6 +23,7 @@ const comparisonEntrySchema = z.object({
   statement: z.string().min(1),
   source: sourceRefSchema,
   note: z.string().min(1).optional(),
+  additionalSources: z.array(sourceRefSchema).optional(),
 });
 
 const viewpointIdSchema = z.enum([
@@ -69,6 +74,34 @@ export const presentationComparisonSchema = z
         message: "注記は今後の予想スタンスの前期側にのみ付与できます",
       });
     }
+
+    const additional = viewpoints
+      .flatMap((viewpoint) => [
+        { id: viewpoint.id, term: "previous" as const, entry: viewpoint.previous },
+        { id: viewpoint.id, term: "current" as const, entry: viewpoint.current },
+      ])
+      .filter(({ entry }) => entry.additionalSources !== undefined);
+
+    const allowed = [
+      { id: "stanceOnResults", term: "previous" },
+      { id: "futureOutlook", term: "previous" },
+    ];
+    if (
+      additional.length !== allowed.length ||
+      !allowed.every(({ id, term }) =>
+        additional.some(
+          (item) =>
+            item.id === id &&
+            item.term === term &&
+            item.entry.additionalSources?.length === 1,
+        ),
+      )
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        message: "追加出典は決算スタンス前期と予想スタンス前期側にのみ1件付与できます",
+      });
+    }
   });
 
 export type SourceRef = z.infer<typeof sourceRefSchema>;
@@ -94,6 +127,18 @@ const previousOutlookSource: SourceRef = {
   retrievedAt: "2026-11-26",
 };
 
+const previousConferenceSource: SourceRef = {
+  label: "2026年度第1四半期決算について(社長記者会見)",
+  url: PRESENTATION_COMPARISON_SOURCE_URLS.previousConference,
+  retrievedAt: "2026-11-26",
+};
+
+const previousOutlookConferenceSource: SourceRef = {
+  label: "2025年度決算について(社長記者会見)",
+  url: PRESENTATION_COMPARISON_SOURCE_URLS.previousOutlookConference,
+  retrievedAt: "2026-11-26",
+};
+
 export const presentationComparison: PresentationComparison =
   presentationComparisonSchema.parse([
     {
@@ -104,8 +149,9 @@ export const presentationComparison: PresentationComparison =
         termLabel: "前期",
         periodLabel: "2026年度第1四半期",
         statement:
-          "「対前年増収・増益」「営業収益は過去最高を更新」。営業収益は対前年+10.9%、営業利益は+4.9%で、全セグメントが増益。",
+          "「対前年増収・増益」「営業収益は過去最高を更新」。営業収益は対前年+10.9%、営業利益は+4.9%で、全セグメントが増益。決算発表では、増収はNTTデータグループの国内外の事業成長と、NTTドコモの金融を中心としたスマートライフ事業の拡大が牽引し、増収額のうち為替の影響が約750億円あったと説明された。利益面では、ドコモの顧客基盤強化やモバイルネットワーク品質改善へのコスト投下を、スマートライフ事業とデータグループの増益が上回った。質疑応答では、コンシューマーのモバイル通信サービス収入の減収幅が前年の約140億円から約14億円へ約10分の1に縮小し、ARPUの改善とMNPのプラス推移が示された。",
         source: previousSource,
+        additionalSources: [previousConferenceSource],
       },
       current: {
         term: "current",
@@ -124,8 +170,9 @@ export const presentationComparison: PresentationComparison =
         termLabel: "前期側",
         periodLabel: "前々期・2025年度通期決算",
         statement:
-          "「対前年増収、EBITDA・営業利益増益、当期利益減益」。当初予想は営業収益15兆600億円、営業利益1兆7,100億円。増収の中心は総合ICT事業(対前年+3,629億円)とグローバル・ソリューション事業(同+1,854億円)で、その他(不動産・エネルギー等)も同+1,674億円を見込む。一方、営業利益はグローバル・ソリューション事業の減益(同▲182億円)を見込むため、増収でも同+38億円の微増にとどまる。当期利益は同▲570億円の減益予想。",
+          "「対前年増収、EBITDA・営業利益増益、当期利益減益」。当初予想は営業収益15兆600億円、営業利益1兆7,100億円。増収の中心は総合ICT事業(対前年+3,629億円)とグローバル・ソリューション事業(同+1,854億円)で、その他(不動産・エネルギー等)も同+1,674億円を見込む。一方、営業利益はグローバル・ソリューション事業の減益(同▲182億円)を見込むため、増収でも同+38億円の微増にとどまる。当期利益は同▲570億円の減益予想。決算発表では、営業利益はネットワーク収入の継続的な減少を法人ビジネスと金融を中心としたスマートライフ事業の拡大で補い増益を見込む一方、当期利益は支払利息の増加などにより減益になると説明され、質疑応答でも金利支払いの負担増が減益の理由として挙げられた。セグメント別では、グローバル・ソリューション事業は事業成長による増益基調にあるものの、前年度に実施したデータセンターのREIT化に伴う増益の反動で減益を見込む。また、コスト上昇に対する値上げ・価格転嫁は計画に織り込んでいないことも質疑で示された。",
         source: previousOutlookSource,
+        additionalSources: [previousOutlookConferenceSource],
         note: "2026年度第1四半期の資料には通期業績予想の記載がないため、前々期(2025年度通期決算)の資料を用いた。",
       },
       current: {

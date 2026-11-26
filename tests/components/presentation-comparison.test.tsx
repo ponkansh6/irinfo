@@ -7,6 +7,10 @@ import type { PresentationComparison as PresentationComparisonData } from "@/lib
 const PREVIOUS_URL = "https://group.ntt/jp/ir/library/presentation/2026/260806.pdf";
 const CURRENT_URL = "https://group.ntt/jp/ir/library/presentation/2026/261104.pdf";
 const OUTLOOK_PREVIOUS_URL = "https://group.ntt/jp/ir/library/presentation/2025/260508.pdf";
+const PREVIOUS_CONFERENCE_URL =
+  "https://group.ntt/jp/corporate/press_conference/2026/08/260806.html";
+const OUTLOOK_CONFERENCE_URL =
+  "https://group.ntt/jp/corporate/press_conference/2026/05/260508.html";
 
 describe("PresentationComparison", () => {
   it("見出し「前期と当期の決算プレゼンテーション比較」を持つ", () => {
@@ -44,7 +48,7 @@ describe("PresentationComparison", () => {
     render(<PresentationComparison comparison={presentationComparison} />);
     expect(
       screen.getByText(
-        "「対前年増収・増益」「営業収益は過去最高を更新」。営業収益は対前年+10.9%、営業利益は+4.9%で、全セグメントが増益。",
+        "「対前年増収・増益」「営業収益は過去最高を更新」。営業収益は対前年+10.9%、営業利益は+4.9%で、全セグメントが増益。決算発表では、増収はNTTデータグループの国内外の事業成長と、NTTドコモの金融を中心としたスマートライフ事業の拡大が牽引し、増収額のうち為替の影響が約750億円あったと説明された。利益面では、ドコモの顧客基盤強化やモバイルネットワーク品質改善へのコスト投下を、スマートライフ事業とデータグループの増益が上回った。質疑応答では、コンシューマーのモバイル通信サービス収入の減収幅が前年の約140億円から約14億円へ約10分の1に縮小し、ARPUの改善とMNPのプラス推移が示された。",
       ),
     ).toBeInTheDocument();
     expect(
@@ -54,7 +58,7 @@ describe("PresentationComparison", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "「対前年増収、EBITDA・営業利益増益、当期利益減益」。当初予想は営業収益15兆600億円、営業利益1兆7,100億円。増収の中心は総合ICT事業(対前年+3,629億円)とグローバル・ソリューション事業(同+1,854億円)で、その他(不動産・エネルギー等)も同+1,674億円を見込む。一方、営業利益はグローバル・ソリューション事業の減益(同▲182億円)を見込むため、増収でも同+38億円の微増にとどまる。当期利益は同▲570億円の減益予想。",
+        "「対前年増収、EBITDA・営業利益増益、当期利益減益」。当初予想は営業収益15兆600億円、営業利益1兆7,100億円。増収の中心は総合ICT事業(対前年+3,629億円)とグローバル・ソリューション事業(同+1,854億円)で、その他(不動産・エネルギー等)も同+1,674億円を見込む。一方、営業利益はグローバル・ソリューション事業の減益(同▲182億円)を見込むため、増収でも同+38億円の微増にとどまる。当期利益は同▲570億円の減益予想。決算発表では、営業利益はネットワーク収入の継続的な減少を法人ビジネスと金融を中心としたスマートライフ事業の拡大で補い増益を見込む一方、当期利益は支払利息の増加などにより減益になると説明され、質疑応答でも金利支払いの負担増が減益の理由として挙げられた。セグメント別では、グローバル・ソリューション事業は事業成長による増益基調にあるものの、前年度に実施したデータセンターのREIT化に伴う増益の反動で減益を見込む。また、コスト上昇に対する値上げ・価格転嫁は計画に織り込んでいないことも質疑で示された。",
       ),
     ).toBeInTheDocument();
     expect(
@@ -77,11 +81,13 @@ describe("PresentationComparison", () => {
   it("6記述すべてに出典リンクと取得日を表示する", () => {
     render(<PresentationComparison comparison={presentationComparison} />);
     const links = screen.getAllByRole("link");
-    expect(links).toHaveLength(6);
+    expect(links).toHaveLength(8);
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       PREVIOUS_URL,
+      PREVIOUS_CONFERENCE_URL,
       CURRENT_URL,
       OUTLOOK_PREVIOUS_URL,
+      OUTLOOK_CONFERENCE_URL,
       CURRENT_URL,
       PREVIOUS_URL,
       CURRENT_URL,
@@ -89,7 +95,7 @@ describe("PresentationComparison", () => {
     expect(links.every((link) => link.getAttribute("rel") === "noopener noreferrer")).toBe(
       true,
     );
-    expect(screen.getAllByText(/取得日: 2026-11-26/)).toHaveLength(6);
+    expect(screen.getAllByText(/取得日: 2026-11-26/)).toHaveLength(8);
   });
 
   it("出典リンクの名称に資料名を使う", () => {
@@ -107,6 +113,12 @@ describe("PresentationComparison", () => {
     expect(
       screen.getByRole("link", { name: "2025年度通期決算" }),
     ).toHaveAttribute("href", OUTLOOK_PREVIOUS_URL);
+    expect(
+      screen.getByRole("link", { name: "2026年度第1四半期決算について(社長記者会見)" }),
+    ).toHaveAttribute("href", PREVIOUS_CONFERENCE_URL);
+    expect(
+      screen.getByRole("link", { name: "2025年度決算について(社長記者会見)" }),
+    ).toHaveAttribute("href", OUTLOOK_CONFERENCE_URL);
   });
 
   it("遡及の注記は今後の予想スタンスの前期側にのみ表示する", () => {
