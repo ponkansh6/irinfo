@@ -1,3 +1,5 @@
+import { presentationComparison } from "@/lib/data/presentation-comparison";
+import { PresentationComparison } from "@/components/presentation-comparison/presentation-comparison";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { EarningsSummaryView } from "@/components/earnings-summary/earnings-summary";
@@ -77,6 +79,7 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
       </div>
       <EarningsSummaryView summary={entry.summary} />
       <PresentationList presentation={entry.presentation} />
+      <PresentationComparison comparison={presentationComparison} />
     </main>
   );
 }

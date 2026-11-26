@@ -3,6 +3,7 @@
 企業ページは、主要3指標の2024年度Q1〜2026年度Q2までの四半期単独値を10本の棒グラフで並べた決算概要と、決算プレゼンテーションのみを表示する。単独値は公式決算短信の累計値から差し引きで算出し、累計値と出典をデータとして保持する。
 
 ## Data Sources
+- `lib/data/presentation-comparison.ts`: 3観点×前期/当期の比較データと Zod スキーマ。前期=2026年度第1四半期（https://group.ntt/jp/ir/library/presentation/2026/260806.pdf）、当期=2026年度第2四半期（https://group.ntt/jp/ir/library/presentation/2026/261104.pdf）、今後の予想スタンスの前期側=前々期・2025年度通期決算（https://group.ntt/jp/ir/library/presentation/2025/260508.pdf）。取得日はすべて 2026-11-26。
 
 - `lib/data/companies/ntt.ts`: 企業情報、決算概要の期間・出典、決算プレゼンテーション。取得日は `2026-11-26`。
 - `lib/data/companies/ntt-quarterly.ts`: 10累計期間×3指標の累計値、出典、そこから導出した `nttQuarterlySeries`。取得日はすべて `2026-11-26`。
@@ -29,6 +30,7 @@
 - グラフ化しない指標（税引前中間利益、EPS、総資産、株主資本、株主資本比率）は `ntt.ts` に残すが表示しない。通期業績予想・配当（Guidance）のデータとスキーマは廃止した。
 
 ## Data Flow
+- 比較セクションは `presentationComparison` を `PresentationComparison` に渡して描画し、描画時に Zod スキーマで検証して不正データは fail-fast する。
 
 1. `lib/data/companies/ntt.ts` と `ntt-quarterly.ts` の実データ・出典を Zod スキーマで検証する。欠損、不正 URL、単位不一致、非整数、`NaN` は fail fast する。
 2. `deriveQuarterlyValues(records, metricKey)` が `quarterPeriodIds` の順に10件を返す。Q1は `C(Q1)`、Q2は `C(Q2) − C(Q1)`、Q3は `C(Q3) − C(Q2)`、Q4は `C(Q4) − C(Q3)` とする。
@@ -46,14 +48,17 @@ CompanyPage
 ├── EarningsSummaryView
 │   ├── QuarterlyChart ×3（figure / h3 / role=img の inline SVG / figcaption / 視覚的に隠した table）
 │   └── SourceList ×1（出典ラベルのリンク一覧・取得日）
-└── PresentationList（SourceCitation ×1、変更なし）
+├── PresentationList（SourceCitation ×1、変更なし）
+└── PresentationComparison（観点 ×3、前期/当期 ×2、出典リンク ×6、注記 ×1）
 ```
 
 ## Requirements
+- WHEN 企業ページを表示すると、THEN 「前期と当期の決算プレゼンテーション比較」の下に3観点×前期/当期の記述、出典リンク、取得日 2026-11-26 が表示される。
+- WHEN 2026年度第1四半期の資料に通期業績予想の記載がないとき、THEN 今後の予想スタンスの前期側に前々期(2025年度通期決算)の資料を用いた旨の注記が表示される。
 
 ### R1: ページ構成
 
-WHEN 企業ページを表示すると、THEN h2 は「決算概要」と「決算プレゼンテーション」の2つだけになる。
+WHEN 企業ページを表示すると、THEN h2 は「決算概要」「決算プレゼンテーション」「前期と当期の決算プレゼンテーション比較」の3つになる。
 WHEN 企業ページを表示すると、THEN 「通期業績予想」「配当」という文字列も旧来の比較表や3本の比較グラフも存在しない。
 WHEN 決算概要を表示すると、THEN 「2024年度Q1〜2026年度Q2まで」「2026年度はQ2まで公表済み」がテキストで示される。
 WHEN 決算概要の末尾を表示すると、THEN 「出典」としてURL重複排除後の短信ラベルがリンク付きで1回だけ一覧表示され、取得日 `2026-11-26` が示される。
