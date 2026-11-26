@@ -31,5 +31,6 @@ next-env.d.ts
 
 # local temporary / generated
 .tmp/
+.tmp-pdfs/
 .pnpm-store/
 .hallmark/

@@ -1,0 +1,278 @@
+import type { QuarterlySeries } from "@/lib/data/quarterly";
+import { formatAmount } from "@/lib/format/number";
+import styles from "./quarterly-chart.module.css";
+
+type QuarterlyChartProps = {
+  series: QuarterlySeries;
+};
+
+type AxisScale = {
+  step: number;
+  lowerBound: number;
+  upperBound: number;
+  ticks: readonly number[];
+};
+
+const VIEW_WIDTH = 720;
+const VIEW_HEIGHT = 276;
+const PLOT_LEFT = 64;
+const PLOT_RIGHT = 656;
+const PLOT_TOP = 44;
+const PLOT_BOTTOM = 220;
+const BAR_WIDTH = 40;
+const GROUP_GAP = 18;
+const AXIS_FACTORS = [1, 2, 2.5, 5, 10] as const;
+const SLOT_WIDTH = (PLOT_RIGHT - PLOT_LEFT - 2 * GROUP_GAP) / 10;
+const YEAR_LABELS = ["2024", "2025", "2026"] as const;
+const QUARTER_LABELS = ["Q1", "Q2", "Q3", "Q4"] as const;
+
+function normalize(value: number): number {
+  return Number(value.toPrecision(12));
+}
+
+function ticksBetween(lowerBound: number, upperBound: number, step: number) {
+  const ticks: number[] = [];
+  for (
+    let tick = lowerBound;
+    tick <= upperBound + step / 1000;
+    tick = normalize(tick + step)
+  ) {
+    ticks.push(normalize(tick));
+  }
+  return ticks;
+}
+
+export function getQuarterlyAxisScale(values: readonly number[]): AxisScale {
+  if (values.length === 0 || values.some((value) => !Number.isFinite(value))) {
+    throw new RangeError("グラフの値が不正です");
+  }
+
+  const min = Math.min(0, ...values);
+  const max = Math.max(0, ...values);
+  if (min === 0 && max === 0) {
+    return { step: 1, lowerBound: 0, upperBound: 4, ticks: [0, 1, 2, 3, 4] };
+  }
+
+  const rawStep = (max - min) / 4;
+  const magnitude = 10 ** Math.floor(Math.log10(rawStep));
+  const factor =
+    AXIS_FACTORS.find((candidate) => rawStep / magnitude <= candidate) ?? 10;
+  let step = normalize(factor * magnitude);
+  let lowerBound = normalize(Math.floor(min / step) * step);
+  let upperBound = normalize(Math.ceil(max / step) * step);
+  let ticks = ticksBetween(lowerBound, upperBound, step);
+
+  while (ticks.length > 6) {
+    const index = AXIS_FACTORS.indexOf(
+      Number((step / 10 ** Math.floor(Math.log10(step))).toFixed(6)) as (typeof AXIS_FACTORS)[number],
+    );
+    const nextFactor = AXIS_FACTORS[index + 1] ?? 1;
+    const nextMagnitude = index === AXIS_FACTORS.length - 1 ? 10 ** (Math.floor(Math.log10(step)) + 1) : 10 ** Math.floor(Math.log10(step));
+    step = normalize(nextFactor * nextMagnitude);
+    lowerBound = normalize(Math.floor(min / step) * step);
+    upperBound = normalize(Math.ceil(max / step) * step);
+    ticks = ticksBetween(lowerBound, upperBound, step);
+  }
+
+  while (ticks.length < 4) {
+    step = normalize(step / 2);
+    lowerBound = normalize(Math.floor(min / step) * step);
+    upperBound = normalize(Math.ceil(max / step) * step);
+    ticks = ticksBetween(lowerBound, upperBound, step);
+  }
+
+  return { step, lowerBound, upperBound, ticks };
+}
+
+export function formatTick(value: number): string {
+  return new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 2 }).format(value);
+}
+
+export function QuarterlyChart({ series }: QuarterlyChartProps) {
+  const values = series.points.map((point) => point.value);
+  const { lowerBound, upperBound, ticks } = getQuarterlyAxisScale(values);
+  const plotHeight = PLOT_BOTTOM - PLOT_TOP;
+  const yOf = (value: number) =>
+    PLOT_BOTTOM -
+    ((value - lowerBound) / (upperBound - lowerBound)) * plotHeight;
+  const zeroY = yOf(0);
+  const formatValue = (value: number) => formatAmount(value, series.unit);
+  const description = [
+    ...series.points.map(
+      (point) => `${point.label}: ${formatValue(point.value)}`,
+    ),
+    `単位: ${series.unit}`,
+    `算出方法: ${series.note}`,
+    "2026年度はQ2まで公表済み",
+    ...series.sources.map(
+      (source) =>
+        `出典: ${source.label}（${source.url}、取得日 ${source.retrievedAt}）`,
+    ),
+  ].join("。");
+  const groupStartIndex = [0, 4, 8];
+  const separatorIndexes = [3, 7];
+
+  return (
+    <figure className={styles.figure}>
+      <h3 className={styles.title}>{series.label}</h3>
+      <svg
+        className={styles.chart}
+        viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
+        role="img"
+        focusable="false"
+      >
+        <title>{series.label}の2024年度Q1〜2026年度Q2四半期別推移</title>
+        <desc>{description}</desc>
+        <text className={styles.unitLabel} x={PLOT_LEFT} y={VIEW_HEIGHT - 2}>
+          （{series.unit}）
+        </text>
+        {groupStartIndex.map((start, groupIndex) => {
+          const count = groupIndex === 2 ? 2 : 4;
+          const center =
+            PLOT_LEFT +
+            SLOT_WIDTH * (start + (count - 1) / 2) +
+            GROUP_GAP * groupIndex;
+          return (
+            <text
+              key={YEAR_LABELS[groupIndex]}
+              className={styles.groupLabel}
+              x={center}
+              y={16}
+              textAnchor="middle"
+            >
+              {YEAR_LABELS[groupIndex]}年度
+            </text>
+          );
+        })}
+        <text className={styles.groupNote} x={PLOT_RIGHT} y={30} textAnchor="end">
+          2026年度はQ2まで公表済み
+        </text>
+        {ticks.map((tick) => {
+          const y = yOf(tick);
+          return (
+            <g key={tick}>
+              <line
+                className={tick === 0 ? styles.baseline : styles.grid}
+                x1={PLOT_LEFT}
+                x2={PLOT_RIGHT}
+                y1={y}
+                y2={y}
+              />
+              <text
+                className={styles.tickLabel}
+                x={PLOT_LEFT - 8}
+                y={y + 4}
+                textAnchor="end"
+              >
+                {formatTick(tick)}
+              </text>
+            </g>
+          );
+        })}
+        {separatorIndexes.map((index) => {
+          const x =
+            PLOT_LEFT +
+            SLOT_WIDTH * (index + 1) +
+            GROUP_GAP * (separatorIndexes.indexOf(index) + 1) -
+            GROUP_GAP / 2;
+          return (
+            <line
+              key={index}
+              className={styles.separator}
+              x1={x}
+              x2={x}
+              y1={PLOT_TOP - 8}
+              y2={PLOT_BOTTOM + 4}
+            />
+          );
+        })}
+        {series.points.map((point, index) => {
+          const groupIndex = index < 4 ? 0 : index < 8 ? 1 : 2;
+          const x =
+            PLOT_LEFT +
+            SLOT_WIDTH * index +
+            GROUP_GAP * groupIndex +
+            (SLOT_WIDTH - BAR_WIDTH) / 2;
+          const valueY = yOf(point.value);
+          const top = Math.min(valueY, zeroY);
+          const height = Math.abs(valueY - zeroY);
+          const shortLabel = `${YEAR_LABELS[groupIndex]}${QUARTER_LABELS[index % 4]}`;
+          return (
+            <g key={point.periodId}>
+              <rect
+                className={styles[`bar${YEAR_LABELS[groupIndex]}` as "bar2024" | "bar2025" | "bar2026"]}
+                x={x}
+                y={top}
+                width={BAR_WIDTH}
+                height={height}
+                rx="3"
+              />
+              <text
+                className={styles.yearTickLabel}
+                x={x + BAR_WIDTH / 2}
+                y={PLOT_BOTTOM + 18}
+                textAnchor="middle"
+              >
+                {YEAR_LABELS[groupIndex]}
+              </text>
+              <text
+                className={styles.quarterLabel}
+                x={x + BAR_WIDTH / 2}
+                y={PLOT_BOTTOM + 34}
+                textAnchor="middle"
+              >
+                {QUARTER_LABELS[index % 4]}
+              </text>
+              <text
+                className={styles.shortLabel}
+                x={x + BAR_WIDTH / 2}
+                y={PLOT_BOTTOM + 26}
+                textAnchor="middle"
+              >
+                {shortLabel}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+      <figcaption className={styles.caption}>
+        <span>{series.label}（単位: {series.unit}）・{series.note}: </span>
+        {series.sources.map((source, index) => (
+          <span key={`${source.url}-${index}`}>
+            {index > 0 ? "　" : ""}
+            <a href={source.url} target="_blank" rel="noopener noreferrer">
+              {source.label}
+            </a>
+            <span>（{source.url}、取得日 {source.retrievedAt}）</span>
+          </span>
+        ))}
+        <span>　2026年度はQ2まで公表済み</span>
+      </figcaption>
+      <table className={styles.visuallyHidden}>
+        <caption>{series.label}の四半期別業績（2024年度Q1〜2026年度Q2）</caption>
+        <thead>
+          <tr>
+            <th scope="col">四半期</th>
+            <th scope="col">値</th>
+          </tr>
+        </thead>
+        <tbody>
+          {series.points.map((point) => (
+            <tr key={point.periodId}>
+              <th scope="row">{point.label}</th>
+              <td>{formatValue(point.value)}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colSpan={2}>
+              <span>単位: {series.unit}</span>・{series.note}・出典:{" "}
+              {series.sources.map((source) => `${source.label}（${source.url}、取得日 ${source.retrievedAt}）`).join(" / ")}
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+    </figure>
+  );
+}

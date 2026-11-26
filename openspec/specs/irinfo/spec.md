@@ -1,34 +1,50 @@
 # irinfo 仕様
 
-企業ページは、主要3指標の2024年度・2025年度・2026年度の各中間期を並べた棒グラフと決算プレゼンテーションのみを表示する。
+企業ページは、主要3指標の2024年度Q1〜2026年度Q2までの四半期単独値を10本の棒グラフで並べた決算概要と、決算プレゼンテーションのみを表示する。単独値は公式決算短信の累計値から差し引きで算出し、累計値と出典をデータとして保持する。
 
 ## Data Sources
 
-- `lib/data/companies/ntt.ts`: 企業情報、期間、指標値、決算短信の出典、決算プレゼンテーション。取得日は `2026-11-26`。
-- グラフ対象の3指標（単位はいずれも百万円）:
-  - `operatingRevenue`（営業収益）: 2024年度 6,590,625 / 2025年度 6,772,713 / 2026年度 7,362,154。
-  - `operatingIncome`（営業利益）: 2024年度 920,255 / 2025年度 945,029 / 2026年度 830,073。
-  - `netIncomeAttributableToOwners`（当社に帰属する中間利益）: 2024年度 554,792 / 2025年度 595,651 / 2026年度 500,193。
-- 2024年度中間期の3値は `nttFy2024InterimData` に保持する。出典は「2025年度 第2四半期（中間期）決算短信〔IFRS〕（連結）」（2025-11-04 開示）、URLは `https://group.ntt/jp/ir/library/results/2025/pdf/fy2025q2kessan1104.pdf`、取得日は `2026-11-26`、転記元は要約中間連結損益計算書の「前中間連結会計期間（2024年4月1日から2024年9月30日まで）」欄とする。逆算・推測・別資料からの補完は行わない。
-- 2025年度・2026年度の値は既存データから変更しない。前年比は決算短信の記載値をそのまま保持し、再計算しない。
-- グラフ化しない指標（税引前中間利益、EPS、総資産、株主資本、株主資本比率）はデータに残すが表示しない。
-- 通期業績予想・配当（Guidance）のデータとスキーマは廃止した。
+- `lib/data/companies/ntt.ts`: 企業情報、決算概要の期間・出典、決算プレゼンテーション。取得日は `2026-11-26`。
+- `lib/data/companies/ntt-quarterly.ts`: 10累計期間×3指標の累計値、出典、そこから導出した `nttQuarterlySeries`。取得日はすべて `2026-11-26`。
+- `lib/data/quarterly.ts`: `cumulativeRecordSchema`、`deriveQuarterlyValues`、`getQuarterlySeries`。累計値と単独値の型・算出を定義する。
+- `tests/fixtures/quarterly.ts`: 転記値・出典・期待単独値の単一フィクスチャ。計算テストと描画テストが共通参照する。
+- 対象3指標（単位はいずれも百万円）: `operatingRevenue`（営業収益）、`operatingIncome`（営業利益）、`netIncomeAttributableToOwners`（当社に帰属する四半期利益）。
+- 累計値（単位: 百万円、営業収益 / 営業利益 / 当社帰属利益、出典は当該期の決算短信）:
+
+| 累計期間 | 営業収益 | 営業利益 | 当社帰属利益 | 出典 URL |
+|---|---:|---:|---:|---|
+| 2024年度Q1 | 3,240,023 | 435,817 | 274,136 | `https://group.ntt/jp/ir/library/results/2024/pdf/fy2024q1kessan0807.pdf` |
+| 2024年度Q2（中間期） | 6,590,625 | 920,255 | 554,792 | `https://group.ntt/jp/ir/library/results/2025/pdf/fy2025q2kessan1104.pdf` |
+| 2024年度Q3 | 10,049,724 | 1,399,233 | 850,691 | `https://group.ntt/jp/ir/library/results/2024/pdf/fy2024q3kessan0207.pdf` |
+| 2024年度通期 | 13,704,727 | 1,649,571 | 1,000,016 | `https://group.ntt/jp/ir/library/results/2024/pdf/fy2024q4kessan0509.pdf` |
+| 2025年度Q1 | 3,262,039 | 405,193 | 259,714 | `https://group.ntt/jp/ir/library/results/2025/pdf/fy2025q1kessan0806.pdf` |
+| 2025年度Q2（中間期） | 6,772,713 | 945,029 | 595,651 | `https://group.ntt/jp/ir/library/results/2026/pdf/fy2026q2kessan1104.pdf` |
+| 2025年度Q3 | 10,421,038 | 1,457,145 | 926,060 | `https://group.ntt/jp/ir/library/results/2025/pdf/fy2025q3kessan0205.pdf` |
+| 2025年度通期 | 14,409,121 | 1,706,221 | 1,037,032 | `https://group.ntt/jp/ir/library/results/2025/pdf/fy2025q4kessan0508.pdf` |
+| 2026年度Q1 | 3,617,707 | 425,149 | 274,830 | `https://group.ntt/jp/ir/library/results/2026/pdf/fy2026q1kessan0806.pdf` |
+| 2026年度Q2（中間期） | 7,362,154 | 830,073 | 500,193 | `https://group.ntt/jp/ir/library/results/2026/pdf/fy2026q2kessan1104.pdf` |
+
+- 数値はNTT公式IRライブラリの各決算短信から転記し、逆算・推測・別資料からの補完は行わない。単位はすべて `百万円`、取得日はすべて `2026-11-26`。
+- 2026年度Q3/Q4は未公表のため、データ・型・描画対象に含めない。`null` / `0` / 推計値で埋めない。
+- グラフ化しない指標（税引前中間利益、EPS、総資産、株主資本、株主資本比率）は `ntt.ts` に残すが表示しない。通期業績予想・配当（Guidance）のデータとスキーマは廃止した。
 
 ## Data Flow
 
-1. `lib/data/companies/ntt.ts` の実数値・出典を `lib/data/schema.ts` の Zod スキーマで検証する。`earningsSummarySchema` は前年同期値を持つ指標に前年比を必須化する。
-2. `getComparisonMetrics(summary)` が対象3キーを固定順で取り出し、必須値が欠けていれば throw する。
-3. `getComparisonSeries(summary, history)` が `ComparisonMetric` と `nttFy2024InterimData` から `2024 → 2025 → 2026` の3点を持つ `ComparisonSeries` を生成する。年度欠損・`NaN`・単位欠落・出典不正には途中結果を返さず fail fast する。
-4. `app/companies/[slug]/page.tsx` は `summary` と `presentation` のみを保持し、SSG でページを生成する。
-5. `EarningsSummaryView` → `MetricChart` ×3 + `SourceCitation`、`PresentationList` の順に描画する。新しいクライアント JS や外部ライブラリは追加しない。
-6. y軸の step と上限は最大値から算出する。step は `1 / 2 / 2.5 / 5 × 10^n` の nice step、上限は `ceil(max / step) * step` とする。棒の高さは `value / upperBound` で3本共通の尺度を使う。
+1. `lib/data/companies/ntt.ts` と `ntt-quarterly.ts` の実データ・出典を Zod スキーマで検証する。欠損、不正 URL、単位不一致、非整数、`NaN` は fail fast する。
+2. `deriveQuarterlyValues(records, metricKey)` が `quarterPeriodIds` の順に10件を返す。Q1は `C(Q1)`、Q2は `C(Q2) − C(Q1)`、Q3は `C(Q3) − C(Q2)`、Q4は `C(Q4) − C(Q3)` とする。
+3. 算出は整数の減算のみで、丸め・換算・按分・前年比逆算は行わない。負値はクランプせずそのまま保持する。入力の累計レコードは変更しない。
+4. 各単独値レコードは `derivedFrom`（Q1は1件、Q2〜Q4は2件）と参照元の `source` を保持する。`getQuarterlySeries` が3指標を固定順でまとめ、出典を URL で重複排除する。
+5. `app/companies/[slug]/page.tsx` は `summary` と `presentation` のみを保持し、SSG でページを生成する。
+6. `EarningsSummaryView` → `QuarterlyChart` ×3 + `SourceCitation`、`PresentationList` の順に描画する。新しいクライアント JS や外部ライブラリは追加しない。
+7. `QuarterlyChart` は同じ `points` 配列から棒・`<desc>`・キャプション・隠し表を生成し、数値を二重管理しない。
+8. y軸の step・上限・下限はその指標の10値から算出する。下限は `min(0, 最小値)`、上限は `max(0, 最大値)` を `1 / 2 / 2.5 / 5 × 10^n` の nice step で丸める。3指標でスケールを共有しない。
 
 ## Component Tree
 
 ```text
 CompanyPage
 ├── EarningsSummaryView
-│   ├── MetricChart ×3（figure / h3 / role=img の inline SVG / figcaption / 視覚的に隠した table）
+│   ├── QuarterlyChart ×3（figure / h3 / role=img の inline SVG / figcaption / 視覚的に隠した table）
 │   └── SourceCitation ×1
 └── PresentationList（変更なし）
 ```
@@ -38,34 +54,44 @@ CompanyPage
 ### R1: ページ構成
 
 WHEN 企業ページを表示すると、THEN h2 は「決算概要」と「決算プレゼンテーション」の2つだけになる。
-WHEN 企業ページを表示すると、THEN 「通期業績予想」「配当」という文字列も旧来の比較表も存在しない。
+WHEN 企業ページを表示すると、THEN 「通期業績予想」「配当」という文字列も旧来の比較表や3本の比較グラフも存在しない。
+WHEN 決算概要を表示すると、THEN 「2024年度Q1〜2026年度Q2まで」「2026年度はQ2まで公表済み」がテキストで示される。
 WHEN 企業ページを表示すると、THEN 決算プレゼンテーションの見出し・要点・PDFリンクが従来どおり表示される。
 
-### R2: 時系列データの検証
+### R2: データ・算出の検証
 
-WHEN `financialMetricSchema` に有限数の `previousValue` を持つ指標を渡すと、THEN その値を保持して受け付ける。
-WHEN 前年同期値がある指標の `yoyPercent` が null な決算概要を検証すると、THEN `earningsSummarySchema` は拒否する。
-WHEN 対象3キーのいずれかで前年同期値や当期値が欠落していると、THEN `getComparisonMetrics` は throw する。
-WHEN `getComparisonSeries` に2024年度値・出典・単位が揃ったデータを渡すと、THEN 2024年度→2025年度→2026年度の3点を固定順で返す。
-WHEN 2024年度値が `NaN`、年度欠損、単位欠落、または出典不正の場合、THEN `getComparisonSeries` は途中結果を返さず throw する。
-WHEN 型付きコードから `ComparisonPoint.year` に 2027 を代入すると、THEN 型チェックが失敗する。
+WHEN 累計レコードに `periodId` / `metricKey` / `cumulativeValue` / `unit` / `source` が揃っていると、THEN `cumulativeRecordSchema` は受け付ける。
+WHEN `metricKey` に3指標以外の文字列を渡すと、THEN 型チェックとスキーマ検証は失敗する。
+WHEN 表示対象 `periodId` に `fy2026-q3` または `fy2026-q4` を渡すと、THEN 型チェックが失敗する。
+WHEN Q1の単独値を算出すると、THEN `C(Q1)` と等しい値が返る。
+WHEN Q2/Q3/Q4の単独値を算出すると、THEN それぞれ `C(Qn) − C(Qn-1)` と等しい整数値が返る。
+WHEN 3指標の累計値を渡すと、THEN 2024年度Q1から2026年度Q2までの10件が同じ順序で返る。
+WHEN 単独値が負になると、THEN `0` にクランプせず負値を保持する。
+WHEN 必要な累計値が欠落、`NaN`、非整数、または単位不一致の場合、THEN 部分配列を返さず例外を投げる。
+WHEN 算出関数を呼び出すと、THEN 入力の累計レコードは変更されない。
 
 ### R3: グラフ描画
 
-WHEN 決算概要を表示すると、THEN 営業収益・営業利益・当社に帰属する中間利益の3指標がこの順で h3 として表示される。
-WHEN `MetricChart` を描画すると、THEN 3本の rect が年度順に等間隔で並び、各棒の直下に年度ラベルが表示される。
-WHEN 各グラフを描画すると、THEN 3本の棒は同じ上限で値に比例した高さになり、最大値が変わっても正規化されない。
-WHEN 各グラフを描画すると、THEN 旧「前年同期／当期／前年同期比」の数値リスト（`dl`）と前年比は DOM に存在しない。
-WHEN 各グラフを描画すると、THEN 0を含む4〜6本の目盛りが等間隔で表示され、上限は最大値以上になる。
-WHEN 目盛りを描画すると、THEN 目盛り数値は桁区切りで表示され、各目盛りにグリッド線が1本引き、0のベースラインのみ区別できる。
-WHEN グラフを描画すると、THEN y軸上部とキャプションに「（百万円）」の単位が表示される。
-WHEN グラフを描画すると、THEN キャプションに2024年度の出典名・URLリンク・取得日 `2026-11-26`・「前年同期欄から転記」が表示される。
+WHEN 決算概要を表示すると、THEN 営業収益・営業利益・当社に帰属する四半期利益の3指標がこの順で h3 として表示される。
+WHEN `QuarterlyChart` を描画すると、THEN 指標ごとに10本の rect が時系列順で描画される。
+WHEN 年度の切れ目を描画すると、THEN 2024Q4|2025Q1 と 2025Q4|2026Q1 の2か所に区切り線があり、年内は等間隔になる。
+WHEN グラフを見出しを描画すると、THEN 「2024年度」「2025年度」「2026年度」の3つが表示され、2026年度はQ2までと明記される。
+WHEN x軸を描画すると、THEN 年度と `Q1`〜`Q4` の2段ラベルがあり、狭い幅では `24Q1` 形式に切り替わる。
+WHEN 棒を描画すると、THEN 年内は同色で、2024/2025/2026の順に明度・彩度が段階的に変わる。
+WHEN 各グラフのy軸を描画すると、THEN 0を含む4〜6本の目盛りが等間隔で、目盛り数値は桁区切りになる。
+WHEN 0の目盛りを描画すると、THEN ベースラインのみ他より区別できる。
+WHEN 目盛りを描画すると、THEN グリッド線は目盛り1本につき1本で、区切り線2本が追加される。
+WHEN 負値を含むグラフを描画すると、THEN 0より下の領域と目盛りが描画され、棒は実際の負値の高さを持つ。
+WHEN 3指標を描画すると、THEN 各グラフは自指標の10値だけで独立にスケールし、他指標の値で正規化されない。
+WHEN グラフを描画すると、THEN y軸上部とキャプションに「百万円」の単位が表示される。
+WHEN キャプションを描画すると、THEN 出典名・URL・取得日 `2026-11-26`・「累計値の差し引き」が表示される。
 WHEN グラフ対象外の指標を含む決算概要を表示すると、THEN その指標の数値はページ上に表示されない。
 
 ### R4: アクセシビリティとレイアウト
 
-WHEN SVG を描画すると、THEN `role="img"` と `<title>` / `<desc>` が付き、`desc` に3年度分の値・単位・2024年度の出典URLと取得日が含まれる。
-WHEN グラフを描画すると、THEN 視覚的に隠した table に3年度分の行と値・単位・出典が含まれ、年度は色だけではなくラベルでも示される。
+WHEN SVG を描画すると、THEN `role="img"` と `<title>` / `<desc>` が付き、`desc` に10四半期分の値・単位・出典URL・取得日が含まれる。
+WHEN グラフを描画すると、THEN 視覚的に隠した table に10行の値と単位・出典が含まれ、`aria-hidden` で隠さない。
+WHEN 年度・四半期を提示すると、THEN 色だけではなくテキストラベルでも判別できる。
 WHEN 390px 幅で表示すると、THEN グラフは1列のまま折り返し、年度ラベルと目盛りが重ならない。
-WHEN `forced-colors: active` の場合、THEN 3本の棒は塗り・ストローク・破線によって区別できる。
+WHEN `forced-colors: active` の場合、THEN 2024/2025/2026の棒は塗り・ストローク・破線によって区別できる。
 WHEN `prefers-reduced-motion: reduce` の場合、THEN 追加したアニメーションは無効化される。

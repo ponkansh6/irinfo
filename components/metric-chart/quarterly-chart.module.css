@@ -1,0 +1,163 @@
+.figure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.title {
+  font-size: 1.125rem;
+  line-height: 1.4;
+  margin: 0;
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  max-width: 720px;
+  height: auto;
+}
+
+.grid {
+  stroke: color-mix(in srgb, var(--color-ink) 35%, var(--color-surface));
+  stroke-width: 1;
+  opacity: 0.55;
+}
+
+.baseline {
+  stroke: var(--color-muted);
+  stroke-width: 1.5;
+}
+
+.separator {
+  stroke: var(--color-border);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.tickLabel,
+.yearTickLabel,
+.quarterLabel,
+.shortLabel,
+.groupLabel,
+.groupNote,
+.unitLabel {
+  fill: var(--color-muted);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.groupLabel {
+  fill: var(--color-ink);
+  font-weight: 600;
+}
+
+.groupNote {
+  font-size: 10px;
+}
+
+.unitLabel {
+  font-size: 12px;
+}
+
+.shortLabel {
+  display: none;
+}
+
+.bar2024 {
+  fill: var(--color-surface-alt);
+  stroke: var(--color-border);
+  stroke-width: 1;
+}
+
+.bar2025 {
+  fill: color-mix(in srgb, var(--color-accent) 45%, var(--color-surface));
+  stroke: var(--color-accent);
+  stroke-width: 1;
+}
+
+.bar2026 {
+  fill: var(--color-accent);
+}
+
+.caption {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.caption a {
+  font-size: 0.875rem;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 480px) {
+  .figure {
+    padding: var(--space-4);
+  }
+
+  .yearTickLabel,
+  .quarterLabel {
+    display: none;
+  }
+
+  .shortLabel {
+    display: block;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chart * {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .bar2024,
+  .bar2025 {
+    fill: Canvas;
+    stroke: CanvasText;
+    stroke-width: 2;
+  }
+
+  .bar2025 {
+    stroke-dasharray: 4 2;
+  }
+
+  .bar2026 {
+    fill: CanvasText;
+    stroke: CanvasText;
+  }
+
+  .grid,
+  .baseline,
+  .separator {
+    stroke: CanvasText;
+  }
+
+  .tickLabel,
+  .yearTickLabel,
+  .quarterLabel,
+  .shortLabel,
+  .groupLabel,
+  .groupNote,
+  .unitLabel {
+    fill: CanvasText;
+  }
+}

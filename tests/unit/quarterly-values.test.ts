@@ -1,0 +1,162 @@
+import { describe, expect, it } from "vitest";
+import {
+  deriveQuarterlyValues,
+  getQuarterlySeries,
+  cumulativeRecordSchema,
+} from "@/lib/data/quarterly";
+import {
+  nttCumulativeRecords,
+  nttQuarterlySeries,
+} from "@/lib/data/companies/ntt-quarterly";
+import {
+  CUMULATIVE_FIXTURES,
+  QUARTER_FIXTURES,
+  QUARTER_LABELS,
+  SOURCES,
+} from "../fixtures/quarterly";
+
+describe("累計値データ", () => {
+  it("7件の新規短信を含む全累計レコードが実在のURL・取得日・資料名を持つ", () => {
+    expect(nttCumulativeRecords).toHaveLength(30);
+    for (const record of nttCumulativeRecords) {
+      const source = SOURCES[record.periodId as keyof typeof SOURCES];
+      expect(source).toBeDefined();
+      expect(record.source.label).toBe(source.label);
+      expect(record.source.url).toBe(source.url);
+      expect(record.source.retrievedAt).toBe("2026-11-26");
+      expect(record.source.docType).toBe("決算短信");
+      expect(record.unit).toBe("百万円");
+    }
+  });
+
+  it("転記した累計値が短信から読み取った値と一致する", () => {
+    for (const record of nttCumulativeRecords) {
+      const expected =
+        CUMULATIVE_FIXTURES[record.periodId as keyof typeof CUMULATIVE_FIXTURES][
+          record.metricKey
+        ];
+      expect(record.cumulativeValue).toBe(expected);
+    }
+  });
+
+  it("全累計レコードがZodスキーマに適合し、不正なレコードはfail fastする", () => {
+    for (const record of nttCumulativeRecords) {
+      expect(cumulativeRecordSchema.safeParse(record).success).toBe(true);
+    }
+    expect(
+      cumulativeRecordSchema.safeParse({
+        ...nttCumulativeRecords[0],
+        cumulativeValue: Number.NaN,
+      }).success,
+    ).toBe(false);
+  });
+
+  it("既存の中間期3指標の値が不変である", () => {
+    for (const periodId of ["fy2024-q2", "fy2025-q2", "fy2026-q2"] as const) {
+      const values = CUMULATIVE_FIXTURES[periodId];
+      expect(Object.values(values)).toEqual(
+        expect.arrayContaining([
+          values.operatingRevenue,
+          values.operatingIncome,
+          values.netIncomeAttributableToOwners,
+        ]),
+      );
+    }
+    expect(CUMULATIVE_FIXTURES["fy2024-q2"].operatingRevenue).toBe(6_590_625);
+    expect(CUMULATIVE_FIXTURES["fy2025-q2"].operatingIncome).toBe(945_029);
+    expect(CUMULATIVE_FIXTURES["fy2026-q2"].netIncomeAttributableToOwners).toBe(500_193);
+  });
+});
+
+describe("累計値から四半期単独値への導出", () => {
+  it("Q1はC(Q1)、Q2は中間期−Q1、Q3はC(Q3)−中間期、Q4は通期−C(Q3)", () => {
+    for (const metricKey of Object.keys(QUARTER_FIXTURES) as (keyof typeof QUARTER_FIXTURES)[]) {
+      const values = deriveQuarterlyValues(nttCumulativeRecords, metricKey);
+      expect(values.map((value) => value.value)).toEqual(QUARTER_FIXTURES[metricKey]);
+      expect(values.map((value) => value.label)).toEqual([...QUARTER_LABELS]);
+    }
+  });
+
+  it("2026年度はQ1・Q2の2件のみでQ3/Q4は存在しない", () => {
+    const values = deriveQuarterlyValues(nttCumulativeRecords, "operatingRevenue");
+    expect(values.filter((value) => value.fiscalYear === 2026).map((value) => value.quarter)).toEqual([1, 2]);
+    expect(values.some((value) => (value.periodId as string) === "fy2026-q3")).toBe(false);
+    expect(values.some((value) => (value.periodId as string) === "fy2026-q4")).toBe(false);
+    expect(values.every((value) => Number.isInteger(value.value))).toBe(true);
+    expect(values.every((value) => value.value !== 0 && value.value != null)).toBe(true);
+  });
+
+  it("3指標で同じ時系列順になり、Q1は1件・Q2〜Q4は2件の出典を保持する", () => {
+    const series = getQuarterlySeries(nttCumulativeRecords);
+    expect(series).toHaveLength(3);
+    expect(series.map((item) => item.key)).toEqual([
+      "operatingRevenue",
+      "operatingIncome",
+      "netIncomeAttributableToOwners",
+    ]);
+    for (const item of series) {
+      expect(item.points.map((point) => point.periodId)).toEqual([
+        "fy2024-q1", "fy2024-q2", "fy2024-q3", "fy2024-q4",
+        "fy2025-q1", "fy2025-q2", "fy2025-q3", "fy2025-q4",
+        "fy2026-q1", "fy2026-q2",
+      ]);
+      expect(item.points[0].derivedFrom).toHaveLength(1);
+      expect(item.points[1].derivedFrom).toHaveLength(2);
+      expect(item.points[1].sources).toHaveLength(2);
+      expect(item.points[1].sources[0].url).toContain("fy2025q2kessan1104.pdf");
+      expect(item.points[1].sources[1]!.url).toContain("fy2024q1kessan0807.pdf");
+    }
+  });
+
+  it("必要な累計値が欠けたら例外を投げ、途中結果を返さない", () => {
+    const missing = nttCumulativeRecords.filter(
+      (record) => record.periodId !== "fy2024-q1",
+    );
+    expect(() => deriveQuarterlyValues(missing, "operatingRevenue")).toThrow();
+  });
+
+  it("不正な累計値（NaN・非整数・単位不一致）でfail fastする", () => {
+    const withNaN = nttCumulativeRecords.map((record) =>
+      record.periodId === "fy2024-q1" && record.metricKey === "operatingRevenue"
+        ? { ...record, cumulativeValue: Number.NaN }
+        : record,
+    );
+    const withFraction = nttCumulativeRecords.map((record) =>
+      record.periodId === "fy2024-q1" && record.metricKey === "operatingRevenue"
+        ? { ...record, cumulativeValue: 3_240_023.5 }
+        : record,
+    );
+    const wrongUnit = nttCumulativeRecords.map((record) =>
+      record.periodId === "fy2024-q1" && record.metricKey === "operatingRevenue"
+        ? { ...record, unit: "円" }
+        : record,
+    ) as unknown as typeof nttCumulativeRecords;
+    expect(() => deriveQuarterlyValues(withNaN, "operatingRevenue")).toThrow();
+    expect(() => deriveQuarterlyValues(withFraction, "operatingRevenue")).toThrow();
+    expect(() => deriveQuarterlyValues(wrongUnit, "operatingRevenue")).toThrow();
+  });
+
+  it("負の単独値を0にクランプせずそのまま返す", () => {
+    const reversed = nttCumulativeRecords.map((record) => {
+      if (record.metricKey !== "operatingRevenue") return record;
+      if (record.periodId === "fy2024-q1") return { ...record, cumulativeValue: 10 };
+      if (record.periodId === "fy2024-q2") return { ...record, cumulativeValue: 5 };
+      return record;
+    });
+    const values = deriveQuarterlyValues(reversed, "operatingRevenue");
+    expect(values[1]!.value).toBe(-5);
+  });
+
+  it("計算前後で入力データが変更されない", () => {
+    const snapshot = structuredClone(nttCumulativeRecords);
+    deriveQuarterlyValues(nttCumulativeRecords, "operatingRevenue");
+    expect(nttCumulativeRecords).toEqual(snapshot);
+  });
+
+  it("ページ用のシリーズは全10四半期の値と出典を保持する", () => {
+    expect(nttQuarterlySeries).toHaveLength(3);
+    expect(nttQuarterlySeries[0].points).toHaveLength(10);
+    expect(nttQuarterlySeries[0].unit).toBe("百万円");
+    expect(nttQuarterlySeries[0].points[0].value).toBe(3_240_023);
+  });
+});

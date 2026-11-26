@@ -1,0 +1,172 @@
+import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import {
+  formatTick,
+  getQuarterlyAxisScale,
+  QuarterlyChart,
+} from "@/components/metric-chart/quarterly-chart";
+import { nttQuarterlySeries } from "@/lib/data/companies/ntt-quarterly";
+import { QUARTER_FIXTURES, QUARTER_LABELS } from "../fixtures/quarterly";
+
+const revenue = nttQuarterlySeries[0]!;
+
+function ticksOf(container: HTMLElement) {
+  return Array.from(container.querySelectorAll("svg text")).map(
+    (text) => text.textContent ?? "",
+  );
+}
+
+describe("getQuarterlyAxisScale", () => {
+  it("10値の最小値・最大値から4〜6本のnice step目盛りを導出する", () => {
+    const values = QUARTER_FIXTURES.operatingRevenue;
+    const scale = getQuarterlyAxisScale(values);
+    expect(scale.lowerBound).toBe(0);
+    expect(scale.upperBound).toBeGreaterThanOrEqual(Math.max(...values));
+    expect(scale.ticks.length).toBeGreaterThanOrEqual(4);
+    expect(scale.ticks.length).toBeLessThanOrEqual(6);
+    const factors = [1, 2, 2.5, 5];
+    const magnitude = 10 ** Math.floor(Math.log10(scale.step));
+    expect(factors).toContain(Number((scale.step / magnitude).toFixed(6)));
+    expect(scale.ticks[0]).toBe(scale.lowerBound);
+    expect(scale.ticks.at(-1)).toBe(scale.upperBound);
+  });
+
+  it("負値がある場合は0より下に領域を広げ、値を丸めない", () => {
+    const scale = getQuarterlyAxisScale([0, -123, 4_200, 3_100]);
+    expect(scale.lowerBound).toBeLessThan(0);
+    expect(scale.ticks).toContain(0);
+    expect(scale.ticks.some((tick) => tick < 0)).toBe(true);
+    expect(scale.upperBound).toBeGreaterThanOrEqual(4_200);
+  });
+
+  it("全値が0でも失敗しない", () => {
+    expect(getQuarterlyAxisScale([0, 0]).ticks).toEqual([0, 1, 2, 3, 4]);
+  });
+
+  it("不正な値はfail fastする", () => {
+    expect(() => getQuarterlyAxisScale([Number.NaN])).toThrow();
+  });
+});
+
+describe("QuarterlyChart", () => {
+  it("指標ごとに10本のバーを時系列順で描画する", () => {
+    const { container } = render(<QuarterlyChart series={revenue} />);
+    const rects = container.querySelectorAll("svg rect");
+    expect(rects).toHaveLength(10);
+    const x = Array.from(rects, (rect) => Number(rect.getAttribute("x")));
+    expect(x).toEqual([...x].sort((a, b) => a - b));
+    expect(x[1]! - x[0]!).toBeCloseTo(x[2]! - x[1]!, 6);
+    expect(x[4]! - x[3]!).toBeGreaterThan(x[1]! - x[0]!);
+    expect(x[8]! - x[7]!).toBeGreaterThan(x[1]! - x[0]!);
+  });
+
+  it("年度Group見出しが3つあり、2026年度がQ2までであることを示す", () => {
+    const { container } = render(<QuarterlyChart series={revenue} />);
+    const texts = ticksOf(container);
+    for (const label of ["2024年度", "2025年度", "2026年度"]) {
+      expect(texts.filter((text) => text === label)).toHaveLength(1);
+    }
+    expect(texts.join(" ")).toContain("2026年度はQ2まで公表済み");
+    expect(container.textContent).toContain("2026年度はQ2まで公表済み");
+  });
+
+  it("x軸に年度と四半期の2段ラベルがあり、色以外でも判別できる", () => {
+    const { container } = render(<QuarterlyChart series={revenue} />);
+    const texts = ticksOf(container);
+    for (const year of ["2024", "2025", "2026"]) {
+      expect(texts).toContain(year);
+    }
+    for (const quarter of ["Q1", "Q2", "Q3", "Q4"]) {
+      expect(texts.filter((text) => text === quarter).length).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it("年内は同色、年度間で段階的に異なるクラスを使う", () => {
+    const { container } = render(<QuarterlyChart series={revenue} />);
+    const classes = Array.from(container.querySelectorAll("svg rect")).map(
+      (rect) => rect.getAttribute("class") ?? "",
+    );
+    expect(classes.slice(0, 4).every((className) => className.includes("bar2024"))).toBe(true);
+    expect(classes.slice(4, 8).every((className) => className.includes("bar2025"))).toBe(true);
+    expect(classes.slice(8).every((className) => className.includes("bar2026"))).toBe(true);
+    expect(new Set(classes).size).toBe(3);
+  });
+
+  it("y軸の目盛り・グリッド・0ベースライン・単位を描画する", () => {
+    const { container } = render(<QuarterlyChart series={revenue} />);
+    const texts = ticksOf(container);
+    for (const tick of ["0", "1,000,000", "2,000,000", "3,000,000", "4,000,000"]) {
+      expect(texts).toContain(tick);
+    }
+    expect(texts).toContain("（百万円）");
+    const scale = getQuarterlyAxisScale(QUARTER_FIXTURES.operatingRevenue);
+    const lines = container.querySelectorAll("svg line");
+    expect(lines).toHaveLength(scale.ticks.length + 2);
+    expect(
+      Array.from(lines).filter((line) => (line.getAttribute("class") ?? "").includes("baseline")),
+    ).toHaveLength(1);
+  });
+
+  it("3指標が独立スケールで、値の小さい指標は小さい上限になる", () => {
+    const { container: revenueContainer } = render(<QuarterlyChart series={revenue} />);
+    const { container: incomeContainer } = render(
+      <QuarterlyChart series={nttQuarterlySeries[1]!} />,
+    );
+    const revenueTicks = getQuarterlyAxisScale(QUARTER_FIXTURES.operatingRevenue).ticks.at(-1);
+    const incomeTicks = getQuarterlyAxisScale(QUARTER_FIXTURES.operatingIncome).ticks.at(-1);
+    expect(revenueTicks).toBeGreaterThan(incomeTicks!);
+    expect(ticksOf(revenueContainer)).toContain("4,000,000");
+    expect(ticksOf(incomeContainer)).not.toContain("4,000,000");
+  });
+
+  it("負値を0に丸めず0より下のバーと目盛りを描画する", () => {
+    const values = [...QUARTER_FIXTURES.operatingIncome] as number[];
+    values[1] = -5;
+    const negativeSeries = {
+      ...revenue,
+      points: revenue.points.map((point, index) => ({ ...point, value: values[index]! })),
+    };
+    const { container } = render(<QuarterlyChart series={negativeSeries} />);
+    const rect = container.querySelectorAll("svg rect")[1]!;
+    expect(Number(rect.getAttribute("height"))).toBeGreaterThan(0);
+    const texts = ticksOf(container);
+    expect(texts.some((text) => text.startsWith("-"))).toBe(true);
+  });
+
+  it("SVGのtitle/descと隠し表に10四半期分の値・単位・出典が含まれる", () => {
+    const { container } = render(<QuarterlyChart series={revenue} />);
+    const svg = container.querySelector("svg")!;
+    expect(svg).toHaveAttribute("role", "img");
+    expect(svg.querySelector("title")?.textContent).toContain("営業収益");
+    const desc = svg.querySelector("desc")?.textContent ?? "";
+    for (const [index, label] of QUARTER_LABELS.entries()) {
+      const value = new Intl.NumberFormat("ja-JP").format(QUARTER_FIXTURES.operatingRevenue[index]!);
+      expect(desc).toContain(`${label}: ${value}百万円`);
+    }
+    expect(desc).toContain("https://group.ntt/jp/ir/library/results/2024/pdf/fy2024q1kessan0807.pdf");
+    expect(desc).toContain("2026-11-26");
+
+    const table = screen.getByRole("table", { name: /営業収益/ });
+    expect(within(table).getAllByRole("row")).toHaveLength(12);
+    expect(within(table).getAllByText(/百万円/).length).toBeGreaterThan(10);
+  });
+
+  it("キャプションに単位・出典・取得日・算出方法を表示する", () => {
+    const { container } = render(<QuarterlyChart series={revenue} />);
+    const caption = container.querySelector("figcaption")?.textContent ?? "";
+    for (const text of [
+      "単位: 百万円",
+      "2024年度 第1四半期決算短信",
+      "https://group.ntt/jp/ir/library/results/2024/pdf/fy2024q1kessan0807.pdf",
+      "2026-11-26",
+      "累計値の差し引き",
+    ]) {
+      expect(caption).toContain(text);
+    }
+  });
+
+  it("目盛り数値は桁区切りで表示される", () => {
+    expect(formatTick(0)).toBe("0");
+    expect(formatTick(2_000_000)).toBe("2,000,000");
+  });
+});
