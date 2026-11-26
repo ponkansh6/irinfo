@@ -106,6 +106,34 @@ const comparisonMetricKeys = [
   "netIncomeAttributableToOwners",
 ] as const;
 
+export type ComparisonMetricKey = (typeof comparisonMetricKeys)[number];
+
+export const comparisonYears = [2024, 2025, 2026] as const;
+
+export type ComparisonYear = (typeof comparisonYears)[number];
+
+export type ComparisonPoint = {
+  year: ComparisonYear;
+  label: string;
+  value: number;
+};
+
+export type ComparisonSeries = {
+  key: ComparisonMetricKey;
+  label: string;
+  unit: "百万円";
+  points: readonly [ComparisonPoint, ComparisonPoint, ComparisonPoint];
+  source: SourceRef;
+  historySource: SourceRef;
+  historyNote: string;
+};
+
+export type ComparisonHistory = {
+  values: Readonly<Record<ComparisonMetricKey, number>>;
+  source: SourceRef;
+  note: string;
+};
+
 export function getComparisonMetrics(
   summary: EarningsSummary,
 ): ComparisonMetric[] {
@@ -124,6 +152,42 @@ export function getComparisonMetrics(
       value: metric.value,
       previousValue: metric.previousValue,
       yoyPercent: metric.yoyPercent,
+    };
+  });
+}
+
+export function getComparisonSeries(
+  summary: EarningsSummary,
+  history: ComparisonHistory,
+): ComparisonSeries[] {
+  const historySource = sourceRefSchema.safeParse(history.source);
+  const source = sourceRefSchema.safeParse(summary.sources[0]);
+  if (!historySource.success || !source.success || !history.note) {
+    throw new Error("比較グラフの出典が不完全です");
+  }
+
+  return getComparisonMetrics(summary).map((metric) => {
+    const key = comparisonMetricKeys.find((candidate) => candidate === metric.key);
+    const value2024 = key ? history.values[key] : undefined;
+    if (!key || typeof value2024 !== "number" || !Number.isFinite(value2024)) {
+      throw new Error(`2024年度の値が不完全です: ${metric.key}`);
+    }
+    if (metric.unit !== "百万円") {
+      throw new Error(`比較グラフの単位が不正です: ${metric.key}`);
+    }
+
+    return {
+      key,
+      label: metric.label,
+      unit: metric.unit,
+      points: [
+        { year: 2024, label: "2024年度中間期", value: value2024 },
+        { year: 2025, label: "2025年度中間期", value: metric.previousValue },
+        { year: 2026, label: "2026年度中間期", value: metric.value },
+      ] as const,
+      source: source.data,
+      historySource: historySource.data,
+      historyNote: history.note,
     };
   });
 }

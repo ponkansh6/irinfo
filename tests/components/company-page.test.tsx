@@ -14,7 +14,7 @@ describe("CompanyPage", () => {
     ).toEqual(["決算概要", "決算プレゼンテーション"]);
     expect(screen.queryByText("通期業績予想")).toBeNull();
     expect(screen.queryByText("配当")).toBeNull();
-    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.getAllByRole("table")).toHaveLength(3);
 
     expect(
       screen.getByRole("heading", { name: "決算プレゼンテーション", level: 2 }),

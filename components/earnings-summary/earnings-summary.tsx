@@ -1,7 +1,8 @@
 import { SourceCitation } from "@/components/source-citation/source-citation";
 import { MetricChart } from "@/components/metric-chart/metric-chart";
-import { getComparisonMetrics } from "@/lib/data/schema";
+import { getComparisonSeries } from "@/lib/data/schema";
 import type { EarningsSummary } from "@/lib/data/schema";
+import { nttFy2024InterimData } from "@/lib/data/companies/ntt";
 import styles from "./earnings-summary.module.css";
 
 type EarningsSummaryViewProps = {
@@ -9,7 +10,7 @@ type EarningsSummaryViewProps = {
 };
 
 export function EarningsSummaryView({ summary }: EarningsSummaryViewProps) {
-  const metrics = getComparisonMetrics(summary);
+  const series = getComparisonSeries(summary, nttFy2024InterimData);
 
   return (
     <section aria-labelledby="earnings-summary-heading" className="section">
@@ -21,11 +22,11 @@ export function EarningsSummaryView({ summary }: EarningsSummaryViewProps) {
         {summary.period.isCumulative ? "（累計）" : ""}
       </p>
       <p className={styles.description}>
-        主要3指標の前年同期と当期を比較しています。各グラフは0を起点とした独立尺度です。
+        主要3指標の2024年度・2025年度・2026年度の各中間期を、0起点の共通尺度で比較しています。
       </p>
       <div className={styles.chartList}>
-        {metrics.map((metric) => (
-          <MetricChart key={metric.key} metric={metric} />
+        {series.map((item) => (
+          <MetricChart key={item.key} series={item} />
         ))}
       </div>
       <div className="sourceList">
