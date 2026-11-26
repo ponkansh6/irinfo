@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   presentationComparison,
   presentationComparisonSchema,
+  structuredStatement,
 } from "@/lib/data/presentation-comparison";
 
 const PREVIOUS_URL = "https://group.ntt/jp/ir/library/presentation/2026/260806.pdf";
@@ -89,6 +90,16 @@ describe("presentationComparison データ", () => {
       "令和8年熊本地震への対応(被災地の通信確保・復旧)。IOWNのグローバル展開(チリ銅鉱山での遠隔オペレーション実証、インドでの光電融合デバイス調査)。分散GPU実証環境「GPU over APN Testbed」の提供開始。NTTドコモ・フィナンシャルグループの事業開始。",
       "2027年1月からF1「マクラーレン・レーシング」とのパートナーシップを開始。GPUaaSやStarlink Directの国際ローミングなど中期経営戦略の進捗。金融事業の再編(「NTTドコモ・フィナンシャルグループ」体制への移行)。",
     ]);
+  });
+
+  it("構造化ブロックを連結すると確定稿の本文と一致する", () => {
+    const entries = presentationComparison.flatMap((viewpoint) => [
+      viewpoint.previous,
+      viewpoint.current,
+    ]);
+    for (const entry of entries) {
+      expect(structuredStatement(entry)).toBe(entry.statement);
+    }
   });
 
   it("決算スタンス前期と予想スタンス前期側のみに記者会見の追加出典がある", () => {

@@ -19,6 +19,8 @@ const viewpoint: ComparisonViewpoint = {
     termLabel: "前期",
     periodLabel: "2026年度第1四半期",
     statement: "記述",
+    lead: [{ text: "記述" }],
+    blocks: [{ paragraphs: [[{ text: "本文" }]] }],
     source,
   },
   current: {
@@ -26,6 +28,8 @@ const viewpoint: ComparisonViewpoint = {
     termLabel: "当期",
     periodLabel: "2026年度第2四半期",
     statement: "記述",
+    lead: [{ text: "記述" }],
+    blocks: [{ paragraphs: [[{ text: "本文" }]] }],
     source,
   },
 };

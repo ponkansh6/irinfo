@@ -1,6 +1,8 @@
+import { Fragment } from "react";
 import {
   presentationComparisonSchema,
   type ComparisonEntry,
+  type InlineSegment,
   type PresentationComparison as PresentationComparisonData,
   type SourceRef,
 } from "@/lib/data/presentation-comparison";
@@ -16,6 +18,27 @@ type ComparisonTermProps = {
 };
 
 const NUMBER_PATTERN = /(?:約|[+＋▲])?\d[\d,]*(?:\.\d+)?(?:兆[\d,]+億円|億円|%|円)/g;
+
+function renderSegments(segments: readonly InlineSegment[]) {
+  return segments.map((segment, index) => {
+    const key = `${index}-${segment.text}`;
+    if (segment.emphasis === "metric") {
+      return (
+        <span className={styles.metric} key={key}>
+          {segment.text}
+        </span>
+      );
+    }
+    if (segment.emphasis === "turn") {
+      return (
+        <span className={styles.turn} key={key}>
+          {segment.text}
+        </span>
+      );
+    }
+    return <Fragment key={key}>{segment.text}</Fragment>;
+  });
+}
 
 function getCallout(statement: string): string {
   const firstSentence = statement.split("。")[0] ?? "";
@@ -41,13 +64,6 @@ function getChangeValue(statement: string): string {
   return numbers.find((number) => number.includes("兆")) ?? numbers[0] ?? getCallout(statement);
 }
 
-function getTopicLines(statement: string): string[] {
-  return statement
-    .split("。")
-    .map((line) => line.trim())
-    .filter(Boolean);
-}
-
 function ComparisonTerm({ entry, viewpointId }: ComparisonTermProps) {
   const sources: SourceRef[] = [entry.source, ...(entry.additionalSources ?? [])];
   const callout = getCallout(entry.statement);
@@ -71,14 +87,26 @@ function ComparisonTerm({ entry, viewpointId }: ComparisonTermProps) {
           </span>
         ) : null}
       </div>
-      {viewpointId === "topics" ? (
-        <ul className={styles.topicList} aria-hidden="true">
-          {getTopicLines(entry.statement).map((topic) => (
-            <li key={topic}>{topic}</li>
+      {viewpointId === "topics" ? null : (
+        <p className={styles.lead}>{renderSegments(entry.lead)}</p>
+      )}
+      {entry.blocks.map((block, blockIndex) => (
+        <div className={styles.block} key={blockIndex}>
+          {block.label ? <h5 className={styles.blockTitle}>{block.label}</h5> : null}
+          {block.paragraphs.map((paragraph, paragraphIndex) => (
+            <p className={styles.statement} key={paragraphIndex}>
+              {renderSegments(paragraph)}
+            </p>
           ))}
-        </ul>
-      ) : null}
-      <p className={styles.statement}>{entry.statement}</p>
+          {block.items ? (
+            <ul className={styles.topicList}>
+              {block.items.map((item, itemIndex) => (
+                <li key={itemIndex}>{renderSegments(item)}</li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ))}
       {entry.note ? <p className={styles.note}>{entry.note}</p> : null}
       <p className={styles.source}>
         {sources.map((source) => (

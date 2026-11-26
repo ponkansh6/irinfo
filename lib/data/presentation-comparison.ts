@@ -16,15 +16,57 @@ const sourceRefSchema = z.object({
   retrievedAt: z.literal("2026-11-26"),
 });
 
-const comparisonEntrySchema = z.object({
-  term: z.enum(["previous", "current"]),
-  termLabel: z.string().min(1),
-  periodLabel: z.string().min(1),
-  statement: z.string().min(1),
-  source: sourceRefSchema,
-  note: z.string().min(1).optional(),
-  additionalSources: z.array(sourceRefSchema).optional(),
+const inlineSegmentSchema = z.object({
+  text: z.string().min(1),
+  emphasis: z.enum(["metric", "turn"]).optional(),
 });
+
+const statementBlockSchema = z.object({
+  label: z.string().min(1).optional(),
+  paragraphs: z.array(z.array(inlineSegmentSchema)),
+  items: z.array(z.array(inlineSegmentSchema)).optional(),
+});
+
+type StructuredStatementShape = {
+  lead: readonly { readonly text: string }[];
+  blocks: readonly {
+    readonly paragraphs: readonly (readonly { readonly text: string }[])[];
+    readonly items?: readonly (readonly { readonly text: string }[])[];
+  }[];
+};
+
+export function structuredStatement(entry: StructuredStatementShape): string {
+  const segments = [
+    ...entry.lead,
+    ...entry.blocks.flatMap((block) => [
+      ...block.paragraphs.flat(),
+      ...(block.items ?? []).flat(),
+    ]),
+  ];
+  return segments.map((segment) => segment.text).join("");
+}
+
+const comparisonEntrySchema = z
+  .object({
+    term: z.enum(["previous", "current"]),
+    termLabel: z.string().min(1),
+    periodLabel: z.string().min(1),
+    statement: z.string().min(1),
+    lead: z.array(inlineSegmentSchema),
+    blocks: z.array(statementBlockSchema),
+    source: sourceRefSchema,
+    note: z.string().min(1).optional(),
+    additionalSources: z.array(sourceRefSchema).optional(),
+  })
+  .superRefine((entry, ctx) => {
+    if (structuredStatement(entry) !== entry.statement) {
+      ctx.addIssue({
+        code: "custom",
+        message: "構造化本文が確定稿の本文と一致しません",
+        path: ["blocks"],
+      });
+    }
+  });
 
 const viewpointIdSchema = z.enum([
   "stanceOnResults",
@@ -105,9 +147,15 @@ export const presentationComparisonSchema = z
   });
 
 export type SourceRef = z.infer<typeof sourceRefSchema>;
+export type InlineSegment = z.infer<typeof inlineSegmentSchema>;
+export type StatementBlock = z.infer<typeof statementBlockSchema>;
 export type ComparisonEntry = z.infer<typeof comparisonEntrySchema>;
 export type ComparisonViewpoint = z.infer<typeof comparisonViewpointSchema>;
 export type PresentationComparison = z.infer<typeof presentationComparisonSchema>;
+
+const text = (value: string): InlineSegment => ({ text: value });
+const metric = (value: string): InlineSegment => ({ text: value, emphasis: "metric" });
+const turn = (value: string): InlineSegment => ({ text: value, emphasis: "turn" });
 
 const previousSource: SourceRef = {
   label: "2026年度第1四半期決算プレゼンテーション",
@@ -150,6 +198,57 @@ export const presentationComparison: PresentationComparison =
         periodLabel: "2026年度第1四半期",
         statement:
           "「対前年増収・増益」「営業収益は過去最高を更新」。営業収益は対前年+10.9%、営業利益は+4.9%で、全セグメントが増益。決算発表では、増収はNTTデータグループの国内外の事業成長と、NTTドコモの金融を中心としたスマートライフ事業の拡大が牽引し、増収額のうち為替の影響が約750億円あったと説明された。利益面では、ドコモの顧客基盤強化やモバイルネットワーク品質改善へのコスト投下を、スマートライフ事業とデータグループの増益が上回った。質疑応答では、コンシューマーのモバイル通信サービス収入の減収幅が前年の約140億円から約14億円へ約10分の1に縮小し、ARPUの改善とMNPのプラス推移が示された。",
+        lead: [text("「対前年増収・増益」「営業収益は過去最高を更新」"), text("。")],
+        blocks: [
+          {
+            label: "全体の推移",
+            paragraphs: [
+              [
+                text("営業収益は対前年"),
+                metric("+10.9%"),
+                text("、営業利益は"),
+                metric("+4.9%"),
+                text("で、全セグメントが増益。"),
+              ],
+            ],
+          },
+          {
+            label: "決算発表",
+            paragraphs: [
+              [
+                text(
+                  "決算発表では、増収はNTTデータグループの国内外の事業成長と、NTTドコモの金融を中心としたスマートライフ事業の拡大が牽引し、増収額のうち為替の影響が",
+                ),
+                metric("約750億円"),
+                text("あったと説明された。"),
+              ],
+            ],
+          },
+          {
+            label: "利益面",
+            paragraphs: [
+              [
+                text(
+                  "利益面では、ドコモの顧客基盤強化やモバイルネットワーク品質改善へのコスト投下を、スマートライフ事業とデータグループの増益が上回った。",
+                ),
+              ],
+            ],
+          },
+          {
+            label: "質疑応答から",
+            paragraphs: [
+              [
+                text("質疑応答では、コンシューマーのモバイル通信サービス収入の減収幅が前年の"),
+                metric("約140億円"),
+                text("から"),
+                metric("約14億円"),
+                text("へ"),
+                turn("約10分の1"),
+                text("に縮小し、ARPUの改善とMNPのプラス推移が示された。"),
+              ],
+            ],
+          },
+        ],
         source: previousSource,
         additionalSources: [previousConferenceSource],
       },
@@ -159,6 +258,41 @@ export const presentationComparison: PresentationComparison =
         periodLabel: "2026年度第2四半期",
         statement:
           "「対前年増収・減益」。営業収益は過去最高を更新した一方、営業利益は対前年▲12.2%。減益の主因はグローバル・ソリューション事業の減益で、総合ICT事業は増収・微増益。増収は総合ICT事業(+2,494億円)とグローバル・ソリューション事業(+2,563億円)が牽引した一方、減益はグローバル・ソリューション事業に集中した。",
+        lead: [text("「対前年増収・減益」"), text("。")],
+        blocks: [
+          {
+            label: "全体の推移",
+            paragraphs: [
+              [
+                text("営業収益は過去最高を更新した一方、営業利益は対前年"),
+                metric("▲12.2%"),
+                text("。"),
+              ],
+            ],
+          },
+          {
+            label: "減益の主因",
+            paragraphs: [
+              [
+                text(
+                  "減益の主因はグローバル・ソリューション事業の減益で、総合ICT事業は増収・微増益。",
+                ),
+              ],
+            ],
+          },
+          {
+            label: "増収の牽引役",
+            paragraphs: [
+              [
+                text("増収は総合ICT事業"),
+                metric("(+2,494億円)"),
+                text("とグローバル・ソリューション事業"),
+                metric("(+2,563億円)"),
+                text("が牽引した一方、減益はグローバル・ソリューション事業に集中した。"),
+              ],
+            ],
+          },
+        ],
         source: currentSource,
       },
     },
@@ -171,6 +305,62 @@ export const presentationComparison: PresentationComparison =
         periodLabel: "前々期・2025年度通期決算",
         statement:
           "「対前年増収、EBITDA・営業利益増益、当期利益減益」。当初予想は営業収益15兆600億円、営業利益1兆7,100億円。営業収益は総合ICT事業やグローバル・ソリューション事業を中心に全セグメントで増収とし、過去最高を目指す計画。決算発表では、営業利益はネットワーク収入の継続的な減少を法人ビジネスと金融を中心としたスマートライフ事業の拡大で補い増益を見込む一方、当期利益は支払利息の増加などにより減益になると説明され、質疑応答でも金利支払いの負担増が減益の理由として挙げられた。セグメント別では、グローバル・ソリューション事業は事業成長による増益基調にあるものの、前年度に実施したデータセンターのREIT化に伴う増益の反動で減益を見込む。また、コスト上昇に対する値上げ・価格転嫁は計画に織り込んでいないことも質疑で示された。",
+        lead: [text("「対前年増収、EBITDA・営業利益増益、当期利益減益」"), text("。")],
+        blocks: [
+          {
+            label: "当初予想",
+            paragraphs: [
+              [
+                text("当初予想は営業収益"),
+                metric("15兆600億円"),
+                text("、営業利益"),
+                metric("1兆7,100億円"),
+                text("。"),
+              ],
+              [
+                text(
+                  "営業収益は総合ICT事業やグローバル・ソリューション事業を中心に全セグメントで増収とし、過去最高を目指す計画。",
+                ),
+              ],
+            ],
+          },
+          {
+            label: "決算発表と質疑応答",
+            paragraphs: [
+              [
+                text(
+                  "決算発表では、営業利益はネットワーク収入の継続的な減少を法人ビジネスと金融を中心としたスマートライフ事業の拡大で補い増益を見込む一方、当期利益は",
+                ),
+                turn("支払利息の増加などにより減益"),
+                text(
+                  "になると説明され、質疑応答でも金利支払いの負担増が減益の理由として挙げられた。",
+                ),
+              ],
+            ],
+          },
+          {
+            label: "セグメント別",
+            paragraphs: [
+              [
+                text(
+                  "セグメント別では、グローバル・ソリューション事業は事業成長による増益基調にあるものの、前年度に実施したデータセンターのREIT化に伴う",
+                ),
+                turn("増益の反動で減益"),
+                text("を見込む。"),
+              ],
+            ],
+          },
+          {
+            label: "価格転嫁",
+            paragraphs: [
+              [
+                text(
+                  "また、コスト上昇に対する値上げ・価格転嫁は計画に織り込んでいないことも質疑で示された。",
+                ),
+              ],
+            ],
+          },
+        ],
         source: previousOutlookSource,
         additionalSources: [previousOutlookConferenceSource],
         note: "2026年度第1四半期の資料には通期業績予想の記載がないため、前々期(2025年度通期決算)の資料を用いた。",
@@ -181,6 +371,57 @@ export const presentationComparison: PresentationComparison =
         periodLabel: "2026年度第2四半期",
         statement:
           "通期業績予想を上方修正。「ドコモにおける好調な業績を反映し」営業収益・営業利益を当初予想から各+200億円(営業収益15兆800億円、営業利益1兆7,300億円)。設備投資も+430億円増額。年間配当予想は5.4円(16期連続増配の予定)。上方修正はドコモのみで、他のグループ会社は当初予想を据え置いた。設備投資の増額分も全額ドコモで、トラヒック増大に対応したモバイルネットワーク品質改善の確実な実行のためとしている。",
+        lead: [text("通期業績予想を上方修正"), text("。")],
+        blocks: [
+          {
+            label: "業績予想",
+            paragraphs: [
+              [
+                text("「ドコモにおける好調な業績を反映し」営業収益・営業利益を当初予想から各"),
+                metric("+200億円"),
+                text("(営業収益"),
+                metric("15兆800億円"),
+                text("、営業利益"),
+                metric("1兆7,300億円"),
+                text(")。"),
+              ],
+            ],
+          },
+          {
+            label: "設備投資",
+            paragraphs: [[text("設備投資も"), metric("+430億円"), text("増額。")]],
+          },
+          {
+            label: "配当見通し",
+            paragraphs: [
+              [
+                text("年間配当予想は"),
+                metric("5.4円"),
+                text("("),
+                turn("16期連続増配の予定"),
+                text(")。"),
+              ],
+            ],
+          },
+          {
+            label: "上方修正の範囲",
+            paragraphs: [
+              [
+                text("上方修正はドコモのみで、他のグループ会社は当初予想を据え置いた。"),
+              ],
+            ],
+          },
+          {
+            label: "設備投資の使途",
+            paragraphs: [
+              [
+                text(
+                  "設備投資の増額分も全額ドコモで、トラヒック増大に対応したモバイルネットワーク品質改善の確実な実行のためとしている。",
+                ),
+              ],
+            ],
+          },
+        ],
         source: currentSource,
       },
     },
@@ -193,6 +434,22 @@ export const presentationComparison: PresentationComparison =
         periodLabel: "2026年度第1四半期",
         statement:
           "令和8年熊本地震への対応(被災地の通信確保・復旧)。IOWNのグローバル展開(チリ銅鉱山での遠隔オペレーション実証、インドでの光電融合デバイス調査)。分散GPU実証環境「GPU over APN Testbed」の提供開始。NTTドコモ・フィナンシャルグループの事業開始。",
+        lead: [],
+        blocks: [
+          {
+            paragraphs: [],
+            items: [
+              [text("令和8年熊本地震への対応(被災地の通信確保・復旧)。")],
+              [
+                text(
+                  "IOWNのグローバル展開(チリ銅鉱山での遠隔オペレーション実証、インドでの光電融合デバイス調査)。",
+                ),
+              ],
+              [text("分散GPU実証環境「GPU over APN Testbed」の提供開始。")],
+              [text("NTTドコモ・フィナンシャルグループの事業開始。")],
+            ],
+          },
+        ],
         source: previousSource,
       },
       current: {
@@ -201,6 +458,17 @@ export const presentationComparison: PresentationComparison =
         periodLabel: "2026年度第2四半期",
         statement:
           "2027年1月からF1「マクラーレン・レーシング」とのパートナーシップを開始。GPUaaSやStarlink Directの国際ローミングなど中期経営戦略の進捗。金融事業の再編(「NTTドコモ・フィナンシャルグループ」体制への移行)。",
+        lead: [],
+        blocks: [
+          {
+            paragraphs: [],
+            items: [
+              [turn("2027年1月"), text("からF1「マクラーレン・レーシング」とのパートナーシップを開始。")],
+              [text("GPUaaSやStarlink Directの国際ローミングなど中期経営戦略の進捗。")],
+              [text("金融事業の再編(「NTTドコモ・フィナンシャルグループ」体制への移行)。")],
+            ],
+          },
+        ],
         source: currentSource,
       },
     },

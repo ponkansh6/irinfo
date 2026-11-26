@@ -4,7 +4,7 @@
 
 ## Data Sources
 - 比較データの各記述は主出典に加え `additionalSources` を持てる。決算スタンス前期は 2026年度第1四半期決算について(社長記者会見)（https://group.ntt/jp/corporate/press_conference/2026/08/260806.html）、予想スタンス前期側は 2025年度決算について(社長記者会見)（https://group.ntt/jp/corporate/press_conference/2026/05/260508.html）を追加出典とし、取得日は 2026-11-26。
-- `lib/data/presentation-comparison.ts`: 3観点×前期/当期の比較データと Zod スキーマ。前期=2026年度第1四半期（https://group.ntt/jp/ir/library/presentation/2026/260806.pdf）、当期=2026年度第2四半期（https://group.ntt/jp/ir/library/presentation/2026/261104.pdf）、今後の予想スタンスの前期側=前々期・2025年度通期決算（https://group.ntt/jp/ir/library/presentation/2025/260508.pdf）。取得日はすべて 2026-11-26。
+- `lib/data/presentation-comparison.ts`: 3観点×前期/当期の比較データと Zod スキーマ。各記述は確定稿の全文 `statement` に加え、`lead` と `blocks`（`label` / `paragraphs` / `items`）に分割した構造化本文を持つ。segment は `text` と任意の `emphasis`（`metric` / `turn`）からなる。`structuredStatement()` が `lead` → `blocks` の `paragraphs` / `items` の順に連結した本文は `statement` と完全一致し、不一致なら Zod 検証が失敗する。前期=2026年度第1四半期（https://group.ntt/jp/ir/library/presentation/2026/260806.pdf）、当期=2026年度第2四半期（https://group.ntt/jp/ir/library/presentation/2026/261104.pdf）、今後の予想スタンスの前期側=前々期・2025年度通期決算（https://group.ntt/jp/ir/library/presentation/2025/260508.pdf）。取得日はすべて 2026-11-26。
 
 - `lib/data/companies/ntt.ts`: 企業情報、決算概要の期間・出典、決算プレゼンテーション。取得日は `2026-11-26`。
 - `lib/data/companies/ntt-quarterly.ts`: 10累計期間×3指標の累計値、出典、そこから導出した `nttQuarterlySeries`。取得日はすべて `2026-11-26`。
@@ -31,7 +31,7 @@
 - グラフ化しない指標（税引前中間利益、EPS、総資産、株主資本、株主資本比率）は `ntt.ts` に残すが表示しない。通期業績予想・配当（Guidance）のデータとスキーマは廃止した。
 
 ## Data Flow
-- 比較セクションは `presentationComparison` を `PresentationComparison` に渡して描画し、描画時に Zod スキーマで検証して不正データは fail-fast する。
+- 比較セクションは `presentationComparison` を `PresentationComparison` に渡して描画し、描画時に Zod スキーマで検証して不正データは fail-fast する。描画は `statement` の全文を1段落で出すのではなく、`lead` → `blocks` の `paragraphs` / `items` の順に構造化本文を表示し、`metric` / `turn` の segment を強調する。バッジ・数値チップ・変更フローは `statement` から導出して維持する。
 
 1. `lib/data/companies/ntt.ts` と `ntt-quarterly.ts` の実データ・出典を Zod スキーマで検証する。欠損、不正 URL、単位不一致、非整数、`NaN` は fail fast する。
 2. `deriveQuarterlyValues(records, metricKey)` が `quarterPeriodIds` の順に10件を返す。Q1は `C(Q1)`、Q2は `C(Q2) − C(Q1)`、Q3は `C(Q3) − C(Q2)`、Q4は `C(Q4) − C(Q3)` とする。
@@ -50,12 +50,14 @@ CompanyPage
 │   ├── QuarterlyChart ×3（figure / h3 / role=img の inline SVG / figcaption / 視覚的に隠した table）
 │   └── SourceList ×1（出典ラベルのリンク一覧・取得日）
 ├── PresentationList（SourceCitation ×1、変更なし）
-└── PresentationComparison（観点 ×3、前期/当期 ×2、出典リンク ×6、注記 ×1）
+└── PresentationComparison（観点 ×3、前期/当期 ×2、リード文 + 内容別ブロック + 列挙リスト、数値チップ/変更フロー、出典リンク ×8、注記 ×1）
 ```
 
 ## Requirements
 - WHEN 決算スタンス前期または予想スタンス前期側を表示すると、THEN 主出典に加えて社長記者会見の追加出典リンクが同じ形式で表示される。
 - WHEN 企業ページを表示すると、THEN 「前期と当期の決算プレゼンテーション比較」の下に3観点×前期/当期の記述、出典リンク、取得日 2026-11-26 が表示される。
+- WHEN 比較記述を描画すると、THEN `lead` → `blocks` の `paragraphs` / `items` の順に本文が表示され、`metric` / `turn` の segment が強調表示される。
+- WHEN `structuredStatement(entry)` を計算すると、THEN `entry.statement` と完全一致し、不一致なら Zod スキーマ検証が失敗する。
 - WHEN 2026年度第1四半期の資料に通期業績予想の記載がないとき、THEN 今後の予想スタンスの前期側に前々期(2025年度通期決算)の資料を用いた旨の注記が表示される。
 
 ### R1: ページ構成
