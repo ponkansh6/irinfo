@@ -1,40 +1,79 @@
+/* Hallmark · theme: Rim (by request) · component: presentation-list · posture: restrained */
 .published {
-  margin: 0 0 var(--space-4);
   color: var(--color-muted);
-  font-size: 0.9375rem;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  margin: 0 0 var(--space-5);
 }
 
 .points {
+  display: grid;
+  gap: 0;
   margin: 0;
-  padding-left: 1.25rem;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
+  padding: 0;
 }
 
 .point {
   padding-left: var(--space-1);
+  position: relative;
+}
+
+.point::before {
+  background: var(--color-accent);
+  content: "";
+  height: 8px;
+  left: 0;
+  position: absolute;
+  top: 0.55em;
+  width: 8px;
 }
 
 .pointText {
+  font-size: 1rem;
+  line-height: 1.75;
   margin: 0;
 }
 
 .pointSource {
-  margin: var(--space-1) 0 0;
+  color: var(--color-muted);
   display: flex;
   flex-wrap: wrap;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
   gap: var(--space-2) var(--space-4);
-  font-size: 0.875rem;
-  color: var(--color-muted);
+  margin: var(--space-2) 0 0;
 }
 
 .documentLink {
-  margin: var(--space-5) 0 0;
-  font-weight: 600;
+  margin: var(--space-6) 0 0;
+}
+
+.documentLink a {
+  align-items: center;
+  background: var(--color-accent);
+  border: 1px solid var(--color-accent);
+  color: var(--color-accent-ink);
+  display: inline-flex;
+  font-family: var(--font-display);
+  font-weight: 500;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-5);
+  text-decoration: none;
+}
+
+.documentLink a:hover {
+  background: var(--color-ink);
+  border-color: var(--color-ink);
+  color: var(--color-surface);
+}
+
+.documentLink a:active {
+  background: var(--color-accent-2);
+  border-color: var(--color-accent-2);
+  transform: translateY(1px);
 }
 
 .empty {
-  margin: 0;
   color: var(--color-muted);
+  margin: 0;
 }

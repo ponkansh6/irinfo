@@ -1,31 +1,36 @@
 .figure {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 3px 14px color-mix(in srgb, var(--color-ink) 8%, transparent);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   margin: 0;
+  min-width: 0;
   padding: var(--space-5);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
 }
 
 .title {
-  font-size: 1.125rem;
+  border-bottom: 1px solid var(--color-border);
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
   line-height: 1.4;
   margin: 0;
+  padding-bottom: var(--space-3);
 }
 
 .chart {
   display: block;
-  width: 100%;
-  max-width: 420px;
   height: auto;
+  width: 100%;
 }
 
 .grid {
-  stroke: color-mix(in srgb, var(--color-ink) 35%, var(--color-surface));
+  stroke: color-mix(in srgb, var(--color-ink) 32%, var(--color-surface));
   stroke-width: 1;
-  opacity: 0.55;
+  opacity: 0.5;
 }
 
 .baseline {
@@ -35,14 +40,20 @@
 
 .tickLabel,
 .yearLabel,
-.unitLabel {
+.groupLabel,
+.groupNote,
+.quarterLabel,
+.shortLabel,
+.unitLabel,
+.yearTickLabel {
   fill: var(--color-muted);
-  font-family: var(--font-sans);
+  font-family: var(--font-outlier);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 
-.unitLabel {
+.unitLabel,
+.groupNote {
   font-size: 12px;
 }
 
@@ -53,8 +64,8 @@
 }
 
 .bar2025 {
-  fill: color-mix(in srgb, var(--color-accent) 45%, var(--color-surface));
-  stroke: var(--color-accent);
+  fill: color-mix(in srgb, var(--color-accent-2) 42%, var(--color-surface));
+  stroke: var(--color-accent-2);
   stroke-width: 1;
 }
 
@@ -63,28 +74,32 @@
 }
 
 .caption {
+  border-top: 1px solid var(--color-border);
   color: var(--color-muted);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  padding-top: var(--space-3);
 }
 
 .caption a {
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
 }
 
 .visuallyHidden {
-  position: absolute;
-  width: 1px;
+  clip: rect(0, 0, 0, 0);
   height: 1px;
-  padding: 0;
   margin: -1px;
   overflow: hidden;
-  clip: rect(0, 0, 0, 0);
+  padding: 0;
+  position: absolute;
   white-space: nowrap;
+  width: 1px;
   border: 0;
 }
 
 @media (max-width: 390px) {
-  .figure {
+/* Hallmark · theme: Rim (by request) · component: metric-chart · posture: restrained */
+.figure {
     padding: var(--space-4);
   }
 }
@@ -115,7 +130,12 @@
 
   .tickLabel,
   .yearLabel,
-  .unitLabel {
+  .groupLabel,
+  .groupNote,
+  .quarterLabel,
+  .shortLabel,
+  .unitLabel,
+  .yearTickLabel {
     fill: CanvasText;
   }
 }

@@ -58,7 +58,7 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
   }
 
   return (
-    <main className="page">
+    <main className="page irDetail">
       <a className="backLink" href="/">
         企業一覧に戻る
       </a>

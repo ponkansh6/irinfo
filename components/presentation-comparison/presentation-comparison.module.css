@@ -1,28 +1,29 @@
+/* Hallmark · theme: Rim (by request) · component: presentation-comparison · posture: restrained */
 .section {
   margin-top: var(--space-8);
 }
 
 .viewpoints {
   display: grid;
-  gap: var(--space-6);
+  gap: 0;
 }
 
 .viewpoint {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  padding: var(--space-5);
+  padding: 0;
 }
 
 .viewpointTitle {
-  margin: 0 0 var(--space-4);
+  font-family: var(--font-display);
   font-size: 1.125rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  margin: 0 0 var(--space-4);
 }
 
 .terms {
   display: grid;
+  gap: var(--space-4);
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-5);
 }
 
 .term {
@@ -30,29 +31,36 @@
 }
 
 .termTitle {
-  margin: 0 0 var(--space-2);
-  font-size: 1rem;
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  margin: 0 0 var(--space-3);
 }
 
 .statement {
-  margin: 0;
-  line-height: 1.7;
+  font-size: 0.9375rem;
+  line-height: 1.8;
 }
 
 .note {
-  margin: var(--space-3) 0 0;
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
   color: var(--color-muted);
-  font-size: 0.875rem;
-  line-height: 1.6;
-  border-left: 2px solid var(--color-border);
-  padding-left: var(--space-3);
+  font-size: 0.8125rem;
+  line-height: 1.7;
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3);
 }
 
 .source {
-  margin: var(--space-4) 0 0;
+  border-top: 1px solid var(--color-border);
   color: var(--color-muted);
-  font-size: 0.875rem;
-  line-height: 1.6;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.7;
+  margin: var(--space-5) 0 0;
+  padding-top: var(--space-3);
 }
 
 .sourceItem {
@@ -61,11 +69,14 @@
 
 .source a {
   color: var(--color-accent);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
 }
 
 .source a:hover {
+  color: var(--color-ink);
   text-decoration-thickness: 2px;
 }
 
