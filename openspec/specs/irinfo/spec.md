@@ -35,8 +35,8 @@
 3. 算出は整数の減算のみで、丸め・換算・按分・前年比逆算は行わない。負値はクランプせずそのまま保持する。入力の累計レコードは変更しない。
 4. 各単独値レコードは `derivedFrom`（Q1は1件、Q2〜Q4は2件）と参照元の `source` を保持する。`getQuarterlySeries` が3指標を固定順でまとめ、出典を URL で重複排除する。
 5. `app/companies/[slug]/page.tsx` は `summary` と `presentation` のみを保持し、SSG でページを生成する。
-6. `EarningsSummaryView` → `QuarterlyChart` ×3 + `SourceCitation`、`PresentationList` の順に描画する。新しいクライアント JS や外部ライブラリは追加しない。
-7. `QuarterlyChart` は同じ `points` 配列から棒・`<desc>`・キャプション・隠し表を生成し、数値を二重管理しない。
+6. `EarningsSummaryView` → `QuarterlyChart` ×3 + `SourceList`、`PresentationList` の順に描画する。`SourceList` は3系列の出典と `summary.sources` を URL で重複排除し、セクション末尾に1回だけ描画する。新しいクライアント JS や外部ライブラリは追加しない。
+7. `QuarterlyChart` は同じ `points` 配列から棒・`<desc>`・キャプション・隠し表を生成し、数値を二重管理しない。出典の詳細は `SourceList` に集約し、グラフ側には短い注記だけを置く。
 8. y軸の step・上限・下限はその指標の10値から算出する。下限は `min(0, 最小値)`、上限は `max(0, 最大値)` を `1 / 2 / 2.5 / 5 × 10^n` の nice step で丸める。3指標でスケールを共有しない。
 
 ## Component Tree
@@ -45,8 +45,8 @@
 CompanyPage
 ├── EarningsSummaryView
 │   ├── QuarterlyChart ×3（figure / h3 / role=img の inline SVG / figcaption / 視覚的に隠した table）
-│   └── SourceCitation ×1
-└── PresentationList（変更なし）
+│   └── SourceList ×1（出典ラベルのリンク一覧・取得日）
+└── PresentationList（SourceCitation ×1、変更なし）
 ```
 
 ## Requirements
@@ -56,6 +56,8 @@ CompanyPage
 WHEN 企業ページを表示すると、THEN h2 は「決算概要」と「決算プレゼンテーション」の2つだけになる。
 WHEN 企業ページを表示すると、THEN 「通期業績予想」「配当」という文字列も旧来の比較表や3本の比較グラフも存在しない。
 WHEN 決算概要を表示すると、THEN 「2024年度Q1〜2026年度Q2まで」「2026年度はQ2まで公表済み」がテキストで示される。
+WHEN 決算概要の末尾を表示すると、THEN 「出典」としてURL重複排除後の短信ラベルがリンク付きで1回だけ一覧表示され、取得日 `2026-11-26` が示される。
+WHEN 出典一覧を表示すると、THEN 生URL文字列は画面に出ず、URLは各ラベルのリンク先としてのみ保持される。
 WHEN 企業ページを表示すると、THEN 決算プレゼンテーションの見出し・要点・PDFリンクが従来どおり表示される。
 
 ### R2: データ・算出の検証
@@ -84,13 +86,13 @@ WHEN 目盛りを描画すると、THEN グリッド線は目盛り1本につき
 WHEN 負値を含むグラフを描画すると、THEN 0より下の領域と目盛りが描画され、棒は実際の負値の高さを持つ。
 WHEN 3指標を描画すると、THEN 各グラフは自指標の10値だけで独立にスケールし、他指標の値で正規化されない。
 WHEN グラフを描画すると、THEN y軸上部とキャプションに「百万円」の単位が表示される。
-WHEN キャプションを描画すると、THEN 出典名・URL・取得日 `2026-11-26`・「累計値の差し引き」が表示される。
+WHEN キャプションを描画すると、THEN 単位・「累計値の差し引き」・「2026年度はQ2まで公表済み」の短い注記のみが表示され、出典名・生URL・取得日は表示されない。
 WHEN グラフ対象外の指標を含む決算概要を表示すると、THEN その指標の数値はページ上に表示されない。
 
 ### R4: アクセシビリティとレイアウト
 
-WHEN SVG を描画すると、THEN `role="img"` と `<title>` / `<desc>` が付き、`desc` に10四半期分の値・単位・出典URL・取得日が含まれる。
-WHEN グラフを描画すると、THEN 視覚的に隠した table に10行の値と単位・出典が含まれ、`aria-hidden` で隠さない。
+WHEN SVG を描画すると、THEN `role="img"` と `<title>` / `<desc>` が付き、`desc` に10四半期分の値・単位・算出方法・「2026年度はQ2まで公表済み」が含まれ、生URL・出典名・取得日は含まれない。
+WHEN グラフを描画すると、THEN 視覚的に隠した table に10行の値と単位・算出方法が含まれ、生URL・出典名・取得日は含まれず、`aria-hidden` で隠さない。
 WHEN 年度・四半期を提示すると、THEN 色だけではなくテキストラベルでも判別できる。
 WHEN 390px 幅で表示すると、THEN グラフは1列のまま折り返し、年度ラベルと目盛りが重ならない。
 WHEN `forced-colors: active` の場合、THEN 2024/2025/2026の棒は塗り・ストローク・破線によって区別できる。

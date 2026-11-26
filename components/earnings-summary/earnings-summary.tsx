@@ -1,4 +1,4 @@
-import { SourceCitation } from "@/components/source-citation/source-citation";
+import { SourceList } from "@/components/source-citation/source-list";
 import { QuarterlyChart } from "@/components/metric-chart/quarterly-chart";
 import type { EarningsSummary } from "@/lib/data/schema";
 import { nttQuarterlySeries } from "@/lib/data/companies/ntt-quarterly";
@@ -28,9 +28,12 @@ export function EarningsSummaryView({ summary }: EarningsSummaryViewProps) {
         ))}
       </div>
       <div className="sourceList">
-        {summary.sources.map((source) => (
-          <SourceCitation key={`${source.url}-${source.retrievedAt}`} source={source} />
-        ))}
+        <SourceList
+          sources={[
+            ...nttQuarterlySeries.flatMap((series) => series.sources),
+            ...summary.sources,
+          ]}
+        />
       </div>
     </section>
   );

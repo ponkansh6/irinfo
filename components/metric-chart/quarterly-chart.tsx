@@ -104,10 +104,6 @@ export function QuarterlyChart({ series }: QuarterlyChartProps) {
     `単位: ${series.unit}`,
     `算出方法: ${series.note}`,
     "2026年度はQ2まで公表済み",
-    ...series.sources.map(
-      (source) =>
-        `出典: ${source.label}（${source.url}、取得日 ${source.retrievedAt}）`,
-    ),
   ].join("。");
   const groupStartIndex = [0, 4, 8];
   const separatorIndexes = [3, 7];
@@ -236,17 +232,7 @@ export function QuarterlyChart({ series }: QuarterlyChartProps) {
         })}
       </svg>
       <figcaption className={styles.caption}>
-        <span>{series.label}（単位: {series.unit}）・{series.note}: </span>
-        {series.sources.map((source, index) => (
-          <span key={`${source.url}-${index}`}>
-            {index > 0 ? "　" : ""}
-            <a href={source.url} target="_blank" rel="noopener noreferrer">
-              {source.label}
-            </a>
-            <span>（{source.url}、取得日 {source.retrievedAt}）</span>
-          </span>
-        ))}
-        <span>　2026年度はQ2まで公表済み</span>
+        {series.label}（単位: {series.unit}）・{series.note}　2026年度はQ2まで公表済み
       </figcaption>
       <table className={styles.visuallyHidden}>
         <caption>{series.label}の四半期別業績（2024年度Q1〜2026年度Q2）</caption>
@@ -267,8 +253,7 @@ export function QuarterlyChart({ series }: QuarterlyChartProps) {
         <tfoot>
           <tr>
             <td colSpan={2}>
-              <span>単位: {series.unit}</span>・{series.note}・出典:{" "}
-              {series.sources.map((source) => `${source.label}（${source.url}、取得日 ${source.retrievedAt}）`).join(" / ")}
+              <span>単位: {series.unit}</span>・{series.note}
             </td>
           </tr>
         </tfoot>
