@@ -7,7 +7,11 @@ import {
   presentationSchema,
   sourceRefSchema,
 } from "@/lib/data/schema";
-import type { FinancialMetric, FiscalPeriod } from "@/lib/data/schema";
+import type {
+  ComparisonMetric,
+  FinancialMetric,
+  FiscalPeriod,
+} from "@/lib/data/schema";
 
 const RETRIEVED_AT = "2026-11-26";
 const SOURCE_URL = "https://www.ntt.co.jp/ir/";
@@ -155,6 +159,30 @@ describe("FinancialMetric", () => {
       financialMetricSchema.safeParse({ ...validMetric, unit: "千円" }).success,
     ).toBe(false);
   });
+
+  it("前年同期値を受け付ける", () => {
+    const metric = { ...validMetric, previousValue: 1_000_000 };
+    expect(financialMetricSchema.parse(metric)).toEqual(metric);
+  });
+
+  it("前年同期値が null または未指定でも受け付ける", () => {
+    expect(
+      financialMetricSchema.safeParse({ ...validMetric, previousValue: null })
+        .success,
+    ).toBe(true);
+    expect(financialMetricSchema.safeParse(validMetric).success).toBe(true);
+  });
+
+  it("前年同期値が数値でなければ拒否する", () => {
+    expect(
+      financialMetricSchema.safeParse({ ...validMetric, previousValue: "1000" })
+        .success,
+    ).toBe(false);
+    expect(
+      financialMetricSchema.safeParse({ ...validMetric, previousValue: NaN })
+        .success,
+    ).toBe(false);
+  });
 });
 
 describe("EarningsSummary", () => {
@@ -180,6 +208,17 @@ describe("EarningsSummary", () => {
       metrics: [{ ...validMetric, value: null }],
     });
     expect(result.success).toBe(true);
+  });
+
+  it("前年同期値があるのに前年比がなければ拒否する", () => {
+    expect(
+      earningsSummarySchema.safeParse({
+        ...validSummary,
+        metrics: [
+          { ...validMetric, previousValue: 1_000_000, yoyPercent: null },
+        ],
+      }).success,
+    ).toBe(false);
   });
 });
 
@@ -252,5 +291,27 @@ describe("型レベル", () => {
   it("指標の value は null を許容する", () => {
     const metric: FinancialMetric = { ...validMetric, value: null };
     expect(metric.value).toBeNull();
+  });
+
+  it("ComparisonMetric は前年同期値と前年比が必須の number である", () => {
+    const comparison: ComparisonMetric = {
+      ...validMetric,
+      previousValue: 1_000_000,
+      yoyPercent: 3.2,
+    };
+    // @ts-expect-error previousValue は必須
+    const missingPreviousValue: ComparisonMetric = {
+      ...validMetric,
+      yoyPercent: 3.2,
+    };
+    const stringPreviousValue: ComparisonMetric = {
+      ...validMetric,
+      // @ts-expect-error previousValue は number
+      previousValue: "1000000",
+      yoyPercent: 3.2,
+    };
+    expect(comparison.previousValue).toBe(1_000_000);
+    expect(missingPreviousValue.key).toBe("revenue");
+    expect(stringPreviousValue.key).toBe("revenue");
   });
 });

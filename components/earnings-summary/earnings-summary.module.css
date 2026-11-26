@@ -2,3 +2,15 @@
   margin: 0 0 var(--space-4);
   color: var(--color-muted);
 }
+
+.description {
+  margin: 0 0 var(--space-4);
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+}
+
+.chartList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}

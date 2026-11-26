@@ -1,15 +1,14 @@
 import { describe, expect, it } from "vitest";
+import { getComparisonMetrics } from "@/lib/data/schema";
 import {
   companySchema,
   earningsSummarySchema,
-  guidanceSchema,
   presentationSchema,
   sourceRefSchema,
 } from "@/lib/data/schema";
 import {
   nttCompany,
   nttEarningsSummary,
-  nttGuidance,
   nttKessanSource,
   nttPresentation,
   nttPresentationSource,
@@ -51,12 +50,14 @@ describe("NTT データ", () => {
     expect(metrics.get("operatingRevenue")).toMatchObject({
       label: "営業収益",
       value: 7_362_154,
+      previousValue: 6_772_713,
       unit: "百万円",
       yoyPercent: 8.7,
     });
     expect(metrics.get("operatingIncome")).toMatchObject({
       label: "営業利益",
       value: 830_073,
+      previousValue: 945_029,
       unit: "百万円",
       yoyPercent: -12.2,
     });
@@ -69,6 +70,7 @@ describe("NTT データ", () => {
     expect(metrics.get("netIncomeAttributableToOwners")).toMatchObject({
       label: "当社に帰属する中間利益",
       value: 500_193,
+      previousValue: 595_651,
       unit: "百万円",
       yoyPercent: -16,
     });
@@ -94,19 +96,42 @@ describe("NTT データ", () => {
     });
   });
 
-  it("通期予想と配当がスキーマに適合する", () => {
-    for (const guidance of nttGuidance) {
-      expect(guidanceSchema.parse(guidance)).toEqual(guidance);
+  it("グラフ対象の3指標は決算短信の出典と取得日で統一されている", () => {
+    for (const metric of getComparisonMetrics(nttEarningsSummary)) {
+      expect(metric.sourceUrl).toBe(nttKessanSource.url);
+      expect(metric.retrievedAt).toBe("2026-11-26");
     }
-    expect(nttGuidance.map((guidance) => guidance.value)).toEqual([
-      15_080_000,
-      1_730_000,
-      1_520_000,
-      994_000,
-      12.2,
-      5.4,
-      2.7,
+  });
+
+  it("getComparisonMetrics は3指標を固定順で返す", () => {
+    expect(
+      getComparisonMetrics(nttEarningsSummary).map(({ key, previousValue, yoyPercent }) => ({
+        key,
+        previousValue,
+        yoyPercent,
+      })),
+    ).toEqual([
+      { key: "operatingRevenue", previousValue: 6_772_713, yoyPercent: 8.7 },
+      { key: "operatingIncome", previousValue: 945_029, yoyPercent: -12.2 },
+      {
+        key: "netIncomeAttributableToOwners",
+        previousValue: 595_651,
+        yoyPercent: -16,
+      },
     ]);
+  });
+
+  it("対象キーの前年同期値が欠けたら getComparisonMetrics は失敗する", () => {
+    const incomplete = {
+      ...nttEarningsSummary,
+      metrics: nttEarningsSummary.metrics.map((metric) =>
+        metric.key === "operatingIncome"
+          ? { ...metric, previousValue: null }
+          : metric,
+      ),
+    } as typeof nttEarningsSummary;
+
+    expect(() => getComparisonMetrics(incomplete)).toThrow();
   });
 
   it("決算説明資料がスキーマに適合し、要点を保持する", () => {

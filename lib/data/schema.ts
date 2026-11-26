@@ -40,6 +40,7 @@ export const financialMetricSchema = provenanceSchema.extend({
   value: z.number().finite().nullable(),
   unit: metricUnitSchema,
   yoyPercent: z.number().finite().nullable().optional(),
+  previousValue: z.number().finite().nullable().optional(),
 });
 
 export const segmentSchema = provenanceSchema.extend({
@@ -49,19 +50,21 @@ export const segmentSchema = provenanceSchema.extend({
   unit: amountUnitSchema,
 });
 
-export const guidanceSchema = provenanceSchema.extend({
-  label: z.string().min(1),
-  value: z.number().finite().nullable(),
-  unit: metricUnitSchema,
-});
-
-export const earningsSummarySchema = z.object({
-  period: fiscalPeriodSchema,
-  metrics: z.array(financialMetricSchema).min(1),
-  segments: z.array(segmentSchema).optional(),
-  guidance: guidanceSchema.optional(),
-  sources: z.array(sourceRefSchema).min(1),
-});
+export const earningsSummarySchema = z
+  .object({
+    period: fiscalPeriodSchema,
+    metrics: z.array(financialMetricSchema).min(1),
+    segments: z.array(segmentSchema).optional(),
+    sources: z.array(sourceRefSchema).min(1),
+  })
+  .refine(
+    (summary) =>
+      summary.metrics.every(
+        (metric) =>
+          metric.previousValue == null || typeof metric.yoyPercent === "number",
+      ),
+    { message: "前年同期値がある指標には前年比が必要です" },
+  );
 
 export const presentationPointSchema = provenanceSchema.extend({
   text: z.string().min(1),
@@ -84,7 +87,43 @@ export type AmountUnit = z.infer<typeof amountUnitSchema>;
 export type MetricUnit = z.infer<typeof metricUnitSchema>;
 export type FinancialMetric = z.infer<typeof financialMetricSchema>;
 export type Segment = z.infer<typeof segmentSchema>;
-export type Guidance = z.infer<typeof guidanceSchema>;
 export type EarningsSummary = z.infer<typeof earningsSummarySchema>;
 export type PresentationPoint = z.infer<typeof presentationPointSchema>;
 export type Presentation = z.infer<typeof presentationSchema>;
+
+export type ComparisonMetric = Omit<
+  FinancialMetric,
+  "value" | "previousValue" | "yoyPercent"
+> & {
+  value: number;
+  previousValue: number;
+  yoyPercent: number;
+};
+
+const comparisonMetricKeys = [
+  "operatingRevenue",
+  "operatingIncome",
+  "netIncomeAttributableToOwners",
+] as const;
+
+export function getComparisonMetrics(
+  summary: EarningsSummary,
+): ComparisonMetric[] {
+  return comparisonMetricKeys.map((key) => {
+    const metric = summary.metrics.find((candidate) => candidate.key === key);
+    if (
+      !metric ||
+      metric.value == null ||
+      metric.previousValue == null ||
+      metric.yoyPercent == null
+    ) {
+      throw new Error(`比較対象の指標が不完全です: ${key}`);
+    }
+    return {
+      ...metric,
+      value: metric.value,
+      previousValue: metric.previousValue,
+      yoyPercent: metric.yoyPercent,
+    };
+  });
+}
