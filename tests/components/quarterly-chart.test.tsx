@@ -151,18 +151,15 @@ describe("QuarterlyChart", () => {
     expect(within(table).getAllByText(/百万円/).length).toBeGreaterThan(10);
   });
 
-  it("キャプションに単位・出典・取得日・算出方法を表示する", () => {
+  it("キャプションには単位と算出方法の短い注記のみを表示し、出典リストを繰り返さない", () => {
     const { container } = render(<QuarterlyChart series={revenue} />);
-    const caption = container.querySelector("figcaption")?.textContent ?? "";
-    for (const text of [
-      "単位: 百万円",
-      "2024年度 第1四半期決算短信",
-      "https://group.ntt/jp/ir/library/results/2024/pdf/fy2024q1kessan0807.pdf",
-      "2026-11-26",
-      "累計値の差し引き",
-    ]) {
-      expect(caption).toContain(text);
-    }
+    const caption = container.querySelector("figcaption")!;
+    expect(caption.textContent).toContain("単位: 百万円");
+    expect(caption.textContent).toContain("累計値の差し引き");
+    expect(caption.textContent).not.toContain("https://");
+    expect(caption.textContent).not.toContain("2024年度 第1四半期決算短信");
+    expect(caption.textContent).not.toContain("2026-11-26");
+    expect(caption.querySelectorAll("a")).toHaveLength(0);
   });
 
   it("目盛り数値は桁区切りで表示される", () => {
