@@ -1,0 +1,40 @@
+.published {
+  margin: 0 0 var(--space-4);
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+}
+
+.points {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.point {
+  padding-left: var(--space-1);
+}
+
+.pointText {
+  margin: 0;
+}
+
+.pointSource {
+  margin: var(--space-1) 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
+.documentLink {
+  margin: var(--space-5) 0 0;
+  font-weight: 600;
+}
+
+.empty {
+  margin: 0;
+  color: var(--color-muted);
+}
