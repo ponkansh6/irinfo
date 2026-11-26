@@ -48,6 +48,44 @@ describe("PresentationComparison", () => {
     ]);
   });
 
+  it("比較カードは3ブロック構成で方向を反映した見出しを持つ", () => {
+    render(<PresentationComparison comparison={presentationComparison} />);
+    expect(
+      screen.getAllByRole("heading", { level: 5 }).map((heading) => heading.textContent),
+    ).toEqual([
+      "全体の推移",
+      "増収要因",
+      "増益要因",
+      "全体の推移",
+      "増収要因",
+      "減益要因",
+      "予想サマリー",
+      "増収予想要因",
+      "増益・減益予想要因",
+      "予想サマリー",
+      "増収予想要因",
+      "増益予想要因",
+    ]);
+    for (const oldLabel of [
+      "決算発表",
+      "利益面",
+      "質疑応答から",
+      "減益の主因",
+      "増収の牽引役",
+      "当初予想",
+      "決算発表と質疑応答",
+      "セグメント別",
+      "価格転嫁",
+      "業績予想",
+      "設備投資",
+      "配当見通し",
+      "上方修正の範囲",
+      "設備投資の使途",
+    ]) {
+      expect(screen.queryByText(oldLabel)).toBeNull();
+    }
+  });
+
   it("構造化された本文の主要な文言と数値を表示する", () => {
     render(<PresentationComparison comparison={presentationComparison} />);
 
