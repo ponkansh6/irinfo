@@ -108,29 +108,16 @@ function getGroupedSources(comparison: PresentationComparisonData) {
 function ComparisonTerm({ entry, viewpointId }: ComparisonTermProps) {
   const visualStatement = getVisualStatement(entry);
   const callout = getCallout(visualStatement);
-  const numbers = getNumbers(visualStatement);
 
   return (
-    <article className={styles.term}>
+    <article className={`${styles.term} ${viewpointId === "topics" ? styles.termTopics : ""}`}>
       <h4 className={styles.termTitle}>
         {entry.termLabel}（{entry.periodLabel}）
       </h4>
       <div className={styles.termVisual} aria-hidden="true">
         <span className={styles.termBadge}>{entry.termLabel}</span>
         <strong className={styles.stanceBadge}>{callout}</strong>
-        {numbers.length > 0 ? (
-          <span className={styles.numberRow}>
-            {numbers.map((number) => (
-              <span className={styles.numberChip} key={number}>
-                {number}
-              </span>
-            ))}
-          </span>
-        ) : null}
       </div>
-      {viewpointId === "topics" ? null : (
-        <p className={styles.lead}>{renderSegments(entry.lead)}</p>
-      )}
       {entry.blocks.map((block, blockIndex) => (
         <div className={styles.block} key={blockIndex}>
           {block.label ? <h5 className={styles.blockTitle}>{block.label}</h5> : null}
