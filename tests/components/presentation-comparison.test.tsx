@@ -111,7 +111,8 @@ describe("PresentationComparison", () => {
     expectText("▲12.2%");
     expectText(/グローバル・ソリューション事業に集中した/);
     expectText("1,370億円");
-    expectText(/ARPUの改善によりモバイル通信サービス収入の改善基調が継続/);
+    expectText(/ドコモ：MNPのプラスを維持している/);
+    expectText(/ARPUの改善により、モバイル通信サービス収入の改善基調が継続/);
     expectText("約1,300億円");
     expectText(/グループ全体でも対前年増益・想定通りの進捗/);
 
@@ -123,7 +124,7 @@ describe("PresentationComparison", () => {
     expectText("+200億円");
     expectText("16期連続増配の予定");
     expectText(/足元の販売の好調や、先日公表したモバイル料金の改定/);
-    expectText("設備投資の増額は、上方修正した利益を原資とする。");
+    expectText(/増額は上方修正した利益を原資とする/);
 
     expectText(/令和8年熊本地震への対応/);
     expectText(/GPU over APN Testbed/);
@@ -137,15 +138,15 @@ describe("PresentationComparison", () => {
     ) as unknown as PresentationComparisonData;
     const entry = comparison[0].previous;
     const longText = `QuarterlyRevenueOutlook2026${"RevenueOutlook2026".repeat(12)}`;
-    const finalParagraph = entry.blocks.at(-1)!.paragraphs.at(-1)!;
-    finalParagraph.push({ text: longText });
+    const finalItem = entry.blocks.at(-1)!.items!.at(-1)!;
+    finalItem.push({ text: longText });
     entry.statement = structuredStatement(entry);
 
     render(<PresentationComparison comparison={comparison} presentation={nttPresentation} />);
 
     expect(
       screen.getByText((_, element) =>
-        element?.tagName === "P" && (element.textContent ?? "").includes(longText),
+        element?.tagName === "LI" && (element.textContent ?? "").includes(longText),
       ),
     ).toBeInTheDocument();
   });
