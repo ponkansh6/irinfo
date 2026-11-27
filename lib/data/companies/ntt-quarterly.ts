@@ -134,17 +134,17 @@ export const nttCumulativeRecords: readonly CumulativeRecord[] = (
 
 export const nttCumulativeSources = SOURCES;
 
-const CASH_FLOW_VALUES = {
-  "fy2024-q1": { operatingCashFlow: 195_134, capitalExpenditures: 566_096 },
-  "fy2024-q2": { operatingCashFlow: 1_121_366, capitalExpenditures: 1_004_506 },
-  "fy2024-q3": { operatingCashFlow: 1_078_585, capitalExpenditures: 1_533_605 },
-  "fy2024-q4": { operatingCashFlow: 2_364_031, capitalExpenditures: 2_132_292 },
-  "fy2025-q1": { operatingCashFlow: 526_255, capitalExpenditures: 590_761 },
-  "fy2025-q2": { operatingCashFlow: 977_750, capitalExpenditures: 1_007_274 },
-  "fy2025-q3": { operatingCashFlow: 957_382, capitalExpenditures: 1_658_787 },
-  "fy2025-q4": { operatingCashFlow: 1_485_190, capitalExpenditures: 2_255_732 },
-  "fy2026-q1": { operatingCashFlow: 574_494, capitalExpenditures: 630_294 },
-  "fy2026-q2": { operatingCashFlow: 46_362, capitalExpenditures: 1_218_161 },
+export const CASH_FLOW_VALUES = {
+  "fy2024-q1": { operatingCashFlow: 195_134, investingCashFlow: -585_818, capitalExpenditures: 566_096 },
+  "fy2024-q2": { operatingCashFlow: 1_121_366, investingCashFlow: -943_536, capitalExpenditures: 1_004_506 },
+  "fy2024-q3": { operatingCashFlow: 1_078_585, investingCashFlow: -1_464_415, capitalExpenditures: 1_533_605 },
+  "fy2024-q4": { operatingCashFlow: 2_364_031, investingCashFlow: -1_999_644, capitalExpenditures: 2_132_292 },
+  "fy2025-q1": { operatingCashFlow: 526_255, investingCashFlow: -608_185, capitalExpenditures: 590_761 },
+  "fy2025-q2": { operatingCashFlow: 977_750, investingCashFlow: -1_226_690, capitalExpenditures: 1_007_274 },
+  "fy2025-q3": { operatingCashFlow: 957_382, investingCashFlow: -474_048, capitalExpenditures: 1_658_787 },
+  "fy2025-q4": { operatingCashFlow: 1_485_190, investingCashFlow: -1_023_424, capitalExpenditures: 2_255_732 },
+  "fy2026-q1": { operatingCashFlow: 574_494, investingCashFlow: -673_441, capitalExpenditures: 630_294 },
+  "fy2026-q2": { operatingCashFlow: 46_362, investingCashFlow: -1_410_334, capitalExpenditures: 1_218_161 },
 } as const;
 
 export type FcfPoint = {
@@ -154,6 +154,8 @@ export type FcfPoint = {
   quarter: 1 | 2 | 3 | 4;
   metricKey: "freeCashFlow";
   value: number;
+  operatingCashFlow: number;
+  investingCashFlow: number;
   unit: "百万円";
   note: string;
   derivedFrom: readonly string[];
@@ -186,8 +188,11 @@ export function getFreeCashFlowSeries(): FcfSeries {
     const [fiscalYearText, quarterText] = periodId.split("-");
     const fiscalYear = Number(fiscalYearText.replace("fy", ""));
     const quarter = Number(quarterText.replace("q", "")) as 1 | 2 | 3 | 4;
+    const cf = CASH_FLOW_VALUES[periodId];
 
     let previousCumulative = 0;
+    let prevOperatingCumulative = 0;
+    let prevInvestingCumulative = 0;
     let derivedFrom: readonly string[] = [periodId];
     let sources: readonly SourceRef[] = [SOURCES[periodId]];
 
@@ -195,11 +200,15 @@ export function getFreeCashFlowSeries(): FcfSeries {
       const prevQuarterId = `fy${fiscalYear}-q${quarter - 1}` as keyof typeof CASH_FLOW_VALUES;
       const prevCf = CASH_FLOW_VALUES[prevQuarterId];
       previousCumulative = prevCf.operatingCashFlow - prevCf.capitalExpenditures;
+      prevOperatingCumulative = prevCf.operatingCashFlow;
+      prevInvestingCumulative = prevCf.investingCashFlow;
       derivedFrom = [periodId, prevQuarterId];
       sources = [SOURCES[periodId], SOURCES[prevQuarterId]];
     }
 
     const value = cumulativeFcf[index] - previousCumulative;
+    const operatingCashFlow = cf.operatingCashFlow - prevOperatingCumulative;
+    const investingCashFlow = cf.investingCashFlow - prevInvestingCumulative;
 
     return {
       periodId,
@@ -208,6 +217,8 @@ export function getFreeCashFlowSeries(): FcfSeries {
       quarter,
       metricKey: "freeCashFlow" as const,
       value,
+      operatingCashFlow,
+      investingCashFlow,
       unit: "百万円" as const,
       note: "累計値の差し引きで算出",
       derivedFrom,

@@ -69,7 +69,8 @@
 .shortLabel,
 .groupLabel,
 .groupNote,
-.unitLabel {
+.unitLabel,
+.legendText {
   fill: var(--color-muted);
   font-family: var(--font-sans);
   font-size: 11px;
@@ -97,23 +98,50 @@
   display: none;
 }
 
-.barPositive {
+.barOpPositive,
+.barOpNegative,
+.barOperating {
   fill: var(--color-accent);
 }
 
-.barNegative {
-  fill: var(--color-danger, #c93b2b);
+.barInvPositive,
+.barInvNegative,
+.barInvesting {
+  fill: #a3685e;
+}
+
+.legendText {
+  fill: var(--color-ink);
+}
+
+.legendOp {
+  fill: var(--color-accent);
+}
+
+.legendInv {
+  fill: #a3685e;
+}
+
+.legendLine {
+  stroke: #475569;
+  stroke-width: 2.5;
+}
+
+.legendMarker {
+  fill: var(--color-surface);
+  stroke: #475569;
+  stroke-width: 2;
 }
 
 .line {
   fill: none;
-  stroke: color-mix(in srgb, var(--color-accent) 80%, var(--color-ink));
+  stroke: #475569;
   stroke-width: 2.5;
 }
 
 .marker {
   fill: var(--color-surface);
-  stroke: color-mix(in srgb, var(--color-accent) 80%, var(--color-ink));
+  stroke: #475569;
   stroke-width: 2;
 }
 
@@ -201,18 +229,18 @@
 }
 
 @media (forced-colors: active) {
-  .barPositive {
+  .barOpPositive,
+  .barOpNegative,
+  .barInvPositive,
+  .barInvNegative {
     fill: CanvasText;
   }
-  .barNegative {
-    fill: CanvasText;
-    stroke: CanvasText;
-    stroke-dasharray: 2 2;
-  }
-  .line {
+  .line,
+  .legendLine {
     stroke: CanvasText;
   }
-  .marker {
+  .marker,
+  .legendMarker {
     fill: Canvas;
     stroke: CanvasText;
   }
@@ -228,7 +256,12 @@
   .shortLabel,
   .groupLabel,
   .groupNote,
-  .unitLabel {
+  .unitLabel,
+  .legendText {
+    fill: CanvasText;
+  }
+  .legendOp,
+  .legendInv {
     fill: CanvasText;
   }
 }

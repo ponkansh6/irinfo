@@ -12,12 +12,13 @@ type FcfChartProps = {
 };
 
 const VIEW_WIDTH = 720;
-const VIEW_HEIGHT = 276;
+const VIEW_HEIGHT = 340;
 const PLOT_LEFT = 64;
 const PLOT_RIGHT = 656;
-const PLOT_TOP = 44;
-const PLOT_BOTTOM = 220;
-const BAR_WIDTH = 32;
+const PLOT_TOP = 96;
+const PLOT_BOTTOM = 276;
+const BAR_WIDTH = 13;
+const BAR_GAP = 2;
 const GROUP_GAP = 18;
 const SLOT_WIDTH = (PLOT_RIGHT - PLOT_LEFT - 2 * GROUP_GAP) / 10;
 const YEAR_GROUPS = [
@@ -28,8 +29,12 @@ const YEAR_GROUPS = [
 const QUARTER_LABELS = ["Q1", "Q2", "Q3", "Q4"] as const;
 
 export function FcfChart({ series }: FcfChartProps) {
-  const values = series.points.map((point) => point.value);
-  const { lowerBound, upperBound, ticks } = getQuarterlyAxisScale(values);
+  const allValues = series.points.flatMap((point) => [
+    point.value,
+    point.operatingCashFlow,
+    point.investingCashFlow,
+  ]);
+  const { lowerBound, upperBound, ticks } = getQuarterlyAxisScale(allValues);
   const plotHeight = PLOT_BOTTOM - PLOT_TOP;
   const yOf = (value: number) =>
     PLOT_BOTTOM -
@@ -39,10 +44,11 @@ export function FcfChart({ series }: FcfChartProps) {
 
   const description = [
     ...series.points.map(
-      (point) => `${point.label}: ${formatValue(point.value)}`,
+      (point) =>
+        `${point.label}: 営業CF ${formatValue(point.operatingCashFlow)}, 投資CF ${formatValue(point.investingCashFlow)}, FCF ${formatValue(point.value)}`,
     ),
     `単位: ${series.unit}`,
-    `算出方法: ${series.note}（累計値の差し引きで算出）`,
+    `算出方法: ${series.note}（累計値の差し引きで算出）。なおFCFは投資CFのうち設備投資のみを差し引くため営業CF＋投資CFとは一致しません。`,
     "2026年度はQ2まで公表済み",
   ].join("。");
 
@@ -82,6 +88,24 @@ export function FcfChart({ series }: FcfChartProps) {
         >
           <title>{`${series.label}の2024年度Q1〜2026年度Q2四半期別推移`}</title>
           <desc>{description}</desc>
+
+          {/* 凡例 */}
+          <g transform={`translate(${PLOT_LEFT}, 18)`} className={styles.legend}>
+            <g transform="translate(0, 0)">
+              <rect x="0" y="0" width="10" height="10" rx="2" className={styles.legendOp} />
+              <text x="14" y="9" className={styles.legendText}>営業CF</text>
+            </g>
+            <g transform="translate(80, 0)">
+              <rect x="0" y="0" width="10" height="10" rx="2" className={styles.legendInv} />
+              <text x="14" y="9" className={styles.legendText}>投資CF</text>
+            </g>
+            <g transform="translate(160, 0)">
+              <line x1="0" y1="5" x2="12" y2="5" className={styles.legendLine} />
+              <circle cx="6" cy="5" r="3" className={styles.legendMarker} />
+              <text x="18" y="9" className={styles.legendText}>FCF</text>
+            </g>
+          </g>
+
           <text className={styles.unitLabel} x={PLOT_LEFT} y={VIEW_HEIGHT - 2}>
             （{series.unit}）
           </text>
@@ -96,14 +120,14 @@ export function FcfChart({ series }: FcfChartProps) {
                 key={group.label}
                 className={styles.groupLabel}
                 x={center}
-                y={16}
+                y={52}
                 textAnchor="middle"
               >
                 {group.label}年度
               </text>
             );
           })}
-          <text className={styles.groupNote} x={PLOT_RIGHT} y={30} textAnchor="end">
+          <text className={styles.groupNote} x={PLOT_RIGHT} y={72} textAnchor="end">
             2026年度はQ2まで公表済み
           </text>
           {ticks.map((tick) => {
@@ -159,30 +183,46 @@ export function FcfChart({ series }: FcfChartProps) {
             );
             const yearGroup = YEAR_GROUPS[groupIndex];
             const quarterIndex = index - yearGroup.startIndex;
-            const x =
+            const slotX =
               PLOT_LEFT +
               SLOT_WIDTH * index +
-              GROUP_GAP * groupIndex +
-              (SLOT_WIDTH - BAR_WIDTH) / 2;
-            const valueY = yOf(point.value);
-            const top = Math.min(valueY, zeroY);
-            const height = Math.abs(valueY - zeroY);
+              GROUP_GAP * groupIndex;
+
+            const totalGroupWidth = BAR_WIDTH * 2 + BAR_GAP;
+            const opX = slotX + (SLOT_WIDTH - totalGroupWidth) / 2;
+            const invX = opX + BAR_WIDTH + BAR_GAP;
+
+            const opY = yOf(point.operatingCashFlow);
+            const opTop = Math.min(opY, zeroY);
+            const opHeight = Math.abs(opY - zeroY);
+
+            const invY = yOf(point.investingCashFlow);
+            const invTop = Math.min(invY, zeroY);
+            const invHeight = Math.abs(invY - zeroY);
+
             const shortLabel = `${yearGroup.label.slice(-2)}${QUARTER_LABELS[quarterIndex]}`;
-            const isPositive = point.value >= 0;
 
             return (
               <g key={point.periodId}>
                 <rect
-                  className={isPositive ? styles.barPositive : styles.barNegative}
-                  x={x}
-                  y={top}
+                  className={`${point.operatingCashFlow >= 0 ? styles.barOpPositive : styles.barOpNegative} ${styles.barOperating}`}
+                  x={opX}
+                  y={opTop}
                   width={BAR_WIDTH}
-                  height={height}
-                  rx="3"
+                  height={opHeight}
+                  rx="2"
+                />
+                <rect
+                  className={`${point.investingCashFlow >= 0 ? styles.barInvPositive : styles.barInvNegative} ${styles.barInvesting}`}
+                  x={invX}
+                  y={invTop}
+                  width={BAR_WIDTH}
+                  height={invHeight}
+                  rx="2"
                 />
                 <text
                   className={styles.yearTickLabel}
-                  x={x + BAR_WIDTH / 2}
+                  x={slotX + SLOT_WIDTH / 2}
                   y={PLOT_BOTTOM + 18}
                   textAnchor="middle"
                 >
@@ -190,7 +230,7 @@ export function FcfChart({ series }: FcfChartProps) {
                 </text>
                 <text
                   className={styles.quarterLabel}
-                  x={x + BAR_WIDTH / 2}
+                  x={slotX + SLOT_WIDTH / 2}
                   y={PLOT_BOTTOM + 34}
                   textAnchor="middle"
                 >
@@ -198,7 +238,7 @@ export function FcfChart({ series }: FcfChartProps) {
                 </text>
                 <text
                   className={styles.shortLabel}
-                  x={x + BAR_WIDTH / 2}
+                  x={slotX + SLOT_WIDTH / 2}
                   y={PLOT_BOTTOM + 26}
                   textAnchor="middle"
                 >
@@ -231,7 +271,7 @@ export function FcfChart({ series }: FcfChartProps) {
         </svg>
       </div>
       <figcaption className={styles.caption}>
-        {series.label}（単位: {series.unit}）・{series.note}（累計値の差し引きで算出）　2026年度はQ2まで公表済み
+        {series.label}（単位: {series.unit}）・{series.note}（累計値の差し引きで算出）。※FCFは投資CFのうち設備投資のみを差し引くため、営業CF＋投資CFとは一致しません。　2026年度はQ2まで公表済み
       </figcaption>
       <div className={styles.visuallyHidden}>
         <table>
@@ -239,21 +279,25 @@ export function FcfChart({ series }: FcfChartProps) {
           <thead>
             <tr>
               <th scope="col">四半期</th>
-              <th scope="col">値</th>
+              <th scope="col">営業CF</th>
+              <th scope="col">投資CF</th>
+              <th scope="col">FCF</th>
             </tr>
           </thead>
           <tbody>
             {series.points.map((point) => (
               <tr key={point.periodId}>
                 <th scope="row">{point.label}</th>
+                <td>{formatValue(point.operatingCashFlow)}</td>
+                <td>{formatValue(point.investingCashFlow)}</td>
                 <td>{formatValue(point.value)}</td>
               </tr>
             ))}
           </tbody>
           <tfoot>
             <tr>
-              <td colSpan={2}>
-                <span>単位: {series.unit}</span>・{series.note}（累計値の差し引きで算出）
+              <td colSpan={4}>
+                <span>単位: {series.unit}</span>・{series.note}（累計値の差し引きで算出）。※FCFは投資CFのうち設備投資のみを差し引くため営業CF＋投資CFとは一致しません。
               </td>
             </tr>
           </tfoot>

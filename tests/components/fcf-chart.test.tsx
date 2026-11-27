@@ -6,10 +6,20 @@ import { getFreeCashFlowSeries } from "@/lib/data/companies/ntt-quarterly";
 const fcfSeries = getFreeCashFlowSeries();
 
 describe("FcfChart", () => {
-  it("5. 正の棒はゼロ線より上、負の棒はゼロ線より下に描かれる", () => {
+  it("4. 棒が四半期ごとに2本（営業CF・投資CF）描かれる（計20本）", () => {
     const { container } = render(<FcfChart series={fcfSeries} />);
-    const rects = container.querySelectorAll("svg rect");
-    expect(rects).toHaveLength(10);
+    const rects = Array.from(container.querySelectorAll("svg rect")).filter((rect) =>
+      (rect.getAttribute("class") ?? "").includes("bar"),
+    );
+    expect(rects).toHaveLength(20);
+  });
+
+  it("5. 営業CF・投資CFの棒が符号に応じてゼロ線の上下に描かれる", () => {
+    const { container } = render(<FcfChart series={fcfSeries} />);
+    const rects = Array.from(container.querySelectorAll("svg rect")).filter((rect) =>
+      (rect.getAttribute("class") ?? "").includes("bar"),
+    );
+    expect(rects).toHaveLength(20);
     const lines = container.querySelectorAll("svg line");
     const baseline = Array.from(lines).find((line) =>
       (line.getAttribute("class") ?? "").includes("baseline"),
@@ -18,18 +28,36 @@ describe("FcfChart", () => {
     const zeroY = Number(baseline?.getAttribute("y1"));
 
     fcfSeries.points.forEach((point, index) => {
-      const rect = rects[index]!;
-      const y = Number(rect.getAttribute("y"));
-      const height = Number(rect.getAttribute("height"));
-      if (point.value > 0) {
-        expect(y + height).toBeLessThanOrEqual(zeroY + 1);
-      } else if (point.value < 0) {
-        expect(y).toBeGreaterThanOrEqual(zeroY - 1);
+      const opRect = rects[index * 2]!;
+      const invRect = rects[index * 2 + 1]!;
+
+      const opY = Number(opRect.getAttribute("y"));
+      const opHeight = Number(opRect.getAttribute("height"));
+      if (point.operatingCashFlow > 0) {
+        expect(opY + opHeight).toBeLessThanOrEqual(zeroY + 1);
+      } else if (point.operatingCashFlow < 0) {
+        expect(opY).toBeGreaterThanOrEqual(zeroY - 1);
+      }
+
+      const invY = Number(invRect.getAttribute("y"));
+      const invHeight = Number(invRect.getAttribute("height"));
+      if (point.investingCashFlow > 0) {
+        expect(invY + invHeight).toBeLessThanOrEqual(zeroY + 1);
+      } else if (point.investingCashFlow < 0) {
+        expect(invY).toBeGreaterThanOrEqual(zeroY - 1);
       }
     });
   });
 
-  it("6. 折れ線パスが10点を含む", () => {
+  it("6. 凡例に 営業CF／投資CF／FCF が表示される", () => {
+    const { container } = render(<FcfChart series={fcfSeries} />);
+    const textContent = container.textContent ?? "";
+    expect(textContent).toContain("営業CF");
+    expect(textContent).toContain("投資CF");
+    expect(textContent).toContain("FCF");
+  });
+
+  it("7. FCF折れ線が10点を維持する", () => {
     const { container } = render(<FcfChart series={fcfSeries} />);
     const polyline = container.querySelector("svg polyline");
     const points = container.querySelectorAll("svg circle");
@@ -43,23 +71,12 @@ describe("FcfChart", () => {
     }
   });
 
-  it("7. ゼロ線が描かれる", () => {
+  it("8. キャプション／注記に、FCF が設備投資のみを差し引く旨と投資CFとの関係が明記される", () => {
     const { container } = render(<FcfChart series={fcfSeries} />);
-    const lines = container.querySelectorAll("svg line");
-    const baseline = Array.from(lines).find((line) =>
-      (line.getAttribute("class") ?? "").includes("baseline"),
-    );
-    expect(baseline).toBeInTheDocument();
-  });
-
-  it("8. 期間ラベルと年度グループが表示される", () => {
-    const { container } = render(<FcfChart series={fcfSeries} />);
-    const textContent = container.textContent ?? "";
-    expect(textContent).toContain("2024年度");
-    expect(textContent).toContain("2025年度");
-    expect(textContent).toContain("2026年度");
-    expect(textContent).toContain("Q1");
-    expect(textContent).toContain("Q2");
+    const caption = container.querySelector("figcaption");
+    const text = caption?.textContent ?? "";
+    expect(text).toContain("設備投資");
+    expect(text).toContain("一致しません");
   });
 
   it("9. aria-label またはグラフ領域の要約に FCF の要約が含まれる", () => {
@@ -68,5 +85,15 @@ describe("FcfChart", () => {
     expect(region).toBeInTheDocument();
     const svg = screen.getByRole("img", { name: /フリーキャッシュフロー/ });
     expect(svg).toBeInTheDocument();
+  });
+
+  it("期間ラベルと年度グループが表示される", () => {
+    const { container } = render(<FcfChart series={fcfSeries} />);
+    const textContent = container.textContent ?? "";
+    expect(textContent).toContain("2024年度");
+    expect(textContent).toContain("2025年度");
+    expect(textContent).toContain("2026年度");
+    expect(textContent).toContain("Q1");
+    expect(textContent).toContain("Q2");
   });
 });
