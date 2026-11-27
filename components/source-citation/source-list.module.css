@@ -4,10 +4,40 @@
   color: var(--color-muted);
 }
 
-.heading {
-  margin: 0 0 var(--space-2);
+.summary {
+  cursor: pointer;
   color: var(--color-ink);
   font-weight: 600;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) 0;
+  user-select: none;
+}
+
+.summary::-webkit-details-marker {
+  display: none;
+}
+
+.summary::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-right: 2px solid var(--color-accent);
+  border-bottom: 2px solid var(--color-accent);
+  transform: rotate(45deg);
+  transition: transform 0.2s ease;
+  margin-left: var(--space-2);
+}
+
+details[open] .summary::after {
+  transform: rotate(-135deg);
+}
+
+.content {
+  margin-top: var(--space-2);
 }
 
 .list {

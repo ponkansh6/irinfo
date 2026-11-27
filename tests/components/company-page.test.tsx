@@ -4,8 +4,8 @@ import CompanyPage from "@/app/companies/[slug]/page";
 import { nttPresentation } from "@/lib/data/companies/ntt";
 
 describe("CompanyPage", () => {
-  it("shows the earnings summary, presentation and comparison sections", async () => {
-    render(await CompanyPage({ params: Promise.resolve({ slug: "ntt" }) }));
+  it("shows the earnings summary and comparison sections, without presentation h2 section", async () => {
+    const { container } = render(await CompanyPage({ params: Promise.resolve({ slug: "ntt" }) }));
 
     expect(
       screen
@@ -13,22 +13,22 @@ describe("CompanyPage", () => {
         .map((heading) => heading.textContent),
     ).toEqual([
       "決算概要",
-      "決算プレゼンテーション",
       "前期と当期の決算プレゼンテーション比較",
     ]);
+    expect(screen.queryByRole("heading", { name: "決算プレゼンテーション", level: 2 })).toBeNull();
     expect(screen.queryByText("通期業績予想")).toBeNull();
     expect(screen.queryByText("配当")).toBeNull();
     expect(screen.getAllByRole("table")).toHaveLength(3);
 
-    expect(
-      screen.getByRole("heading", { name: "決算プレゼンテーション", level: 2 }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: nttPresentation.title, level: 3 }),
-    ).toBeInTheDocument();
-    for (const point of nttPresentation.summaryPoints) {
-      expect(screen.getByText(point.text)).toBeInTheDocument();
-    }
+    // 決算概要の出典が details アコーディオン内にある
+    const earningsSummarySection = container.querySelector("section:has(#earnings-summary-heading)");
+    const sourceDetails = earningsSummarySection?.querySelector("details");
+    expect(sourceDetails).toBeInTheDocument();
+    expect(sourceDetails?.tagName).toBe("DETAILS");
+    expect(sourceDetails?.querySelector("summary")?.textContent).toBe("出典");
+
+    // 参考資料アコーディオン（比較セクション末尾）にプレゼン情報が含まれる
+    expect(screen.getByText(nttPresentation.title)).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "公式資料を開く（PDF）" }),
     ).toHaveAttribute("href", nttPresentation.documentUrl);
@@ -41,7 +41,6 @@ describe("CompanyPage", () => {
     const navigation = screen.getByRole("navigation", { name: "ページ内目次" });
     const expectedSections = [
       ["決算概要", "earnings-summary-heading"],
-      ["決算プレゼンテーション", "presentation-heading"],
       ["前期・当期比較", "presentation-comparison-heading"],
     ];
 

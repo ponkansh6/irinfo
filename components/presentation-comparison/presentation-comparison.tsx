@@ -6,10 +6,12 @@ import {
   type PresentationComparison as PresentationComparisonData,
   type SourceRef,
 } from "@/lib/data/presentation-comparison";
+import type { Presentation } from "@/lib/data/schema";
 import styles from "./presentation-comparison.module.css";
 
 type PresentationComparisonProps = {
   comparison: PresentationComparisonData;
+  presentation: Presentation;
 };
 
 type ComparisonTermProps = {
@@ -68,8 +70,42 @@ function getChangeValue(statement: string): string {
   return numbers.find((number) => number.includes("兆")) ?? numbers[0] ?? getCallout(statement);
 }
 
+function getGroupedSources(comparison: PresentationComparisonData) {
+  const groups = [
+    {
+      periodLabel: "前期",
+      sources: [
+        comparison[0].previous.source,
+        ...(comparison[0].previous.additionalSources ?? []),
+        comparison[2].previous.source,
+      ],
+    },
+    {
+      periodLabel: "当期",
+      sources: [
+        comparison[0].current.source,
+        ...(comparison[0].current.additionalSources ?? []),
+        comparison[1].current.source,
+        ...(comparison[1].current.additionalSources ?? []),
+        comparison[2].current.source,
+      ],
+    },
+    {
+      periodLabel: "前々期",
+      sources: [
+        comparison[1].previous.source,
+        ...(comparison[1].previous.additionalSources ?? []),
+      ],
+    },
+  ];
+
+  return groups.map((group) => ({
+    periodLabel: group.periodLabel,
+    sources: [...new Map(group.sources.map((s) => [s.url, s])).values()],
+  }));
+}
+
 function ComparisonTerm({ entry, viewpointId }: ComparisonTermProps) {
-  const sources: SourceRef[] = [entry.source, ...(entry.additionalSources ?? [])];
   const visualStatement = getVisualStatement(entry);
   const callout = getCallout(visualStatement);
   const numbers = getNumbers(visualStatement);
@@ -113,22 +149,13 @@ function ComparisonTerm({ entry, viewpointId }: ComparisonTermProps) {
         </div>
       ))}
       {entry.note ? <p className={styles.note}>{entry.note}</p> : null}
-      <p className={styles.source}>
-        {sources.map((source) => (
-          <span key={source.url} className={styles.sourceItem}>
-            <a href={source.url} target="_blank" rel="noopener noreferrer">
-              {source.label}
-            </a>
-            <span>・取得日: {source.retrievedAt}</span>
-          </span>
-        ))}
-      </p>
     </article>
   );
 }
 
-export function PresentationComparison({ comparison }: PresentationComparisonProps) {
+export function PresentationComparison({ comparison, presentation }: PresentationComparisonProps) {
   const validated = presentationComparisonSchema.parse(comparison);
+  const groupedSources = getGroupedSources(validated);
 
   return (
     <section aria-labelledby="presentation-comparison-heading" className={`section ${styles.section}`}>
@@ -166,6 +193,58 @@ export function PresentationComparison({ comparison }: PresentationComparisonPro
           );
         })}
       </div>
+      <details className={styles.referenceDetails}>
+        <summary className={styles.referenceSummary}>参考資料</summary>
+        <div className={styles.referenceContent}>
+          <div className={styles.presentationBlock}>
+            <h3 className={styles.presentationTitle}>{presentation.title}</h3>
+            <p className={styles.published}>
+              公開日:{" "}
+              <time dateTime={presentation.publishedAt}>{presentation.publishedAt}</time>
+            </p>
+            {presentation.summaryPoints.length === 0 ? (
+              <p className={styles.empty}>要点は含まれていません。</p>
+            ) : (
+              <ul className={styles.points}>
+                {presentation.summaryPoints.map((point) => (
+                  <li key={`${point.text}-${point.sourceUrl}`} className={styles.point}>
+                    <p className={styles.pointText}>{point.text}</p>
+                    <p className={styles.pointSource}>
+                      <a href={point.sourceUrl} target="_blank" rel="noopener noreferrer">
+                        出典
+                      </a>
+                      <span>取得日: {point.retrievedAt}</span>
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className={styles.documentLink}>
+              <a href={presentation.documentUrl} target="_blank" rel="noopener noreferrer">
+                公式資料を開く（PDF）
+              </a>
+            </p>
+          </div>
+          <div className={styles.comparisonSourcesBlock}>
+            <h4 className={styles.sourcesHeading}>比較セクションの出典</h4>
+            {groupedSources.map((group) => (
+              <div key={group.periodLabel} className={styles.sourceGroup}>
+                <h5 className={styles.groupLabel}>{group.periodLabel}</h5>
+                <ul className={styles.sourceList}>
+                  {group.sources.map((source) => (
+                    <li key={source.url} className={styles.sourceItem}>
+                      <a href={source.url} target="_blank" rel="noopener noreferrer">
+                        {source.label}
+                      </a>
+                      <span>・取得日: {source.retrievedAt}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </div>
+      </details>
     </section>
   );
 }

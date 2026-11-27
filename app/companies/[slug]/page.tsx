@@ -3,7 +3,6 @@ import { PresentationComparison } from "@/components/presentation-comparison/pre
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { EarningsSummaryView } from "@/components/earnings-summary/earnings-summary";
-import { PresentationList } from "@/components/presentation-list/presentation-list";
 import {
   nttCompany,
   nttEarningsSummary,
@@ -83,16 +82,15 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
             <a href="#earnings-summary-heading">決算概要</a>
           </li>
           <li>
-            <a href="#presentation-heading">決算プレゼンテーション</a>
-          </li>
-          <li>
             <a href="#presentation-comparison-heading">前期・当期比較</a>
           </li>
         </ul>
       </nav>
       <EarningsSummaryView summary={entry.summary} />
-      <PresentationList presentation={entry.presentation} />
-      <PresentationComparison comparison={presentationComparison} />
+      <PresentationComparison
+        comparison={presentationComparison}
+        presentation={entry.presentation}
+      />
     </main>
   );
 }
