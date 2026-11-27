@@ -7,7 +7,7 @@
 - `lib/data/presentation-comparison.ts`: 3観点×前期/当期の比較データと Zod スキーマ。各記述は確定稿の全文 `statement` に加え、`lead` と `blocks`（`label` / `paragraphs` / `items`）に分割した構造化本文を持つ。segment は `text` と任意の `emphasis`（`metric` / `turn`）からなる。当期の決算・予想スタンスは加筆後の全文を `statement` に持ち、加筆前の全文を `visualStatement` に保持する。`structuredStatement()` が `lead` → `blocks` の `paragraphs` / `items` の順に連結した本文は `statement` と完全一致し、不一致なら Zod 検証が失敗する。前期=2026年度第1四半期（https://group.ntt/jp/ir/library/presentation/2026/260806.pdf）、当期=2026年度第2四半期（https://group.ntt/jp/ir/library/presentation/2026/261104.pdf）、今後の予想スタンスの前期側=前々期・2025年度通期決算（https://group.ntt/jp/ir/library/presentation/2025/260508.pdf）。取得日はすべて 2026-11-26。
 
 - `lib/data/companies/ntt.ts`: 企業情報、決算概要の期間・出典、決算プレゼンテーション。取得日は `2026-11-26`。
-- `lib/data/companies/ntt-quarterly.ts`: 10累計期間×3指標の累計値、出典、そこから導出した `nttQuarterlySeries`。取得日はすべて `2026-11-26`。
+- `lib/data/companies/ntt-quarterly.ts`: 10累計期間×3指標の累計値、出典、そこから導出した `nttQuarterlySeries` に加え、営業CF・投資CF・設備投資の累計値と出典を持つ。営業CFと設備投資の四半期単独値、および `営業CF − 設備投資額` から導出したFCFを `FcfSeries` として保持する。取得日はすべて `2026-11-26`。
 - `lib/data/quarterly.ts`: `cumulativeRecordSchema`、`deriveQuarterlyValues`、`getQuarterlySeries`。累計値と単独値の型・算出を定義する。
 - `tests/fixtures/quarterly.ts`: 転記値・出典・期待単独値の単一フィクスチャ。計算テストと描画テストが共通参照する。
 - 対象4指標（単位はいずれも百万円）: `operatingRevenue`（営業収益）、`operatingIncome`（営業利益）、`netIncomeAttributableToOwners`（当社に帰属する四半期利益）、`freeCashFlow`（フリーキャッシュフロー）。
@@ -40,8 +40,9 @@
 5. `app/companies/[slug]/page.tsx` は `summary` と `presentation` のみを保持し、SSG でページを生成する。
 6. `CompanyPage` は通常のアンカーを持つページ内目次を描画し、決算概要・前期/当期比較の各見出しIDへ移動できるようにする。
 7. `EarningsSummaryView` → `QuarterlyChart` ×3 + `SourceList`（ネイティブ `<details>` アコーディオン）の順に描画する。`SourceList` は3系列の出典と `summary.sources` を URL で重複排除し、セクション末尾にネイティブ `<details>` アコーディオンとして描画する。
-8. `QuarterlyChart` は同じ `points` 配列から棒・`<desc>`・キャプション・隠し表を生成し、数値を二重管理しない。481px以上719px以下で図を横スクロールさせる場合は、名前付きでキーボード操作できる viewport に SVG を置き、短い操作案内を表示する。480px以下ではSVGをカード幅にフィットさせて横スクロールを無効化し、x軸を `24Q1` 形式、y軸を兆・億表記に切り替える。出典の詳細は `SourceList` に集約し、グラフ側には短い注記だけを置く。
-9. y軸の step・上限・下限はその指標の10値から算出する。下限は `min(0, 最小値)`、上限は `max(0, 最大値)` を `1 / 2 / 2.5 / 5 × 10^n` の nice step で丸める。3指標でスケールを共有しない。
+8. `QuarterlyChart` ×3 は同じ `points` 配列から棒・`<desc>`・キャプション・隠し表を生成し、数値を二重管理しない。481px以上719px以下で図を横スクロールさせる場合は、名前付きでキーボード操作できる viewport に SVG を置き、短い操作案内を表示する。480px以下ではSVGをカード幅にフィットさせて横スクロールを無効化し、x軸を `24Q1` 形式、y軸を兆・億表記に切り替える。出典の詳細は `SourceList` に集約し、グラフ側には短い注記だけを置く。
+9. `FcfChart` は `FcfSeries.points` から営業CF棒・符号反転した設備投資棒・FCF折れ線とマーカー、SVG説明、短いキャプション、支援技術から利用可能な10行の値表を生成する。最終公表期はfigure内の可視注記（SVG外）に表示する。元の設備投資値はデータ・計算・表で符号を変えず、描画座標の算出時だけ反転する。
+10. `QuarterlyChart` のy軸 step・上限・下限は各指標の10値から算出し、下限は `min(0, 最小値)`、上限は `max(0, 最大値)` を `1 / 2 / 2.5 / 5 × 10^n` の nice step で丸める。3指標でスケールを共有しない。`FcfChart` は10期の営業CF・FCF・描画用に符号を反転した設備投資値と0を含む共通domainを使う。
 
 ## Component Tree
 
@@ -49,7 +50,8 @@
 CompanyPage
 ├── SectionNav（「ページ内目次」/ 2つの通常アンカー）
 ├── EarningsSummaryView
-│   ├── QuarterlyChart ×3, FcfChart ×1（figure / h3 / 横スクロール案内（481〜719px） / 名前付き・focusable region / role=img の inline SVG（480px以下はフィット表示・短縮ラベル・コンパクト目盛り） / figcaption / 視覚的に隠した table）
+│   ├── QuarterlyChart ×3（figure / h3 / 横スクロール案内（必要な場合） / 名前付き・focusable region / role=img の inline SVG / figcaption / 視覚的に隠した table）
+│   ├── FcfChart ×1（figure / h3 / 内容幅超過時の横スクロール案内 / 名前付き・focusable region / role=img のinline SVG（営業CF・設備投資の棒、FCF線・点、0線） / figure内の可視最新期注記（SVG外） / 短いfigcaption / 支援技術から利用可能な視覚的に隠した10行の値table）
 │   └── SourceList ×1（ネイティブ <details> アコーディオン / 出典ラベルのリンク一覧・取得日）
 └── PresentationComparison（観点 ×3、前期/当期 ×2、カード見出しバッジ + 内容別ブロック + 列挙リスト、変更フロー、参考資料 <details> アコーディオン（当期プレゼンテーション内容 ＋ 期間別に集約された出典一覧））
 ```
@@ -91,27 +93,44 @@ WHEN 決算概要を表示すると、THEN 営業収益・営業利益・当社�
 WHEN `QuarterlyChart` を描画すると、THEN 指標ごとに10本の rect が時系列順で描画される。
 WHEN 年度の切れ目を描画すると、THEN 2024Q4|2025Q1 と 2025Q4|2026Q1 の2か所に区切り線があり、年内は等間隔になる。
 WHEN グラフを見出しを描画すると、THEN 「2024年度」「2025年度」「2026年度」の3つが表示され、2026年度はQ2までと明記される。
-WHEN x軸を描画すると、THEN 年度と `Q1`〜`Q4` の2段ラベルがあり、480px以下では実効9px程度の `24Q1` 形式に切り替わり、隣のラベルと重ならない。
-WHEN 棒を描画すると、THEN 年内は同色で、2024/2025/2026の順に明度・彩度が段階的に変わる。
-WHEN 各グラフのy軸を描画すると、THEN 0を含む4〜6本の目盛りが等間隔で、目盛り数値は桁区切りになる。480px以下では通常ラベルを隠し、1,000,000以上は `4兆`、それ未満は `2,000億` のような実効8px程度のコンパクト表記に切り替えて左マージン内に収める（0は `0`）。
+WHEN `QuarterlyChart` のx軸を描画すると、THEN 年度と `Q1`〜`Q4` の2段ラベルがあり、480px以下では実効9px程度の `24Q1` 形式に切り替わり、隣のラベルと重ならない。
+WHEN `QuarterlyChart` の棒を描画すると、THEN 年内は同色で、2024/2025/2026の順に明度・彩度が段階的に変わる。
+WHEN `QuarterlyChart` のy軸を描画すると、THEN 0を含む4〜6本の目盛りが等間隔で、目盛り数値は桁区切りになる。480px以下では通常ラベルを隠し、1,000,000以上は `4兆`、それ未満は `2,000億` のような実効8px程度のコンパクト表記に切り替えて左マージン内に収める（0は `0`）。
 WHEN 0の目盛りを描画すると、THEN ベースラインのみ他より区別できる。
 WHEN 目盛りを描画すると、THEN グリッド線は目盛り1本につき1本で、区切り線2本が追加される。
 WHEN 負値を含むグラフを描画すると、THEN 0より下の領域と目盛りが描画され、棒は実際の負値の高さを持つ。
-WHEN 3指標を描画すると、THEN 各グラフは自指標の10値だけで独立にスケールし、他指標の値で正規化されない。
-WHEN グラフを描画すると、THEN y軸上部とキャプションに「百万円」の単位が表示され、480px以下では年度グループラベルが実効9px程度に拡大され、単位ラベルも拡大される。
-WHEN キャプションを描画すると、THEN 単位・「累計値の差し引き」・「2026年度はQ2まで公表済み」の短い注記のみが表示され、出典名・生URL・取得日は表示されない。
+WHEN 決算概要の3つの `QuarterlyChart` 指標を描画すると、THEN 各グラフは自指標の10値だけで独立にスケールし、他指標の値で正規化されない。
+WHEN `QuarterlyChart` を描画すると、THEN y軸上部とキャプションに「百万円」の単位が表示され、480px以下では年度グループラベルが実効9px程度に拡大され、単位ラベルも拡大される。
+WHEN `QuarterlyChart` のキャプションを描画すると、THEN 単位・「累計値の差し引き」・「2026年度はQ2まで公表済み」の短い注記のみが表示され、出典名・生URL・取得日は表示されない。
 WHEN グラフ対象外の指標を含む決算概要を表示すると、THEN その指標の数値はページ上に表示されない。
+
+### R3-FCF: FCFグラフ
+
+WHEN `FcfChart` を描画すると、THEN 営業CF棒・設備投資棒・FCF折れ線と各期の点マーカーの3系列が時系列順に表示され、FCFの線とマーカーは補助系列の棒より視認できる。
+WHEN `FcfChart` の値を描画すると、THEN 元データの設備投資額は符号を変えず保持し、FCFを `営業CF − 設備投資額` で算出し、表示座標を得るときだけ設備投資棒の値を反転する。営業CFと設備投資の負値は反転・絶対値化・クランプせず、ゼロ値の棒はゼロ線上で高さ0となる。
+WHEN `FcfChart` のy軸domainを決めると、THEN 営業CF・表示用に符号を反転した設備投資・FCFの全10期の値と0を含む共通domainを用い、0線を他のグリッド線より明確に区別する。
+WHEN `FcfChart` を表示すると、THEN 凡例は系列名を棒と線・マーカーの形状に対応させ、色だけに依存しない。
+WHEN `FcfChart` のキャプションを描画すると、THEN 「FCFは営業CFから設備投資額を差し引いて算出。設備投資の棒は算出に使う設備投資額の符号を反転して表示。」のように算出と棒の符号の読み方を短く示し、単位・累計差分・最新公表期・出典情報を重ねて表示しない。
+WHEN `FcfChart` を描画すると、THEN 単位「百万円」はグラフ内に一度表示し、最終公表期「2026年度はQ2まで公表済み」はfigure内の可視注記（SVG外）に一度表示し、いずれもキャプションで繰り返さない。
 
 ### R4: アクセシビリティとレイアウト
 
-WHEN SVG を描画すると、THEN `role="img"` と `<title>` / `<desc>` が付き、`desc` に10四半期分の値・単位・算出方法・「2026年度はQ2まで公表済み」が含まれ、生URL・出典名・取得日は含まれない。
-WHEN グラフを描画すると、THEN 視覚的に隠した table に10行の値と単位・算出方法が含まれ、生URL・出典名・取得日は含まれず、`aria-hidden` で隠さない。
+WHEN `QuarterlyChart` のSVGを描画すると、THEN `role="img"` と `<title>` / `<desc>` が付き、`desc` に10四半期分の値・単位・算出方法・「2026年度はQ2まで公表済み」が含まれ、生URL・出典名・取得日は含まれない。
+WHEN `QuarterlyChart` を描画すると、THEN 視覚的に隠した table に10行の値と単位・算出方法が含まれ、生URL・出典名・取得日は含まれず、`aria-hidden` で隠さない。
 WHEN 年度・四半期を提示すると、THEN 色だけではなくテキストラベルでも判別できる。
 WHEN 企業詳細を表示すると、THEN 「ページ内目次」が2つの通常アンカーを表示し、決算概要・前期/当期比較の各見出しIDへ一意に到達できる。
-WHEN 480px以下で表示すると、THEN グラフカードは1列に並び、SVGは `width:100%` / `height:auto` でカード幅にフィットして10四半期すべてが横スクロールなしで見え、ページ全体にも横はみ出しがない。横スクロール案内と groupNote は表示されず、年度ラベルと目盛りが重ならない。
-WHEN 481px以上719px以下で表示すると、THEN 720単位幅のSVGを横スクロールできる viewport 内に保ち、ページ全体に横はみ出しを発生させない。481px以上の表示は従来のレイアウトを維持する。
-WHEN 481px以上719px以下の横スクロール可能なグラフ viewport を表示すると、THEN region は指標名からなるアクセシブルな名前を持ち、`tabIndex="0"` と `aria-describedby` で視認可能なスクロール案内に関連付けられる。
-WHEN 481px以上719px以下のグラフ viewport にキーボードフォーカスがあると、THEN `Tab` で到達でき、`:focus-visible` の輪郭が見え、矢印キーで10期間の全点へ横スクロールできる。
-WHEN 狭幅用 viewport 内にグラフを表示すると、THEN SVG の10本の四半期データと視覚的に隠した10行の表を維持する。
+WHEN `QuarterlyChart` を480px以下で表示すると、THEN グラフカードは1列に並び、SVGは `width:100%` / `height:auto` でカード幅にフィットして10四半期すべてが横スクロールなしで見え、ページ全体にも横はみ出しがない。横スクロール案内と groupNote は表示されず、年度ラベルと目盛りが重ならない。
+WHEN `QuarterlyChart` を481px以上719px以下で表示すると、THEN 720単位幅のSVGを横スクロールできる viewport 内に保ち、ページ全体に横はみ出しを発生させない。481px以上の表示は従来のレイアウトを維持する。
+WHEN `QuarterlyChart` の横スクロール可能なviewportを表示すると、THEN region は指標名からなるアクセシブルな名前を持ち、`tabIndex="0"` と `aria-describedby` で視認可能なスクロール案内に関連付けられる。
+WHEN `QuarterlyChart` のviewportにキーボードフォーカスがあると、THEN `Tab` で到達でき、`:focus-visible` の輪郭が見え、矢印キーで10期間の全点へ横スクロールできる。
+WHEN `FcfChart` を480px以下で表示すると、THEN SVGはカード幅にフィットし、10期すべての年度・四半期ラベルを横スクロールなしで読め、ページ全体に横はみ出しがない。
+WHEN `FcfChart` を481px以上で表示し、viewportの実測 `scrollWidth` が `clientWidth` より大きいと、THEN 内容だけが横スクロールし、ページ全体には横はみ出しを発生させず、視認可能なスクロール案内を表示する。
+WHEN `FcfChart` のviewportが481px以上で実際に横overflowすると、THEN region は指標名からなるアクセシブルな名前を持ち、`tabIndex="0"` と `aria-describedby` で視認可能なスクロール案内に関連付けられ、キーボードフォーカス時に視認できる輪郭を示す。
+WHEN `FcfChart` の横スクロール可能なviewportにキーボードフォーカスがあると、THEN `Tab` で到達でき、矢印キーで10期間の全点へ横スクロールできる。
+WHEN `FcfChart` のviewport幅が480px以下、または実測 `scrollWidth` が `clientWidth` 以下の場合、THEN 不要なregion名・`tabIndex`・`aria-describedby` を付与しない。
+WHEN `FcfChart` を描画すると、THEN SVGに図名と対象期間を示す `<title>` と、系列・単位・累計差分由来・設備投資棒の符号・値表への案内を簡潔に説明する `<desc>` が付き、全10期の値やfigure内の最新期注記を重複して読み上げない。
+WHEN `FcfChart` を描画すると、THEN 視覚的に隠したtableは支援技術から利用可能で `aria-hidden` ではなく、列見出し「営業CF」「設備投資額」「FCF」と10期の値を持ち、設備投資額はデータの元符号で示す。単位と累計差分の注記は表のcaption等で参照でき、生URL・出典名・取得日は含まれない。
 WHEN `forced-colors: active` の場合、THEN 2024/2025/2026の棒は塗り・ストローク・破線によって区別できる。
 WHEN `prefers-reduced-motion: reduce` の場合、THEN 追加したアニメーションは無効化される。
+WHEN `FcfChart` を `forced-colors: active` で表示すると、THEN 営業CF棒・設備投資棒・FCF折れ線とマーカー・0線を色だけに依存せず識別できる。
+WHEN `FcfChart` にアニメーションがあり `prefers-reduced-motion: reduce` が有効な場合、THEN そのアニメーションは無効化または抑制される。

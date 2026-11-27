@@ -1,89 +1,275 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FcfChart } from "@/components/metric-chart/fcf-chart";
-import { getFreeCashFlowSeries } from "@/lib/data/companies/ntt-quarterly";
+import {
+  getFreeCashFlowSeries,
+  type FcfSeries,
+} from "@/lib/data/companies/ntt-quarterly";
 
 const fcfSeries = getFreeCashFlowSeries();
 
-describe("FcfChart", () => {
-  it("4. 棒が四半期ごとに2本（営業CF・設備投資）描かれる（計20本）", () => {
-    const { container } = render(<FcfChart series={fcfSeries} />);
-    const rects = Array.from(container.querySelectorAll("svg rect")).filter((rect) =>
-      (rect.getAttribute("class") ?? "").includes("bar"),
-    );
-    expect(rects).toHaveLength(20);
-  });
+type ViewportMetrics = {
+  clientWidth: number;
+  scrollWidth: number;
+  isWide: boolean;
+};
 
-  it("5. 営業CFの棒が符号に応じた上下に描かれ、設備投資の棒が全てゼロ線以下（支出）に描かれる", () => {
-    const { container } = render(<FcfChart series={fcfSeries} />);
-    const rects = Array.from(container.querySelectorAll("svg rect")).filter((rect) =>
-      (rect.getAttribute("class") ?? "").includes("bar"),
-    );
-    expect(rects).toHaveLength(20);
-    const lines = container.querySelectorAll("svg line");
-    const baseline = Array.from(lines).find((line) =>
-      (line.getAttribute("class") ?? "").includes("baseline"),
-    );
-    expect(baseline).not.toBeUndefined();
-    const zeroY = Number(baseline?.getAttribute("y1"));
+function mockViewportMetrics({
+  clientWidth,
+  scrollWidth,
+  isWide,
+}: ViewportMetrics) {
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn().mockReturnValue({ matches: isWide }),
+  );
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(private readonly callback: ResizeObserverCallback) {}
 
-    fcfSeries.points.forEach((point, index) => {
-      const opRect = rects[index * 2]!;
-      const capExRect = rects[index * 2 + 1]!;
-
-      const opY = Number(opRect.getAttribute("y"));
-      const opHeight = Number(opRect.getAttribute("height"));
-      if (point.operatingCashFlow > 0) {
-        expect(opY + opHeight).toBeLessThanOrEqual(zeroY + 1);
-      } else if (point.operatingCashFlow < 0) {
-        expect(opY).toBeGreaterThanOrEqual(zeroY - 1);
+      observe(target: Element) {
+        Object.defineProperties(target, {
+          clientWidth: { configurable: true, value: clientWidth },
+          scrollWidth: { configurable: true, value: scrollWidth },
+        });
+        this.callback([], this);
       }
 
-      const capExY = Number(capExRect.getAttribute("y"));
-      const capExHeight = Number(capExRect.getAttribute("height"));
-      // 設備投資は支出（正の値のデータに対してマイナス方向に描画されるため、SVG座標系で y >= zeroY または下側に描画される）
-      expect(capExY).toBeGreaterThanOrEqual(zeroY - 1);
-      expect(capExHeight).toBeGreaterThan(0);
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+}
+
+function chartBars(container: HTMLElement) {
+  return Array.from(container.querySelectorAll("svg rect")).filter((rect) =>
+    (rect.getAttribute("class") ?? "").includes("bar"),
+  );
+}
+
+function distinctiveSeries(): FcfSeries {
+  const values = [
+    { operatingCashFlow: 100, capitalExpenditures: 40, value: 60 },
+    { operatingCashFlow: -50, capitalExpenditures: 20, value: -70 },
+    { operatingCashFlow: 0, capitalExpenditures: 0, value: 0 },
+    { operatingCashFlow: 30, capitalExpenditures: -20, value: 50 },
+  ];
+
+  return {
+    ...fcfSeries,
+    points: fcfSeries.points.map((point, index) => ({
+      ...point,
+      ...(values[index] ?? {}),
+    })),
+  };
+}
+
+describe("FcfChart", () => {
+  beforeEach(() => {
+    mockViewportMetrics({ clientWidth: 640, scrollWidth: 720, isWide: true });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("4. 10四半期それぞれに営業CFと設備投資の棒を描く", () => {
+    const { container } = render(<FcfChart series={fcfSeries} />);
+    expect(chartBars(container)).toHaveLength(20);
+  });
+
+  it("5. 正・負・ゼロの棒とFCF点を値の符号どおりに配置する", () => {
+    const series = distinctiveSeries();
+    const { container } = render(<FcfChart series={series} />);
+    const bars = chartBars(container);
+    const baseline = Array.from(container.querySelectorAll("svg line")).find(
+      (line) => (line.getAttribute("class") ?? "").includes("baseline"),
+    );
+    expect(baseline).toBeDefined();
+    const zeroY = Number(baseline?.getAttribute("y1"));
+
+    const markers = Array.from(container.querySelectorAll("svg circle")).filter(
+      (circle) => (circle.getAttribute("class") ?? "").includes("marker"),
+    );
+    expect(markers).toHaveLength(10);
+
+    for (const [index, point] of series.points.entries()) {
+      const operatingBar = bars[index * 2]!;
+      const investmentBar = bars[index * 2 + 1]!;
+      const operatingY = Number(operatingBar.getAttribute("y"));
+      const operatingHeight = Number(operatingBar.getAttribute("height"));
+      const investmentY = Number(investmentBar.getAttribute("y"));
+      const investmentHeight = Number(investmentBar.getAttribute("height"));
+      const markerY = Number(markers[index]?.getAttribute("cy"));
+
+      if (point.operatingCashFlow > 0) {
+        expect(operatingY + operatingHeight).toBeCloseTo(zeroY);
+        expect(operatingY).toBeLessThan(zeroY);
+      } else if (point.operatingCashFlow < 0) {
+        expect(operatingY).toBeCloseTo(zeroY);
+        expect(operatingY + operatingHeight).toBeGreaterThan(zeroY);
+      } else {
+        expect(operatingHeight).toBe(0);
+      }
+
+      // 表示座標ではCapExの符号を反転する。負の元値はゼロ線より上に来る。
+      const plottedInvestment = -point.capitalExpenditures;
+      if (plottedInvestment > 0) {
+        expect(investmentY).toBeLessThan(zeroY);
+        expect(investmentY + investmentHeight).toBeCloseTo(zeroY);
+      } else if (plottedInvestment < 0) {
+        expect(investmentY).toBeCloseTo(zeroY);
+        expect(investmentY + investmentHeight).toBeGreaterThan(zeroY);
+      } else {
+        expect(investmentHeight).toBe(0);
+      }
+
+      if (point.value > 0) expect(markerY).toBeLessThan(zeroY);
+      else if (point.value < 0) expect(markerY).toBeGreaterThan(zeroY);
+      else expect(markerY).toBeCloseTo(zeroY);
+    }
+
+    const line = container.querySelector("svg polyline");
+    const lineCoordinates = (line?.getAttribute("points") ?? "")
+      .trim()
+      .split(/\s+/)
+      .map((pair) => pair.split(",").map(Number));
+    expect(lineCoordinates).toHaveLength(10);
+    markers.forEach((marker, index) => {
+      expect(Number(marker.getAttribute("cx"))).toBeCloseTo(lineCoordinates[index]![0]!);
+      expect(Number(marker.getAttribute("cy"))).toBeCloseTo(lineCoordinates[index]![1]!);
     });
   });
 
-  it("6. 凡例に 営業CF／設備投資／FCF が表示される", () => {
+  it("6. 凡例は棒2系列と線・点のFCFを形状でも対応づける", () => {
     const { container } = render(<FcfChart series={fcfSeries} />);
-    const textContent = container.textContent ?? "";
-    expect(textContent).toContain("営業CF");
-    expect(textContent).toContain("設備投資");
-    expect(textContent).toContain("FCF");
+    const legend = container.querySelector("svg g[class*='legend']");
+    expect(legend).not.toBeNull();
+
+    const items = Array.from(legend?.querySelectorAll(":scope > g") ?? []);
+    const itemFor = (label: string) =>
+      items.find((item) => item.querySelector("text")?.textContent === label);
+
+    expect(itemFor("営業CF")?.querySelector("rect")).not.toBeNull();
+    expect(itemFor("設備投資")?.querySelector("rect")).not.toBeNull();
+    expect(itemFor("FCF")?.querySelector("line")).not.toBeNull();
+    expect(itemFor("FCF")?.querySelector("circle")).not.toBeNull();
   });
 
-  it("7. FCF折れ線が10点を維持する", () => {
+  it("7. FCFの10個のマーカーと折れ線を同じ順序で保つ", () => {
     const { container } = render(<FcfChart series={fcfSeries} />);
-    const polyline = container.querySelector("svg polyline");
-    const points = container.querySelectorAll("svg circle");
-    
-    if (polyline) {
-      const pointsAttr = polyline.getAttribute("points") ?? "";
-      const pointPairs = pointsAttr.trim().split(/\s+/);
-      expect(pointPairs).toHaveLength(10);
-    } else {
-      expect(points).toHaveLength(10);
-    }
+    const line = container.querySelector("svg polyline");
+    const points = (line?.getAttribute("points") ?? "")
+      .trim()
+      .split(/\s+/);
+    expect(points).toHaveLength(10);
+    expect(
+      container.querySelectorAll("svg circle[class*='marker']"),
+    ).toHaveLength(10);
   });
 
-  it("8. キャプション／注記に、設備投資をマイナス表示している旨と FCF ＝ 営業CF − 設備投資 の関係が明記される", () => {
+  it("8. キャプションは算出方法と設備投資棒の符号だけを簡潔に説明する", () => {
     const { container } = render(<FcfChart series={fcfSeries} />);
     const caption = container.querySelector("figcaption");
-    const text = caption?.textContent ?? "";
-    expect(text).toContain("設備投資");
-    expect(text).toContain("FCF");
-    expect(text).toContain("営業CF");
+    expect(caption?.textContent?.trim()).toBe(
+      "FCFは営業CFから設備投資額を差し引いて算出。設備投資の棒は算出に使う設備投資額の符号を反転して表示。",
+    );
+    expect(caption?.textContent).not.toContain("百万円");
+    expect(caption?.textContent).not.toContain("2026年度はQ2まで公表済み");
   });
 
-  it("9. aria-label またはグラフ領域の要約に FCF の要約が含まれる", () => {
+  it("9. SVGのtitleは対象期間、descは系列と符号の読み方を要約する", () => {
     render(<FcfChart series={fcfSeries} />);
-    const region = screen.getByRole("region", { name: /フリーキャッシュフロー/ });
-    expect(region).toBeInTheDocument();
     const svg = screen.getByRole("img", { name: /フリーキャッシュフロー/ });
-    expect(svg).toBeInTheDocument();
+    expect(svg.querySelector("title")?.textContent).toContain("2024年度Q1〜2026年度Q2");
+    const description = svg.querySelector("desc")?.textContent ?? "";
+    expect(description).toContain("営業CF");
+    expect(description).toContain("設備投資");
+    expect(description).toContain("FCF");
+    expect(description).toContain("百万円");
+    expect(description).toContain("表");
+    for (const point of fcfSeries.points) {
+      expect(description).not.toContain(point.label);
+    }
+    expect(description).not.toContain("2026年度はQ2まで公表済み");
+  });
+
+  it("10. 単位はSVG内、最終公表期はfigure内のSVG外に一度ずつ表示する", () => {
+    const { container } = render(<FcfChart series={fcfSeries} />);
+    const figure = container.querySelector("figure");
+    expect(figure).not.toBeNull();
+    const svgTexts = Array.from(container.querySelectorAll("svg text"));
+    expect(svgTexts.filter((text) => text.textContent === "（百万円）")).toHaveLength(1);
+    const latestPeriodNotes = Array.from(figure?.querySelectorAll("p") ?? []).filter(
+      (text) => text.textContent?.trim() === "2026年度はQ2まで公表済み",
+    );
+    expect(latestPeriodNotes).toHaveLength(1);
+    expect(latestPeriodNotes[0]).toBeVisible();
+    expect(figure?.querySelector("svg")?.textContent).not.toContain(
+      "2026年度はQ2まで公表済み",
+    );
+
+    const caption = figure?.querySelector("figcaption")?.textContent ?? "";
+    expect(caption).not.toContain("百万円");
+    expect(caption).not.toContain("2026年度はQ2まで公表済み");
+  });
+
+  it("11. 全期の値表は元の設備投資額と単位を参照できる", () => {
+    const { container } = render(<FcfChart series={fcfSeries} />);
+    const table = container.querySelector("table");
+    expect(table).not.toBeNull();
+    expect(table?.closest("[aria-hidden='true']")).toBeNull();
+    expect(table?.querySelector("caption")?.textContent).toContain("四半期別推移");
+    expect(
+      Array.from(table?.querySelectorAll("thead th") ?? []).map((cell) => cell.textContent),
+    ).toEqual(["四半期", "営業CF", "設備投資額", "FCF"]);
+    expect(table?.querySelectorAll("tbody tr")).toHaveLength(10);
+    expect(table?.textContent).toContain("566,096");
+    expect(table?.textContent).toContain("百万円");
+  });
+
+  it("12. 実際にoverflowするviewportだけが名前・tabStop・案内参照を持つ", () => {
+    mockViewportMetrics({ clientWidth: 640, scrollWidth: 720, isWide: true });
+    render(<FcfChart series={fcfSeries} />);
+    const region = screen.getByRole("region", {
+      name: /フリーキャッシュフロー/,
+    });
+    expect(region).toBeInTheDocument();
+    expect(region).toHaveAttribute("tabindex", "0");
+    const descriptionId = region.getAttribute("aria-describedby");
+    expect(descriptionId).not.toBeNull();
+    expect(document.getElementById(descriptionId!)).toHaveTextContent(
+      "グラフは横にスクロールできます",
+    );
+    expect(
+      screen.getByRole("img", { name: /フリーキャッシュフロー/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("13. 内容幅がviewportに収まる場合は不要なtabStopと案内参照を持たない", () => {
+    mockViewportMetrics({ clientWidth: 720, scrollWidth: 720, isWide: true });
+    const { container } = render(<FcfChart series={fcfSeries} />);
+    const viewport = container.querySelector("figure > div");
+    expect(viewport).not.toBeNull();
+    expect(viewport).not.toHaveAttribute("tabindex");
+    expect(viewport).not.toHaveAttribute("aria-describedby");
+    expect(viewport).not.toHaveAttribute("aria-label");
+    expect(viewport).not.toHaveAttribute("role", "region");
+    expect(
+      screen.queryByRole("region", { name: /フリーキャッシュフロー/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("14. 480px以下では実測overflowがあってもviewportをtabStopにしない", () => {
+    mockViewportMetrics({ clientWidth: 320, scrollWidth: 720, isWide: false });
+    const { container } = render(<FcfChart series={fcfSeries} />);
+    const viewport = container.querySelector("figure > div");
+    expect(viewport).not.toBeNull();
+    expect(viewport).not.toHaveAttribute("tabindex");
+    expect(viewport).not.toHaveAttribute("aria-describedby");
+    expect(viewport).not.toHaveAttribute("aria-label");
+    expect(viewport).not.toHaveAttribute("role", "region");
   });
 
   it("期間ラベルと年度グループが表示される", () => {

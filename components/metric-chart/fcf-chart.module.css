@@ -10,7 +10,6 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  container-type: inline-size;
 }
 
 .title {
@@ -33,6 +32,7 @@
   overflow-x: auto;
   overscroll-behavior-inline: contain;
   scrollbar-gutter: stable;
+  container: fcf-viewport / inline-size;
 }
 
 .chartViewport:focus-visible {
@@ -43,6 +43,15 @@
 .scrollHint {
   display: none;
   margin: 0;
+}
+
+.latestPeriodNote {
+  margin: calc(var(--space-3) * -1) 0 0;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .grid {
@@ -68,7 +77,6 @@
 .quarterLabel,
 .shortLabel,
 .groupLabel,
-.groupNote,
 .unitLabel,
 .legendText {
   fill: var(--color-muted);
@@ -84,10 +92,6 @@
 .groupLabel {
   fill: var(--color-ink);
   font-weight: 600;
-}
-
-.groupNote {
-  font-size: 10px;
 }
 
 .unitLabel {
@@ -124,7 +128,7 @@
 
 .legendLine {
   stroke: #475569;
-  stroke-width: 2.5;
+  stroke-width: 3.5;
 }
 
 .legendMarker {
@@ -136,7 +140,7 @@
 .line {
   fill: none;
   stroke: #475569;
-  stroke-width: 2.5;
+  stroke-width: 3.5;
 }
 
 .marker {
@@ -180,14 +184,13 @@
   }
 
   .yearTickLabel,
-  .quarterLabel,
-  .groupNote {
+  .quarterLabel {
     display: none;
   }
 
   .shortLabel {
     display: block;
-    font-size: 20px;
+    font-size: 28px;
   }
 
   .tickLabel {
@@ -196,19 +199,32 @@
 
   .tickLabelCompact {
     display: block;
-    font-size: 17px;
+    font-size: 24px;
   }
 
   .groupLabel {
-    font-size: 20px;
+    font-size: 28px;
+    transform: translateY(22px);
   }
 
   .unitLabel {
-    font-size: 16px;
+    font-size: 24px;
+  }
+
+  .legendText {
+    font-size: 27px;
+  }
+
+  .legendInvesting {
+    transform: translate(180px, 0);
+  }
+
+  .legendFcf {
+    transform: translate(365px, 0);
   }
 }
 
-@container (max-width: 719px) {
+@container fcf-viewport (max-width: 719px) {
   .scrollHint {
     display: block;
     color: var(--color-muted);
@@ -255,13 +271,23 @@
   .quarterLabel,
   .shortLabel,
   .groupLabel,
-  .groupNote,
   .unitLabel,
   .legendText {
     fill: CanvasText;
   }
-  .legendOp,
-  .legendInv {
+
+  .barOperating,
+  .legendOp {
     fill: CanvasText;
+    stroke: CanvasText;
+    stroke-width: 1.5;
+  }
+
+  .barInvesting,
+  .legendInv {
+    fill: Canvas;
+    stroke: CanvasText;
+    stroke-width: 1.5;
+    stroke-dasharray: 2 2;
   }
 }

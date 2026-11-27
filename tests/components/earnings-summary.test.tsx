@@ -55,13 +55,33 @@ describe("EarningsSummaryView", () => {
     expect(container.textContent).toContain("2026年度はQ2まで公表済み");
     expect(container.textContent).not.toContain("https://");
 
-    const captions = Array.from(container.querySelectorAll("figcaption")).map(
-      (caption) => caption.textContent ?? "",
+    const figures = Array.from(container.querySelectorAll("figure"));
+    expect(figures).toHaveLength(4);
+    const captions = figures.map((figure) => ({
+      heading: figure.querySelector("h3")?.textContent,
+      text: figure.querySelector("figcaption")?.textContent ?? "",
+    }));
+    const quarterlyCaptions = captions.filter(
+      ({ heading }) => heading !== "フリーキャッシュフロー",
     );
-    expect(captions).toHaveLength(4);
-    for (const caption of captions) {
+    expect(quarterlyCaptions).toHaveLength(3);
+    for (const { text: caption } of quarterlyCaptions) {
       expect(caption).toContain("単位: 百万円");
       expect(caption).toContain("累計値の差し引き");
+      expect(caption).toContain("2026年度はQ2まで公表済み");
+    }
+
+    const fcfCaption = captions.find(
+      ({ heading }) => heading === "フリーキャッシュフロー",
+    )?.text;
+    expect(fcfCaption).toBe(
+      "FCFは営業CFから設備投資額を差し引いて算出。設備投資の棒は算出に使う設備投資額の符号を反転して表示。",
+    );
+    expect(fcfCaption).not.toContain("単位: 百万円");
+    expect(fcfCaption).not.toContain("累計値の差し引き");
+    expect(fcfCaption).not.toContain("2026年度はQ2まで公表済み");
+
+    for (const { text: caption } of captions) {
       expect(caption).not.toContain("決算短信");
       expect(caption).not.toContain("2026-11-26");
       expect(caption).not.toContain("https://");

@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
 import type { FcfSeries } from "@/lib/data/companies/ntt-quarterly";
 import { formatAmount } from "@/lib/format/number";
 import {
@@ -29,6 +32,8 @@ const YEAR_GROUPS = [
 const QUARTER_LABELS = ["Q1", "Q2", "Q3", "Q4"] as const;
 
 export function FcfChart({ series }: FcfChartProps) {
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const [isScrollable, setIsScrollable] = useState(false);
   const allValues = series.points.flatMap((point) => [
     point.value,
     point.operatingCashFlow,
@@ -43,13 +48,9 @@ export function FcfChart({ series }: FcfChartProps) {
   const formatValue = (value: number) => formatAmount(value, series.unit);
 
   const description = [
-    ...series.points.map(
-      (point) =>
-        `${point.label}: 営業CF ${formatValue(point.operatingCashFlow)}, 設備投資 ${formatValue(point.capitalExpenditures)}（マイナス表示・支出）, FCF ${formatValue(point.value)}`,
-    ),
-    `単位: ${series.unit}`,
-    `算出方法: ${series.note}（累計値の差し引きで算出）。設備投資をマイナス（支出）として表示しており、FCF ＝ 営業CF − 設備投資 の関係が成り立ちます。`,
-    "2026年度はQ2まで公表済み",
+    `営業CFと設備投資額を棒で、FCFを線と点で表示。設備投資額は元の正負を保ち、図では算出に使う額の符号を反転しています`,
+    `単位は${series.unit}。${series.note}は累計値の差し引きで算出しています`,
+    "各期の元の値は続く表で確認できます",
   ].join("。");
 
   const polylinePoints = series.points
@@ -67,19 +68,50 @@ export function FcfChart({ series }: FcfChartProps) {
     })
     .join(" ");
 
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) {
+      return;
+    }
+
+    const updateScrollability = () => {
+      const isWideViewport =
+        window.matchMedia?.("(min-width: 481px)").matches ??
+        window.innerWidth >= 481;
+      setIsScrollable(
+        isWideViewport && viewport.scrollWidth > viewport.clientWidth,
+      );
+    };
+
+    updateScrollability();
+    const resizeObserver =
+      typeof ResizeObserver === "undefined"
+        ? undefined
+        : new ResizeObserver(updateScrollability);
+    resizeObserver?.observe(viewport);
+    window.addEventListener("resize", updateScrollability);
+
+    return () => {
+      resizeObserver?.disconnect();
+      window.removeEventListener("resize", updateScrollability);
+    };
+  }, []);
+
   return (
     <figure className={styles.figure}>
       <h3 className={styles.title}>{series.label}</h3>
-      <p id={`fcf-chart-${series.key}-scroll-hint`} className={styles.scrollHint}>
-        グラフは横にスクロールできます
-      </p>
+      <p className={styles.latestPeriodNote}>2026年度はQ2まで公表済み</p>
       <div
+        ref={viewportRef}
         className={styles.chartViewport}
-        role="region"
-        aria-label={`${series.label}のグラフ`}
-        aria-describedby={`fcf-chart-${series.key}-scroll-hint`}
-        tabIndex={0}
+        role={isScrollable ? "region" : undefined}
+        aria-label={isScrollable ? `${series.label}のグラフ` : undefined}
+        aria-describedby={isScrollable ? `fcf-chart-${series.key}-scroll-hint` : undefined}
+        tabIndex={isScrollable ? 0 : undefined}
       >
+        <p id={`fcf-chart-${series.key}-scroll-hint`} className={styles.scrollHint}>
+          グラフは横にスクロールできます
+        </p>
         <svg
           className={styles.chart}
           viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
@@ -95,11 +127,11 @@ export function FcfChart({ series }: FcfChartProps) {
               <rect x="0" y="0" width="10" height="10" rx="2" className={styles.legendOp} />
               <text x="14" y="9" className={styles.legendText}>営業CF</text>
             </g>
-            <g transform="translate(80, 0)">
+            <g className={styles.legendInvesting} transform="translate(80, 0)">
               <rect x="0" y="0" width="10" height="10" rx="2" className={styles.legendInv} />
               <text x="14" y="9" className={styles.legendText}>設備投資</text>
             </g>
-            <g transform="translate(168, 0)">
+            <g className={styles.legendFcf} transform="translate(168, 0)">
               <line x1="0" y1="5" x2="12" y2="5" className={styles.legendLine} />
               <circle cx="6" cy="5" r="3" className={styles.legendMarker} />
               <text x="18" y="9" className={styles.legendText}>FCF</text>
@@ -127,9 +159,6 @@ export function FcfChart({ series }: FcfChartProps) {
               </text>
             );
           })}
-          <text className={styles.groupNote} x={PLOT_RIGHT} y={72} textAnchor="end">
-            2026年度はQ2まで公表済み
-          </text>
           {ticks.map((tick) => {
             const y = yOf(tick);
             return (
@@ -200,7 +229,7 @@ export function FcfChart({ series }: FcfChartProps) {
             const capExTop = Math.min(capExY, zeroY);
             const capExHeight = Math.abs(capExY - zeroY);
 
-            const shortLabel = `${yearGroup.label.slice(-2)}${QUARTER_LABELS[quarterIndex]}`;
+            const shortLabel = QUARTER_LABELS[quarterIndex];
 
             return (
               <g key={point.periodId}>
@@ -271,16 +300,19 @@ export function FcfChart({ series }: FcfChartProps) {
         </svg>
       </div>
       <figcaption className={styles.caption}>
-        {series.label}（単位: {series.unit}）・{series.note}（累計値の差し引きで算出）。設備投資をマイナス（支出）として表示しており、FCF ＝ 営業CF − 設備投資 の関係が成り立ちます。　2026年度はQ2まで公表済み
+        FCFは営業CFから設備投資額を差し引いて算出。設備投資の棒は算出に使う設備投資額の符号を反転して表示。
       </figcaption>
       <div className={styles.visuallyHidden}>
         <table>
-          <caption>{series.label}の四半期別推移（2024年度Q1〜2026年度Q2）</caption>
+          <caption>
+            {series.label}の四半期別推移（2024年度Q1〜2026年度Q2、単位: {series.unit}）。
+            {series.note}（累計値の差し引きで算出）
+          </caption>
           <thead>
             <tr>
               <th scope="col">四半期</th>
               <th scope="col">営業CF</th>
-              <th scope="col">設備投資</th>
+              <th scope="col">設備投資額</th>
               <th scope="col">FCF</th>
             </tr>
           </thead>
@@ -294,13 +326,6 @@ export function FcfChart({ series }: FcfChartProps) {
               </tr>
             ))}
           </tbody>
-          <tfoot>
-            <tr>
-              <td colSpan={4}>
-                <span>単位: {series.unit}</span>・{series.note}（累計値の差し引きで算出）。設備投資をマイナス（支出）として表示しており、FCF ＝ 営業CF − 設備投資 の関係が成り立ちます。
-              </td>
-            </tr>
-          </tfoot>
         </table>
       </div>
     </figure>
