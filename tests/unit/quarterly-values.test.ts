@@ -7,6 +7,8 @@ import {
 import {
   nttCumulativeRecords,
   nttQuarterlySeries,
+  getFreeCashFlowSeries,
+  nttCumulativeSources,
 } from "@/lib/data/companies/ntt-quarterly";
 import {
   CUMULATIVE_FIXTURES,
@@ -103,7 +105,7 @@ describe("累計値から四半期単独値への導出", () => {
       expect(item.points[0].derivedFrom).toHaveLength(1);
       expect(item.points[1].derivedFrom).toHaveLength(2);
       expect(item.points[1].sources).toHaveLength(2);
-      expect(item.points[1].sources[0].url).toContain("fy2025q2kessan1104.pdf");
+      expect(item.points[1].sources[0].url).toContain("fy2024q2kessan1107.pdf");
       expect(item.points[1].sources[1]!.url).toContain("fy2024q1kessan0807.pdf");
     }
   });
@@ -158,5 +160,40 @@ describe("累計値から四半期単独値への導出", () => {
     expect(nttQuarterlySeries[0].points).toHaveLength(10);
     expect(nttQuarterlySeries[0].unit).toBe("百万円");
     expect(nttQuarterlySeries[0].points[0].value).toBe(3_240_023);
+  });
+});
+
+describe("フリーキャッシュフロー (FCF) データ層", () => {
+  it("テスト1: 累計FCFが営業CF−設備投資で導出される（10期分の固定値で検証）", () => {
+    const fcfSeries = getFreeCashFlowSeries(); // 仮インポート/関数
+    expect(fcfSeries.cumulativeFcf).toEqual([
+      -370_962, 116_860, -455_020, 231_739,
+      -64_506, -29_524, -701_405, -770_542,
+      -55_800, -1_171_799,
+    ]);
+  });
+
+  it("テスト2: 四半期単独FCFが年度内の累計差分で導出される（10期分の固定値）", () => {
+    const fcfSeries = getFreeCashFlowSeries();
+    expect(fcfSeries.points.map((p) => p.value)).toEqual([
+      -370_962, 487_822, -571_880, 686_759,
+      -64_506, 34_982, -671_881, -69_137,
+      -55_800, -1_115_999,
+    ]);
+  });
+
+  it("テスト3: 年度境界で差分がリセットされる（各年度Q1は累計そのもの）", () => {
+    const fcfSeries = getFreeCashFlowSeries();
+    const q1Points = fcfSeries.points.filter((p) => p.quarter === 1);
+    for (const q1 of q1Points) {
+      expect(q1.derivedFrom).toHaveLength(1);
+    }
+  });
+
+  it("テスト4: fy2024-q2 / fy2025-q2 の出典が正しい短信（URL・ラベル）を指す", () => {
+    expect(nttCumulativeSources["fy2024-q2"].label).toBe("2024年度 第2四半期（中間期）決算短信");
+    expect(nttCumulativeSources["fy2024-q2"].url).toContain("fy2024q2kessan1107.pdf");
+    expect(nttCumulativeSources["fy2025-q2"].label).toBe("2025年度 第2四半期（中間期）決算短信");
+    expect(nttCumulativeSources["fy2025-q2"].url).toContain("fy2025q2kessan1104.pdf");
   });
 });

@@ -1,0 +1,234 @@
+.figure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  min-width: 0;
+  width: min(100%, 772px);
+  margin-inline: auto;
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  container-type: inline-size;
+}
+
+.title {
+  font-size: 1.125rem;
+  line-height: 1.4;
+  margin: 0;
+}
+
+.chart {
+  display: block;
+  width: 720px;
+  max-width: none;
+  height: auto;
+}
+
+.chartViewport {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-gutter: stable;
+}
+
+.chartViewport:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.scrollHint {
+  display: none;
+  margin: 0;
+}
+
+.grid {
+  stroke: color-mix(in srgb, var(--color-ink) 35%, var(--color-surface));
+  stroke-width: 1;
+  opacity: 0.55;
+}
+
+.baseline {
+  stroke: var(--color-muted);
+  stroke-width: 1.5;
+}
+
+.separator {
+  stroke: var(--color-border);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.tickLabel,
+.tickLabelCompact,
+.yearTickLabel,
+.quarterLabel,
+.shortLabel,
+.groupLabel,
+.groupNote,
+.unitLabel {
+  fill: var(--color-muted);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tickLabelCompact {
+  display: none;
+}
+
+.groupLabel {
+  fill: var(--color-ink);
+  font-weight: 600;
+}
+
+.groupNote {
+  font-size: 10px;
+}
+
+.unitLabel {
+  font-size: 12px;
+}
+
+.shortLabel {
+  display: none;
+}
+
+.barPositive {
+  fill: var(--color-accent);
+}
+
+.barNegative {
+  fill: var(--color-danger, #c93b2b);
+}
+
+.line {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-accent) 80%, var(--color-ink));
+  stroke-width: 2.5;
+}
+
+.marker {
+  fill: var(--color-surface);
+  stroke: color-mix(in srgb, var(--color-accent) 80%, var(--color-ink));
+  stroke-width: 2;
+}
+
+.caption {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 480px) {
+  .figure {
+    padding: var(--space-4);
+  }
+
+  .chart {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+  }
+
+  .chartViewport {
+    overflow-x: visible;
+    scrollbar-gutter: auto;
+  }
+
+  .yearTickLabel,
+  .quarterLabel,
+  .groupNote {
+    display: none;
+  }
+
+  .shortLabel {
+    display: block;
+    font-size: 20px;
+  }
+
+  .tickLabel {
+    display: none;
+  }
+
+  .tickLabelCompact {
+    display: block;
+    font-size: 17px;
+  }
+
+  .groupLabel {
+    font-size: 20px;
+  }
+
+  .unitLabel {
+    font-size: 16px;
+  }
+}
+
+@container (max-width: 719px) {
+  .scrollHint {
+    display: block;
+    color: var(--color-muted);
+    font-size: 0.8125rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .scrollHint {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chart * {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .barPositive {
+    fill: CanvasText;
+  }
+  .barNegative {
+    fill: CanvasText;
+    stroke: CanvasText;
+    stroke-dasharray: 2 2;
+  }
+  .line {
+    stroke: CanvasText;
+  }
+  .marker {
+    fill: Canvas;
+    stroke: CanvasText;
+  }
+  .grid,
+  .baseline,
+  .separator {
+    stroke: CanvasText;
+  }
+  .tickLabel,
+  .tickLabelCompact,
+  .yearTickLabel,
+  .quarterLabel,
+  .shortLabel,
+  .groupLabel,
+  .groupNote,
+  .unitLabel {
+    fill: CanvasText;
+  }
+}

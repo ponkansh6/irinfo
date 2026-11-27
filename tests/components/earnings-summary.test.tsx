@@ -13,9 +13,9 @@ describe("EarningsSummaryView", () => {
     ).toBeInTheDocument();
     expect(
       screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent),
-    ).toEqual(["営業収益", "営業利益", "当社に帰属する四半期利益"]);
-    expect(screen.getAllByRole("table")).toHaveLength(3);
-    expect(screen.getAllByRole("img")).toHaveLength(3);
+    ).toEqual(["営業収益", "営業利益", "当社に帰属する四半期利益", "フリーキャッシュフロー"]);
+    expect(screen.getAllByRole("table")).toHaveLength(4);
+    expect(screen.getAllByRole("img")).toHaveLength(4);
     expect(screen.getAllByText(/2026年度はQ2まで公表済み/).length).toBeGreaterThan(0);
     expect(screen.queryByText("前年同期")).toBeNull();
     expect(screen.queryByText("前年同期比")).toBeNull();
@@ -40,7 +40,7 @@ describe("EarningsSummaryView", () => {
     const sourceLists = screen.getAllByRole("list", { name: "出典" });
     expect(sourceLists).toHaveLength(1);
     const sources = within(sourceLists[0]!).getAllByRole("link");
-    expect(sources).toHaveLength(9);
+    expect(sources).toHaveLength(10);
     const hrefs = sources.map((link) => link.getAttribute("href") ?? "");
     expect(new Set(hrefs).size).toBe(hrefs.length);
     for (const [index, link] of sources.entries()) {
@@ -58,7 +58,7 @@ describe("EarningsSummaryView", () => {
     const captions = Array.from(container.querySelectorAll("figcaption")).map(
       (caption) => caption.textContent ?? "",
     );
-    expect(captions).toHaveLength(3);
+    expect(captions).toHaveLength(4);
     for (const caption of captions) {
       expect(caption).toContain("単位: 百万円");
       expect(caption).toContain("累計値の差し引き");

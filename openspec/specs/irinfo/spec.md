@@ -1,6 +1,6 @@
 # irinfo 仕様
 
-企業ページは、主要3指標の2024年度Q1〜2026年度Q2までの四半期単独値を10本の棒グラフで並べた決算概要と、前期と当期の決算プレゼンテーション比較セクションを表示する。旧「決算プレゼンテーション」節は廃止され、比較セクション末尾の「参考資料」アコーディオンへ統合された。単独値は公式決算短信の累計値から差し引きで算出し、累計値と出典をデータとして保持する。
+企業ページは、主要4指標の2024年度Q1〜2026年度Q2までの四半期単独値を並べた決算概要と、前期と当期の決算プレゼンテーション比較セクションを表示する。旧「決算プレゼンテーション」節は廃止され、比較セクション末尾の「参考資料」アコーディオンへ統合された。単独値は公式決算短信の累計値から差し引きで算出し、累計値と出典をデータとして保持する。
 
 ## Data Sources
 - 比較データの決算スタンス前期/当期と予想スタンス前期側/当期は主出典に加え `additionalSources` を1件持つ。決算スタンス前期は 2026年度第1四半期決算について(社長記者会見)（https://group.ntt/jp/corporate/press_conference/2026/08/260806.html）、決算スタンス当期と予想スタンス当期は 2026年度第2四半期決算について(社長記者会見)（https://group.ntt/jp/corporate/press_conference/2026/11/261104.html）、予想スタンス前期側は 2025年度決算について(社長記者会見)（https://group.ntt/jp/corporate/press_conference/2026/05/260508.html）を追加出典とし、取得日は 2026-11-26。注目トピックには追加出典を付与しない。
@@ -10,7 +10,7 @@
 - `lib/data/companies/ntt-quarterly.ts`: 10累計期間×3指標の累計値、出典、そこから導出した `nttQuarterlySeries`。取得日はすべて `2026-11-26`。
 - `lib/data/quarterly.ts`: `cumulativeRecordSchema`、`deriveQuarterlyValues`、`getQuarterlySeries`。累計値と単独値の型・算出を定義する。
 - `tests/fixtures/quarterly.ts`: 転記値・出典・期待単独値の単一フィクスチャ。計算テストと描画テストが共通参照する。
-- 対象3指標（単位はいずれも百万円）: `operatingRevenue`（営業収益）、`operatingIncome`（営業利益）、`netIncomeAttributableToOwners`（当社に帰属する四半期利益）。
+- 対象4指標（単位はいずれも百万円）: `operatingRevenue`（営業収益）、`operatingIncome`（営業利益）、`netIncomeAttributableToOwners`（当社に帰属する四半期利益）、`freeCashFlow`（フリーキャッシュフロー）。
 - 累計値（単位: 百万円、営業収益 / 営業利益 / 当社帰属利益、出典は当該期の決算短信）:
 
 | 累計期間 | 営業収益 | 営業利益 | 当社帰属利益 | 出典 URL |
@@ -49,7 +49,7 @@
 CompanyPage
 ├── SectionNav（「ページ内目次」/ 2つの通常アンカー）
 ├── EarningsSummaryView
-│   ├── QuarterlyChart ×3（figure / h3 / 横スクロール案内（481〜719px） / 名前付き・focusable region / role=img の inline SVG（480px以下はフィット表示・短縮ラベル・コンパクト目盛り） / figcaption / 視覚的に隠した table）
+│   ├── QuarterlyChart ×3, FcfChart ×1（figure / h3 / 横スクロール案内（481〜719px） / 名前付き・focusable region / role=img の inline SVG（480px以下はフィット表示・短縮ラベル・コンパクト目盛り） / figcaption / 視覚的に隠した table）
 │   └── SourceList ×1（ネイティブ <details> アコーディオン / 出典ラベルのリンク一覧・取得日）
 └── PresentationComparison（観点 ×3、前期/当期 ×2、カード見出しバッジ + 内容別ブロック + 列挙リスト、変更フロー、参考資料 <details> アコーディオン（当期プレゼンテーション内容 ＋ 期間別に集約された出典一覧））
 ```
@@ -87,7 +87,7 @@ WHEN 算出関数を呼び出すと、THEN 入力の累計レコードは変更�
 
 ### R3: グラフ描画
 
-WHEN 決算概要を表示すると、THEN 営業収益・営業利益・当社に帰属する四半期利益の3指標がこの順で h3 として表示される。
+WHEN 決算概要を表示すると、THEN 営業収益・営業利益・当社に帰属する四半期利益・フリーキャッシュフローの4指標がこの順で h3 として表示される。
 WHEN `QuarterlyChart` を描画すると、THEN 指標ごとに10本の rect が時系列順で描画される。
 WHEN 年度の切れ目を描画すると、THEN 2024Q4|2025Q1 と 2025Q4|2026Q1 の2か所に区切り線があり、年内は等間隔になる。
 WHEN グラフを見出しを描画すると、THEN 「2024年度」「2025年度」「2026年度」の3つが表示され、2026年度はQ2までと明記される。

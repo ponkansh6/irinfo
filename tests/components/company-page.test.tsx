@@ -18,7 +18,7 @@ describe("CompanyPage", () => {
     expect(screen.queryByRole("heading", { name: "決算プレゼンテーション", level: 2 })).toBeNull();
     expect(screen.queryByText("通期業績予想")).toBeNull();
     expect(screen.queryByText("配当")).toBeNull();
-    expect(screen.getAllByRole("table")).toHaveLength(3);
+    expect(screen.getAllByRole("table")).toHaveLength(4);
 
     // 決算概要の出典が details アコーディオン内にある
     const earningsSummarySection = container.querySelector("section:has(#earnings-summary-heading)");

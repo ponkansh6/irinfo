@@ -3,6 +3,7 @@ import {
   cumulativeRecordSchema,
   type CumulativePeriodId,
   type CumulativeRecord,
+  type DerivedQuarterValue,
   type QuarterlyMetricKey,
 } from "@/lib/data/quarterly";
 
@@ -18,8 +19,8 @@ const SOURCES = {
     "https://group.ntt/jp/ir/library/results/2024/pdf/fy2024q1kessan0807.pdf",
   ),
   "fy2024-q2": source(
-    "2025年度 第2四半期（中間期）決算短信〔IFRS〕（連結）",
-    "https://group.ntt/jp/ir/library/results/2025/pdf/fy2025q2kessan1104.pdf",
+    "2024年度 第2四半期（中間期）決算短信",
+    "https://group.ntt/jp/ir/library/results/2024/pdf/fy2024q2kessan1107.pdf",
   ),
   "fy2024-q3": source(
     "2024年度 第3四半期決算短信",
@@ -34,8 +35,8 @@ const SOURCES = {
     "https://group.ntt/jp/ir/library/results/2025/pdf/fy2025q1kessan0806.pdf",
   ),
   "fy2025-q2": source(
-    "2026年度 第2四半期 決算短信",
-    "https://group.ntt/jp/ir/library/results/2026/pdf/fy2026q2kessan1104.pdf",
+    "2025年度 第2四半期（中間期）決算短信",
+    "https://group.ntt/jp/ir/library/results/2025/pdf/fy2025q2kessan1104.pdf",
   ),
   "fy2025-q3": source(
     "2025年度 第3四半期決算短信",
@@ -132,6 +133,100 @@ export const nttCumulativeRecords: readonly CumulativeRecord[] = (
 );
 
 export const nttCumulativeSources = SOURCES;
+
+const CASH_FLOW_VALUES = {
+  "fy2024-q1": { operatingCashFlow: 195_134, capitalExpenditures: 566_096 },
+  "fy2024-q2": { operatingCashFlow: 1_121_366, capitalExpenditures: 1_004_506 },
+  "fy2024-q3": { operatingCashFlow: 1_078_585, capitalExpenditures: 1_533_605 },
+  "fy2024-q4": { operatingCashFlow: 2_364_031, capitalExpenditures: 2_132_292 },
+  "fy2025-q1": { operatingCashFlow: 526_255, capitalExpenditures: 590_761 },
+  "fy2025-q2": { operatingCashFlow: 977_750, capitalExpenditures: 1_007_274 },
+  "fy2025-q3": { operatingCashFlow: 957_382, capitalExpenditures: 1_658_787 },
+  "fy2025-q4": { operatingCashFlow: 1_485_190, capitalExpenditures: 2_255_732 },
+  "fy2026-q1": { operatingCashFlow: 574_494, capitalExpenditures: 630_294 },
+  "fy2026-q2": { operatingCashFlow: 46_362, capitalExpenditures: 1_218_161 },
+} as const;
+
+export type FcfPoint = {
+  periodId: CumulativePeriodId;
+  label: string;
+  fiscalYear: number;
+  quarter: 1 | 2 | 3 | 4;
+  metricKey: "freeCashFlow";
+  value: number;
+  unit: "百万円";
+  note: string;
+  derivedFrom: readonly string[];
+  sources: readonly SourceRef[];
+};
+
+export type FcfSeries = {
+  key: "freeCashFlow";
+  label: string;
+  unit: "百万円";
+  points: readonly FcfPoint[];
+  sources: readonly SourceRef[];
+  note: string;
+  cumulativeFcf: readonly number[];
+};
+
+export function getFreeCashFlowSeries(): FcfSeries {
+  const periodIds = [
+    "fy2024-q1", "fy2024-q2", "fy2024-q3", "fy2024-q4",
+    "fy2025-q1", "fy2025-q2", "fy2025-q3", "fy2025-q4",
+    "fy2026-q1", "fy2026-q2",
+  ] as const;
+
+  const cumulativeFcf = periodIds.map((periodId) => {
+    const cf = CASH_FLOW_VALUES[periodId];
+    return cf.operatingCashFlow - cf.capitalExpenditures;
+  });
+
+  const points = periodIds.map((periodId, index) => {
+    const [fiscalYearText, quarterText] = periodId.split("-");
+    const fiscalYear = Number(fiscalYearText.replace("fy", ""));
+    const quarter = Number(quarterText.replace("q", "")) as 1 | 2 | 3 | 4;
+
+    let previousCumulative = 0;
+    let derivedFrom: readonly string[] = [periodId];
+    let sources: readonly SourceRef[] = [SOURCES[periodId]];
+
+    if (quarter > 1) {
+      const prevQuarterId = `fy${fiscalYear}-q${quarter - 1}` as keyof typeof CASH_FLOW_VALUES;
+      const prevCf = CASH_FLOW_VALUES[prevQuarterId];
+      previousCumulative = prevCf.operatingCashFlow - prevCf.capitalExpenditures;
+      derivedFrom = [periodId, prevQuarterId];
+      sources = [SOURCES[periodId], SOURCES[prevQuarterId]];
+    }
+
+    const value = cumulativeFcf[index] - previousCumulative;
+
+    return {
+      periodId,
+      label: `${fiscalYear}年度Q${quarter}`,
+      fiscalYear,
+      quarter,
+      metricKey: "freeCashFlow" as const,
+      value,
+      unit: "百万円" as const,
+      note: "累計値の差し引きで算出",
+      derivedFrom,
+      sources,
+    };
+  });
+
+  const sources = [...new Map(points.flatMap((point) => point.sources).map((source) => [source.url, source])).values()];
+
+  return {
+    key: "freeCashFlow" as const,
+    label: "フリーキャッシュフロー",
+    unit: "百万円" as const,
+    points,
+    sources,
+    note: "営業活動によるCF − 設備投資（有形・無形・投資不動産の取得）",
+    cumulativeFcf,
+  };
+}
 
 export { getQuarterlySeries } from "@/lib/data/quarterly";
 

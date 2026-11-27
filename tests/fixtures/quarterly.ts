@@ -11,8 +11,8 @@ export const SOURCES = {
     docType: "決算短信",
   },
   "fy2024-q2": {
-    label: "2025年度 第2四半期（中間期）決算短信〔IFRS〕（連結）",
-    url: "https://group.ntt/jp/ir/library/results/2025/pdf/fy2025q2kessan1104.pdf",
+    label: "2024年度 第2四半期（中間期）決算短信",
+    url: "https://group.ntt/jp/ir/library/results/2024/pdf/fy2024q2kessan1107.pdf",
     retrievedAt: RETRIEVED_AT,
     docType: "決算短信",
   },
@@ -35,8 +35,8 @@ export const SOURCES = {
     docType: "決算短信",
   },
   "fy2025-q2": {
-    label: "2026年度 第2四半期 決算短信",
-    url: "https://group.ntt/jp/ir/library/results/2026/pdf/fy2026q2kessan1104.pdf",
+    label: "2025年度 第2四半期（中間期）決算短信",
+    url: "https://group.ntt/jp/ir/library/results/2025/pdf/fy2025q2kessan1104.pdf",
     retrievedAt: RETRIEVED_AT,
     docType: "決算短信",
   },
