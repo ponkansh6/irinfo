@@ -63,6 +63,7 @@
 }
 
 .tickLabel,
+.tickLabelCompact,
 .yearTickLabel,
 .quarterLabel,
 .shortLabel,
@@ -73,6 +74,10 @@
   font-family: var(--font-sans);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
+}
+
+.tickLabelCompact {
+  display: none;
 }
 
 .groupLabel {
@@ -135,13 +140,43 @@
     padding: var(--space-4);
   }
 
+  .chart {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+  }
+
+  .chartViewport {
+    overflow-x: visible;
+    scrollbar-gutter: auto;
+  }
+
   .yearTickLabel,
-  .quarterLabel {
+  .quarterLabel,
+  .groupNote {
     display: none;
   }
 
   .shortLabel {
     display: block;
+    font-size: 20px;
+  }
+
+  .tickLabel {
+    display: none;
+  }
+
+  .tickLabelCompact {
+    display: block;
+    font-size: 17px;
+  }
+
+  .groupLabel {
+    font-size: 20px;
+  }
+
+  .unitLabel {
+    font-size: 16px;
   }
 }
 
@@ -150,6 +185,12 @@
     display: block;
     color: var(--color-muted);
     font-size: 0.8125rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .scrollHint {
+    display: none;
   }
 }
 
@@ -183,6 +224,7 @@
   }
 
   .tickLabel,
+  .tickLabelCompact,
   .yearTickLabel,
   .quarterLabel,
   .shortLabel,

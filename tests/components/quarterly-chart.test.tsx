@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import {
+  formatCompactTick,
   formatTick,
   getQuarterlyAxisScale,
   QuarterlyChart,
@@ -81,6 +82,25 @@ describe("QuarterlyChart", () => {
     }
   });
 
+  it("狭幅用のx軸ラベルは2桁年の24Q1形式で10本分そろう", () => {
+    const { container } = render(<QuarterlyChart series={revenue} />);
+    const texts = ticksOf(container);
+    const shortLabels = texts.filter((text) => /^\d{2}Q[1-4]$/.test(text));
+    expect(shortLabels).toEqual([
+      "24Q1",
+      "24Q2",
+      "24Q3",
+      "24Q4",
+      "25Q1",
+      "25Q2",
+      "25Q3",
+      "25Q4",
+      "26Q1",
+      "26Q2",
+    ]);
+    expect(texts).not.toContain("2024Q1");
+  });
+
   it("年内は同色、年度間で段階的に異なるクラスを使う", () => {
     const { container } = render(<QuarterlyChart series={revenue} />);
     const classes = Array.from(container.querySelectorAll("svg rect")).map(
@@ -90,6 +110,22 @@ describe("QuarterlyChart", () => {
     expect(classes.slice(4, 8).every((className) => className.includes("bar2025"))).toBe(true);
     expect(classes.slice(8).every((className) => className.includes("bar2026"))).toBe(true);
     expect(new Set(classes).size).toBe(3);
+  });
+
+  it("狭幅用のy軸目盛りは兆・億のコンパクト表記で描画する", () => {
+    const { container: revenueContainer } = render(<QuarterlyChart series={revenue} />);
+    const revenueTexts = ticksOf(revenueContainer);
+    for (const tick of ["0", "1兆", "2兆", "3兆", "4兆"]) {
+      expect(revenueTexts).toContain(tick);
+    }
+
+    const { container: incomeContainer } = render(
+      <QuarterlyChart series={nttQuarterlySeries[1]!} />,
+    );
+    const incomeTexts = ticksOf(incomeContainer);
+    for (const tick of ["0", "2,000億", "4,000億", "6,000億"]) {
+      expect(incomeTexts).toContain(tick);
+    }
   });
 
   it("y軸の目盛り・グリッド・0ベースライン・単位を描画する", () => {
@@ -200,5 +236,14 @@ describe("QuarterlyChart", () => {
   it("目盛り数値は桁区切りで表示される", () => {
     expect(formatTick(0)).toBe("0");
     expect(formatTick(2_000_000)).toBe("2,000,000");
+  });
+
+  it("狭幅用目盛りは百万円を兆・億に換算して短く表示する", () => {
+    expect(formatCompactTick(0)).toBe("0");
+    expect(formatCompactTick(1_000_000)).toBe("1兆");
+    expect(formatCompactTick(4_000_000)).toBe("4兆");
+    expect(formatCompactTick(200_000)).toBe("2,000億");
+    expect(formatCompactTick(600_000)).toBe("6,000億");
+    expect(formatCompactTick(-5)).toBe("-0.05億");
   });
 });

@@ -88,6 +88,20 @@ export function formatTick(value: number): string {
   return new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 2 }).format(value);
 }
 
+export function formatCompactTick(value: number): string {
+  if (value === 0) {
+    return "0";
+  }
+
+  const compact = new Intl.NumberFormat("ja-JP", {
+    maximumFractionDigits: 2,
+  });
+  if (Math.abs(value) >= 1_000_000) {
+    return `${compact.format(value / 1_000_000)}兆`;
+  }
+  return `${compact.format(value / 100)}億`;
+}
+
 export function QuarterlyChart({ series }: QuarterlyChartProps) {
   const values = series.points.map((point) => point.value);
   const { lowerBound, upperBound, ticks } = getQuarterlyAxisScale(values);
@@ -172,6 +186,14 @@ export function QuarterlyChart({ series }: QuarterlyChartProps) {
                 >
                   {formatTick(tick)}
                 </text>
+                <text
+                  className={styles.tickLabelCompact}
+                  x={PLOT_LEFT - 2}
+                  y={y + 4}
+                  textAnchor="end"
+                >
+                  {formatCompactTick(tick)}
+                </text>
               </g>
             );
           })}
@@ -202,7 +224,7 @@ export function QuarterlyChart({ series }: QuarterlyChartProps) {
             const valueY = yOf(point.value);
             const top = Math.min(valueY, zeroY);
             const height = Math.abs(valueY - zeroY);
-            const shortLabel = `${YEAR_LABELS[groupIndex]}${QUARTER_LABELS[index % 4]}`;
+            const shortLabel = `${YEAR_LABELS[groupIndex].slice(-2)}${QUARTER_LABELS[index % 4]}`;
             return (
               <g key={point.periodId}>
                 <rect
