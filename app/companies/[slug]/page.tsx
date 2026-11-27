@@ -82,7 +82,7 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
             <a href="#earnings-summary-heading">決算概要</a>
           </li>
           <li>
-            <a href="#presentation-comparison-heading">前期・当期比較</a>
+            <a href="#presentation-comparison-heading">前期と当期の見解</a>
           </li>
         </ul>
       </nav>

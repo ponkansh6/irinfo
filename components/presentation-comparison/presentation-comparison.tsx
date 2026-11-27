@@ -19,6 +19,8 @@ type ComparisonTermProps = {
   viewpointId: string;
 };
 
+
+
 function getVisualStatement(entry: ComparisonEntry): string {
   return entry.visualStatement ?? entry.statement;
 }
@@ -59,6 +61,8 @@ function getCallout(statement: string): string {
   return firstSentence.split(/[(（]/)[0] ?? firstSentence;
 }
 
+
+
 function collectSources(entries: readonly ComparisonEntry[]): SourceRef[] {
   const sources = entries.flatMap((entry) => [
     entry.source,
@@ -69,16 +73,16 @@ function collectSources(entries: readonly ComparisonEntry[]): SourceRef[] {
 }
 
 function getGroupedSources(comparison: PresentationComparisonData) {
-  const [outlook, topics] = comparison;
+  const [results, outlook, topics] = comparison;
 
   return [
     {
       periodLabel: "前期",
-      sources: collectSources([topics.previous]),
+      sources: collectSources([results.previous, topics.previous]),
     },
     {
       periodLabel: "当期",
-      sources: collectSources([outlook.current, topics.current]),
+      sources: collectSources([results.current, outlook.current, topics.current]),
     },
     {
       periodLabel: "前々期",

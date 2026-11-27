@@ -20,6 +20,8 @@
   margin: 0 0 var(--space-4);
 }
 
+
+
 .terms {
   display: grid;
   gap: var(--space-4);

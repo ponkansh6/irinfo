@@ -41,7 +41,7 @@ describe("CompanyPage", () => {
     const navigation = screen.getByRole("navigation", { name: "ページ内目次" });
     const expectedSections = [
       ["決算概要", "earnings-summary-heading"],
-      ["前期・当期比較", "presentation-comparison-heading"],
+      ["前期と当期の見解", "presentation-comparison-heading"],
     ];
 
     for (const [label, headingId] of expectedSections) {

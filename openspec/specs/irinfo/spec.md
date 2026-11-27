@@ -3,8 +3,8 @@
 企業ページは、主要4指標の2024年度Q1〜2026年度Q2までの四半期単独値を並べた決算概要と、前期と当期の見解セクションを表示する。旧「決算プレゼンテーション」節は廃止され、比較セクション末尾の「参考資料」アコーディオンへ統合された。単独値は公式決算短信の累計値から差し引きで算出し、累計値と出典をデータとして保持する。
 
 ## Data Sources
-- 比較データの予想スタンス前期側/当期は主出典に加え `additionalSources` を1件持つ。予想スタンス前期側は 2025年度決算について(社長記者会見)（https://group.ntt/jp/corporate/press_conference/2026/05/260508.html）、予想スタンス当期は 2026年度第2四半期決算について(社長記者会見)（https://group.ntt/jp/corporate/press_conference/2026/11/261104.html）を追加出典とし、取得日は 2026-11-26。注目トピックには追加出典を付与しない。
-- `lib/data/presentation-comparison.ts`: 2観点（今後の予想スタンス、注目トピック）×前期/当期の比較データと Zod スキーマ。各記述は確定稿の全文 `statement` に加え、`lead` と `blocks`（`label` / `paragraphs` / `items`）に分割した構造化本文を持つ。segment は `text` と任意の `emphasis`（`metric` / `turn`）からなる。当期の予想スタンスは加筆後の全文を `statement` に持ち、加筆前の全文を `visualStatement` に保持する。`structuredStatement()` が `lead` → `blocks` の `paragraphs` / `items` の順に連結した本文は `statement` と完全一致し、不一致なら Zod 検証が失敗する。前期=2026年度第1四半期（https://group.ntt/jp/ir/library/presentation/2026/260806.pdf）、当期=2026年度第2四半期（https://group.ntt/jp/ir/library/presentation/2026/261104.pdf）、今後の予想スタンスの前期側=前々期・2025年度通期決算（https://group.ntt/jp/ir/library/presentation/2025/260508.pdf）。取得日はすべて 2026-11-26。
+- 比較データの決算スタンス前期/当期と予想スタンス前期側/当期は主出典に加え `additionalSources` を1件持つ。決算スタンス前期は 2026年度第1四半期決算について(社長記者会見)（https://group.ntt/jp/corporate/press_conference/2026/08/260806.html）、決算スタンス当期と予想スタンス当期は 2026年度第2四半期決算について(社長記者会見)（https://group.ntt/jp/corporate/press_conference/2026/11/261104.html）、予想スタンス前期側は 2025年度決算について(社長記者会見)（https://group.ntt/jp/corporate/press_conference/2026/05/260508.html）を追加出典とし、取得日は 2026-11-26。注目トピックには追加出典を付与しない。
+- `lib/data/presentation-comparison.ts`: 3観点×前期/当期の比較データと Zod スキーマ。各記述は確定稿の全文 `statement` に加え、`lead` と `blocks`（`label` / `paragraphs` / `items`）に分割した構造化本文を持つ。segment は `text` と任意の `emphasis`（`metric` / `turn`）からなる。当期の決算・予想スタンスは加筆後の全文を `statement` に持ち、加筆前の全文を `visualStatement` に保持する。`structuredStatement()` が `lead` → `blocks` の `paragraphs` / `items` の順に連結した本文は `statement` と完全一致し、不一致なら Zod 検証が失敗する。前期=2026年度第1四半期（https://group.ntt/jp/ir/library/presentation/2026/260806.pdf）、当期=2026年度第2四半期（https://group.ntt/jp/ir/library/presentation/2026/261104.pdf）、今後の予想スタンスの前期側=前々期・2025年度通期決算（https://group.ntt/jp/ir/library/presentation/2025/260508.pdf）。取得日はすべて 2026-11-26。
 
 - `lib/data/companies/ntt.ts`: 企業情報、決算概要の期間・出典、決算プレゼンテーション。取得日は `2026-11-26`。
 - `lib/data/companies/ntt-quarterly.ts`: 10累計期間×3指標の累計値、出典、そこから導出した `nttQuarterlySeries`。取得日はすべて `2026-11-26`。
@@ -31,17 +31,17 @@
 - グラフ化しない指標（税引前中間利益、EPS、総資産、株主資本、株主資本比率）は `ntt.ts` に残すが表示しない。通期業績予想・配当（Guidance）のデータとスキーマは廃止した。
 
 ## Data Flow
-- 比較セクションは `presentationComparison` と `presentation` を `PresentationComparison` に渡して描画し、描画時に Zod スキーマで検証して不正データは fail-fast する。描画は `statement` の全文を1段落で出すのではなく、`blocks` の `paragraphs` / `items` の順に構造化本文を表示し、`metric` / `turn` の segment を強調する。カード見出しは `visualStatement ?? statement` から導出したバッジのみを表示し、`lead` は描画しない。比較セクション末尾の「参考資料」アコーディオンには当期プレゼンテーション詳細と期間別（前期／当期／前々期）に集約・URL重複排除された出典一覧が格納される。
+- 比較セクションは `presentationComparison` と `presentation` を `PresentationComparison` に渡して描画し、描画時に Zod スキーマで検証して不正データは fail-fast する。描画は `statement` の全文を1段落で出すのではなく、`blocks` の `paragraphs` / `items` の順に構造化本文を表示し、`metric` / `turn` の segment を強調する。カード見出しは `visualStatement ?? statement` から導出したバッジのみを表示し、`lead` は描画しない。変更フローは `visualStatement ?? statement` から導出して維持する。比較セクション末尾の「参考資料」アコーディオンには当期プレゼンテーション詳細と期間別（前期／当期／前々期）に集約・URL重複排除された出典一覧が格納される。
 
 1. `lib/data/companies/ntt.ts` と `ntt-quarterly.ts` の実データ・出典を Zod スキーマで検証する。欠損、不正 URL、単位不一致、非整数、`NaN` は fail fast する。
 2. `deriveQuarterlyValues(records, metricKey)` が `quarterPeriodIds` の順に10件を返す。Q1は `C(Q1)`、Q2は `C(Q2) − C(Q1)`、Q3は `C(Q3) − C(Q2)`、Q4は `C(Q4) − C(Q3)` とする。
 3. 算出は整数の減算のみで、丸め・換算・按分・前年比逆算は行わない。負値はクランプせずそのまま保持する。入力の累計レコードは変更しない。
-4. 各単独値レコードは `derivedFrom`（Q1は1件、Q2〜Q4は2件）と参照元の `source` を保持する。スコープと集約を行う。
+4. 各単独値レコードは `derivedFrom`（Q1は1件、Q2〜Q4は2件）と参照元の `source` を保持する。`getQuarterlySeries` が3指標を固定順でまとめ、出典を URL で重複排除する。
 5. `app/companies/[slug]/page.tsx` は `summary` と `presentation` のみを保持し、SSG でページを生成する。
 6. `CompanyPage` は通常のアンカーを持つページ内目次を描画し、決算概要・前期/当期比較の各見出しIDへ移動できるようにする。
-7. `EarningsSummaryView` → `QuarterlyChart` ×3 + `SourceList`（ネイティブ `<details>` アコーディオン）の順に描画する。
-8. 各グラフ・チャートの描画。
-9. y軸の step・上限・下限の算出。
+7. `EarningsSummaryView` → `QuarterlyChart` ×3 + `SourceList`（ネイティブ `<details>` アコーディオン）の順に描画する。`SourceList` は3系列の出典と `summary.sources` を URL で重複排除し、セクション末尾にネイティブ `<details>` アコーディオンとして描画する。
+8. `QuarterlyChart` は同じ `points` 配列から棒・`<desc>`・キャプション・隠し表を生成し、数値を二重管理しない。481px以上719px以下で図を横スクロールさせる場合は、名前付きでキーボード操作できる viewport に SVG を置き、短い操作案内を表示する。480px以下ではSVGをカード幅にフィットさせて横スクロールを無効化し、x軸を `24Q1` 形式、y軸を兆・億表記に切り替える。出典の詳細は `SourceList` に集約し、グラフ側には短い注記だけを置く。
+9. y軸の step・上限・下限はその指標の10値から算出する。下限は `min(0, 最小値)`、上限は `max(0, 最大値)` を `1 / 2 / 2.5 / 5 × 10^n` の nice step で丸める。3指標でスケールを共有しない。
 
 ## Component Tree
 
@@ -49,16 +49,16 @@
 CompanyPage
 ├── SectionNav（「ページ内目次」/ 2つの通常アンカー）
 ├── EarningsSummaryView
-│   ├── QuarterlyChart ×3, FcfChart ×1
-│   └── SourceList ×1
-└── PresentationComparison（観点 ×2（今後の予想スタンス、注目トピック）、前期/当期 ×2、カード見出しバッジ + 内容別ブロック + 列挙リスト、参考資料 <details> アコーディオン（当期プレゼンテーション内容 ＋ 期間別に集約された出典一覧））
+│   ├── QuarterlyChart ×3, FcfChart ×1（figure / h3 / 横スクロール案内（481〜719px） / 名前付き・focusable region / role=img の inline SVG（480px以下はフィット表示・短縮ラベル・コンパクト目盛り） / figcaption / 視覚的に隠した table）
+│   └── SourceList ×1（ネイティブ <details> アコーディオン / 出典ラベルのリンク一覧・取得日）
+└── PresentationComparison（観点 ×3、前期/当期 ×2、カード見出しバッジ + 内容別ブロック + 列挙リスト、変更フロー、参考資料 <details> アコーディオン（当期プレゼンテーション内容 ＋ 期間別に集約された出典一覧））
 ```
 
 ## Requirements
-- WHEN 予想スタンスのカードを表示すると、THEN 主出典に加えて社長記者会見の追加出典リンクが参考資料アコーディオン内で期間別に表示される。
-- WHEN 当期の予想スタンスを表示すると、THEN 社長説明による加筆が各指定ブロックの末尾に表示され、バッジは加筆前の本文から導出されたまま変わらない。
-- WHEN 企業ページを表示すると、THEN 「前期と当期の見解」の下に2観点×前期/当期の記述と、末尾の参考資料アコーディオン（出典リンク・取得日 2026-11-26）が表示される。
-- WHEN 予想スタンスのカードを表示すると、THEN 3ブロック構成の見出しが表示される。予想スタンスは「予想サマリー」と増収予想要因と増益予想要因で構成される。
+- WHEN 決算スタンスまたは予想スタンスのカードを表示すると、THEN 主出典に加えて社長記者会見の追加出典リンクが参考資料アコーディオン内で期間別に表示される。
+- WHEN 当期の決算・予想スタンスを表示すると、THEN 社長説明による加筆が各指定ブロックの末尾に表示され、バッジ・変更フローは加筆前の本文から導出されたまま変わらない。
+- WHEN 企業ページを表示すると、THEN 「前期と当期の見解」の下に3観点×前期/当期の記述と、末尾の参考資料アコーディオン（出典リンク・取得日 2026-11-26）が表示される。
+- WHEN 決算スタンスまたは予想スタンスのカードを表示すると、THEN 3ブロック構成の見出しが表示される。決算スタンスは「全体の推移」と増収/減収要因と増益/減益要因、予想スタンスは「予想サマリー」と増収予想要因と増益予想要因（増益と減益が混在する場合は「増益・減益予想要因」）で、各カードの実態に合わせて方向を反映した名前にする。
 - WHEN 比較記述を描画すると、THEN `blocks` の `paragraphs` / `items` の順に本文が表示され、`metric` / `turn` の segment が強調表示される。カード見出しはバッジのみを表示し、`lead` は重複表示しない。
 - WHEN 注目トピックのカードを表示すると、THEN カード上部のアクセント線のみを表示し、`termTitle` と `termVisual` の下線は表示しない。
 - WHEN `structuredStatement(entry)` を計算すると、THEN `entry.statement` と完全一致し、不一致なら Zod スキーマ検証が失敗する。

@@ -72,6 +72,7 @@ const comparisonEntrySchema = z
   });
 
 const viewpointIdSchema = z.enum([
+  "stanceOnResults",
   "futureOutlook",
   "topics",
 ]);
@@ -87,9 +88,10 @@ export const presentationComparisonSchema = z
   .tuple([
     comparisonViewpointSchema,
     comparisonViewpointSchema,
+    comparisonViewpointSchema,
   ])
   .superRefine((viewpoints, ctx) => {
-    const expectedIds = ["futureOutlook", "topics"] as const;
+    const expectedIds = ["stanceOnResults", "futureOutlook", "topics"] as const;
     viewpoints.forEach((viewpoint, index) => {
       if (viewpoint.id !== expectedIds[index]) {
         ctx.addIssue({
@@ -126,6 +128,8 @@ export const presentationComparisonSchema = z
       .filter(({ entry }) => entry.additionalSources !== undefined);
 
     const allowed = [
+      { id: "stanceOnResults", term: "previous" },
+      { id: "stanceOnResults", term: "current" },
       { id: "futureOutlook", term: "previous" },
       { id: "futureOutlook", term: "current" },
     ];
@@ -142,7 +146,7 @@ export const presentationComparisonSchema = z
     ) {
       ctx.addIssue({
         code: "custom",
-        message: "追加出典は予想スタンスの前期/当期にのみ1件付与できます",
+        message: "追加出典は決算スタンスと予想スタンスの前期/当期にのみ1件付与できます",
       });
     }
   });
@@ -196,6 +200,158 @@ const currentConferenceSource: SourceRef = {
 
 export const presentationComparison: PresentationComparison =
   presentationComparisonSchema.parse([
+    {
+      id: "stanceOnResults",
+      label: "決算に対する会社スタンス",
+      previous: {
+        term: "previous",
+        termLabel: "前期",
+        periodLabel: "2026年度第1四半期",
+        statement:
+          "「対前年増収・増益」「営業収益は過去最高を更新」。営業収益は対前年+10.9%、営業利益は+4.9%。全セグメントが増益。データグループ：国内外の事業成長が増収を牽引した。ドコモ：金融を中心としたスマートライフ事業の拡大も増収を牽引した。為替：増収額のうち約750億円の影響があった。モバイル通信サービス収入：コンシューマーの減収幅が前年の約140億円から約14億円へ縮小した（約10分の1）。ARPUの改善とMNPのプラス推移が示された。増益側：スマートライフ事業とデータグループが増益。コスト側：ドコモは顧客基盤強化とモバイルネットワーク品質改善へコストを投下。結果：増益がコスト投下を上回った。",
+        lead: [text("「対前年増収・増益」「営業収益は過去最高を更新」"), text("。")],
+        blocks: [
+          {
+            label: "全体の推移",
+            paragraphs: [
+              [
+                text("営業収益は対前年"),
+                metric("+10.9%"),
+                text("、営業利益は"),
+                metric("+4.9%"),
+                text("。"),
+              ],
+              [text("全セグメントが増益。")],
+            ],
+          },
+          {
+            label: "増収要因",
+            paragraphs: [],
+            items: [
+              [
+                text(
+                  "データグループ：国内外の事業成長が増収を牽引した。",
+                ),
+              ],
+              [
+                text(
+                  "ドコモ：金融を中心としたスマートライフ事業の拡大も増収を牽引した。",
+                ),
+              ],
+              [
+                text("為替：増収額のうち"),
+                metric("約750億円"),
+                text("の影響があった。"),
+              ],
+              [
+                text(
+                  "モバイル通信サービス収入：コンシューマーの減収幅が前年の",
+                ),
+                metric("約140億円"),
+                text("から"),
+                metric("約14億円"),
+                text("へ縮小した（"),
+                turn("約10分の1"),
+                text("）。ARPUの改善とMNPのプラス推移が示された。"),
+              ],
+            ],
+          },
+          {
+            label: "増益要因",
+            paragraphs: [],
+            items: [
+              [
+                text("増益側：スマートライフ事業とデータグループが増益。"),
+              ],
+              [
+                text(
+                  "コスト側：ドコモは顧客基盤強化とモバイルネットワーク品質改善へコストを投下。",
+                ),
+              ],
+              [
+                text("結果：増益がコスト投下を上回った。"),
+              ],
+            ],
+          },
+        ],
+        source: previousSource,
+        additionalSources: [previousConferenceSource],
+      },
+      current: {
+        term: "current",
+        termLabel: "当期",
+        periodLabel: "2026年度第2四半期",
+        statement:
+          "「対前年増収・減益」。営業収益は過去最高を更新した一方、営業利益は対前年▲12.2%。総合ICT事業：+2,494億円の増収で、増収を牽引した。グローバル・ソリューション事業：+2,563億円の増収で、増収を牽引した。為替：増収のうち1,370億円の影響。ドコモ：MNPのプラスを維持している。ARPUの改善により、モバイル通信サービス収入の改善基調が継続している。減益の主因は、前年度に実施したデータセンターのREIT化に伴う一過性利益の反動減（約1,300億円）。セグメント別：減益はグローバル・ソリューション事業に集中した。総合ICT事業は増収・微増益。反動減を除いた場合：グローバル・ソリューション事業も増益で、グループ全体でも対前年増益・想定通りの進捗。",
+        visualStatement:
+          "「対前年増収・減益」。営業収益は過去最高を更新した一方、営業利益は対前年▲12.2%。増収は総合ICT事業(+2,494億円)とグローバル・ソリューション事業(+2,563億円)が牽引した。減益の主因はグローバル・ソリューション事業の減益で、総合ICT事業は増収・微増益。減益はグローバル・ソリューション事業に集中した。",
+        lead: [text("「対前年増収・減益」"), text("。")],
+        blocks: [
+          {
+            label: "全体の推移",
+            paragraphs: [
+              [
+                text("営業収益は過去最高を更新した一方、営業利益は対前年"),
+                metric("▲12.2%"),
+                text("。"),
+              ],
+            ],
+          },
+          {
+            label: "増収要因",
+            paragraphs: [],
+            items: [
+              [
+                text("総合ICT事業："),
+                metric("+2,494億円"),
+                text("の増収で、増収を牽引した。"),
+              ],
+              [
+                text("グローバル・ソリューション事業："),
+                metric("+2,563億円"),
+                text("の増収で、増収を牽引した。"),
+              ],
+              [
+                text("為替：増収のうち"),
+                metric("1,370億円"),
+                text("の影響。"),
+              ],
+              [
+                text(
+                  "ドコモ：MNPのプラスを維持している。ARPUの改善により、モバイル通信サービス収入の改善基調が継続している。",
+                ),
+              ],
+            ],
+          },
+          {
+            label: "減益要因",
+            paragraphs: [
+              [
+                text(
+                  "減益の主因は、前年度に実施したデータセンターのREIT化に伴う一過性利益の反動減（",
+                ),
+                metric("約1,300億円"),
+                text("）。"),
+              ],
+            ],
+            items: [
+              [
+                text(
+                  "セグメント別：減益はグローバル・ソリューション事業に集中した。総合ICT事業は増収・微増益。",
+                ),
+              ],
+              [
+                text(
+                  "反動減を除いた場合：グローバル・ソリューション事業も増益で、グループ全体でも対前年増益・想定通りの進捗。",
+                ),
+              ],
+            ],
+          },
+        ],
+        source: currentSource,
+        additionalSources: [currentConferenceSource],
+      },
+    },
     {
       id: "futureOutlook",
       label: "今後の予想スタンス",
