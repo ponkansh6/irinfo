@@ -70,39 +70,32 @@ function getChangeValue(statement: string): string {
   return numbers.find((number) => number.includes("兆")) ?? numbers[0] ?? getCallout(statement);
 }
 
+function collectSources(entries: readonly ComparisonEntry[]): SourceRef[] {
+  const sources = entries.flatMap((entry) => [
+    entry.source,
+    ...(entry.additionalSources ?? []),
+  ]);
+
+  return [...new Map(sources.map((source) => [source.url, source])).values()];
+}
+
 function getGroupedSources(comparison: PresentationComparisonData) {
-  const groups = [
+  const [results, outlook, topics] = comparison;
+
+  return [
     {
       periodLabel: "前期",
-      sources: [
-        comparison[0].previous.source,
-        ...(comparison[0].previous.additionalSources ?? []),
-        comparison[2].previous.source,
-      ],
+      sources: collectSources([results.previous, topics.previous]),
     },
     {
       periodLabel: "当期",
-      sources: [
-        comparison[0].current.source,
-        ...(comparison[0].current.additionalSources ?? []),
-        comparison[1].current.source,
-        ...(comparison[1].current.additionalSources ?? []),
-        comparison[2].current.source,
-      ],
+      sources: collectSources([results.current, outlook.current, topics.current]),
     },
     {
       periodLabel: "前々期",
-      sources: [
-        comparison[1].previous.source,
-        ...(comparison[1].previous.additionalSources ?? []),
-      ],
+      sources: collectSources([outlook.previous]),
     },
   ];
-
-  return groups.map((group) => ({
-    periodLabel: group.periodLabel,
-    sources: [...new Map(group.sources.map((s) => [s.url, s])).values()],
-  }));
 }
 
 function ComparisonTerm({ entry, viewpointId }: ComparisonTermProps) {

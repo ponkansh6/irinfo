@@ -23,7 +23,11 @@ const BAR_WIDTH = 40;
 const GROUP_GAP = 18;
 const AXIS_FACTORS = [1, 2, 2.5, 5, 10] as const;
 const SLOT_WIDTH = (PLOT_RIGHT - PLOT_LEFT - 2 * GROUP_GAP) / 10;
-const YEAR_LABELS = ["2024", "2025", "2026"] as const;
+const YEAR_GROUPS = [
+  { label: "2024", startIndex: 0, endIndex: 4 },
+  { label: "2025", startIndex: 4, endIndex: 8 },
+  { label: "2026", startIndex: 8, endIndex: 10 },
+] as const;
 const QUARTER_LABELS = ["Q1", "Q2", "Q3", "Q4"] as const;
 
 function normalize(value: number): number {
@@ -119,9 +123,6 @@ export function QuarterlyChart({ series }: QuarterlyChartProps) {
     `算出方法: ${series.note}`,
     "2026年度はQ2まで公表済み",
   ].join("。");
-  const groupStartIndex = [0, 4, 8];
-  const separatorIndexes = [3, 7];
-
   return (
     <figure className={styles.figure}>
       <h3 className={styles.title}>{series.label}</h3>
@@ -146,21 +147,21 @@ export function QuarterlyChart({ series }: QuarterlyChartProps) {
           <text className={styles.unitLabel} x={PLOT_LEFT} y={VIEW_HEIGHT - 2}>
             （{series.unit}）
           </text>
-          {groupStartIndex.map((start, groupIndex) => {
-            const count = groupIndex === 2 ? 2 : 4;
+          {YEAR_GROUPS.map((group, groupIndex) => {
+            const count = group.endIndex - group.startIndex;
             const center =
               PLOT_LEFT +
-              SLOT_WIDTH * (start + (count - 1) / 2) +
+              SLOT_WIDTH * (group.startIndex + (count - 1) / 2) +
               GROUP_GAP * groupIndex;
             return (
               <text
-                key={YEAR_LABELS[groupIndex]}
+                key={group.label}
                 className={styles.groupLabel}
                 x={center}
                 y={16}
                 textAnchor="middle"
               >
-                {YEAR_LABELS[groupIndex]}年度
+                {group.label}年度
               </text>
             );
           })}
@@ -197,15 +198,15 @@ export function QuarterlyChart({ series }: QuarterlyChartProps) {
               </g>
             );
           })}
-          {separatorIndexes.map((index) => {
+          {YEAR_GROUPS.slice(0, -1).map((group, index) => {
             const x =
               PLOT_LEFT +
-              SLOT_WIDTH * (index + 1) +
-              GROUP_GAP * (separatorIndexes.indexOf(index) + 1) -
+              SLOT_WIDTH * group.endIndex +
+              GROUP_GAP * (index + 1) -
               GROUP_GAP / 2;
             return (
               <line
-                key={index}
+                key={group.label}
                 className={styles.separator}
                 x1={x}
                 x2={x}
@@ -215,7 +216,11 @@ export function QuarterlyChart({ series }: QuarterlyChartProps) {
             );
           })}
           {series.points.map((point, index) => {
-            const groupIndex = index < 4 ? 0 : index < 8 ? 1 : 2;
+            const groupIndex = YEAR_GROUPS.findIndex(
+              (group) => index >= group.startIndex && index < group.endIndex,
+            );
+            const yearGroup = YEAR_GROUPS[groupIndex];
+            const quarterIndex = index - yearGroup.startIndex;
             const x =
               PLOT_LEFT +
               SLOT_WIDTH * index +
@@ -224,11 +229,11 @@ export function QuarterlyChart({ series }: QuarterlyChartProps) {
             const valueY = yOf(point.value);
             const top = Math.min(valueY, zeroY);
             const height = Math.abs(valueY - zeroY);
-            const shortLabel = `${YEAR_LABELS[groupIndex].slice(-2)}${QUARTER_LABELS[index % 4]}`;
+            const shortLabel = `${yearGroup.label.slice(-2)}${QUARTER_LABELS[quarterIndex]}`;
             return (
               <g key={point.periodId}>
                 <rect
-                  className={styles[`bar${YEAR_LABELS[groupIndex]}` as "bar2024" | "bar2025" | "bar2026"]}
+                  className={styles[`bar${yearGroup.label}` as "bar2024" | "bar2025" | "bar2026"]}
                   x={x}
                   y={top}
                   width={BAR_WIDTH}
@@ -241,7 +246,7 @@ export function QuarterlyChart({ series }: QuarterlyChartProps) {
                   y={PLOT_BOTTOM + 18}
                   textAnchor="middle"
                 >
-                  {YEAR_LABELS[groupIndex]}
+                  {yearGroup.label}
                 </text>
                 <text
                   className={styles.quarterLabel}
@@ -249,7 +254,7 @@ export function QuarterlyChart({ series }: QuarterlyChartProps) {
                   y={PLOT_BOTTOM + 34}
                   textAnchor="middle"
                 >
-                  {QUARTER_LABELS[index % 4]}
+                  {QUARTER_LABELS[quarterIndex]}
                 </text>
                 <text
                   className={styles.shortLabel}
