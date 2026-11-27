@@ -229,6 +229,15 @@ describe("フリーキャッシュフロー (FCF) データ層", () => {
     ]);
   });
 
+  it("テスト6.1: 単独の設備投資（capitalExpenditures）が年度内の累計差分で導出される（10期分の固定値・正の値）", () => {
+    const fcfSeries = getFreeCashFlowSeries();
+    expect(fcfSeries.points.map((p) => p.capitalExpenditures)).toEqual([
+      566_096, 438_410, 529_099, 598_687,
+      590_761, 416_513, 651_513, 596_945,
+      630_294, 587_867,
+    ]);
+  });
+
   it("テスト7: FCF が従来通り 営業CF − 設備投資 と一致する（回帰確認）", () => {
     const fcfSeries = getFreeCashFlowSeries();
     for (const point of fcfSeries.points) {

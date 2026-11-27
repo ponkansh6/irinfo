@@ -32,7 +32,7 @@ export function FcfChart({ series }: FcfChartProps) {
   const allValues = series.points.flatMap((point) => [
     point.value,
     point.operatingCashFlow,
-    point.investingCashFlow,
+    -point.capitalExpenditures,
   ]);
   const { lowerBound, upperBound, ticks } = getQuarterlyAxisScale(allValues);
   const plotHeight = PLOT_BOTTOM - PLOT_TOP;
@@ -45,10 +45,10 @@ export function FcfChart({ series }: FcfChartProps) {
   const description = [
     ...series.points.map(
       (point) =>
-        `${point.label}: 営業CF ${formatValue(point.operatingCashFlow)}, 投資CF ${formatValue(point.investingCashFlow)}, FCF ${formatValue(point.value)}`,
+        `${point.label}: 営業CF ${formatValue(point.operatingCashFlow)}, 設備投資 ${formatValue(point.capitalExpenditures)}（マイナス表示・支出）, FCF ${formatValue(point.value)}`,
     ),
     `単位: ${series.unit}`,
-    `算出方法: ${series.note}（累計値の差し引きで算出）。なおFCFは投資CFのうち設備投資のみを差し引くため営業CF＋投資CFとは一致しません。`,
+    `算出方法: ${series.note}（累計値の差し引きで算出）。設備投資をマイナス（支出）として表示しており、FCF ＝ 営業CF − 設備投資 の関係が成り立ちます。`,
     "2026年度はQ2まで公表済み",
   ].join("。");
 
@@ -97,9 +97,9 @@ export function FcfChart({ series }: FcfChartProps) {
             </g>
             <g transform="translate(80, 0)">
               <rect x="0" y="0" width="10" height="10" rx="2" className={styles.legendInv} />
-              <text x="14" y="9" className={styles.legendText}>投資CF</text>
+              <text x="14" y="9" className={styles.legendText}>設備投資</text>
             </g>
-            <g transform="translate(160, 0)">
+            <g transform="translate(168, 0)">
               <line x1="0" y1="5" x2="12" y2="5" className={styles.legendLine} />
               <circle cx="6" cy="5" r="3" className={styles.legendMarker} />
               <text x="18" y="9" className={styles.legendText}>FCF</text>
@@ -196,9 +196,9 @@ export function FcfChart({ series }: FcfChartProps) {
             const opTop = Math.min(opY, zeroY);
             const opHeight = Math.abs(opY - zeroY);
 
-            const invY = yOf(point.investingCashFlow);
-            const invTop = Math.min(invY, zeroY);
-            const invHeight = Math.abs(invY - zeroY);
+            const capExY = yOf(-point.capitalExpenditures);
+            const capExTop = Math.min(capExY, zeroY);
+            const capExHeight = Math.abs(capExY - zeroY);
 
             const shortLabel = `${yearGroup.label.slice(-2)}${QUARTER_LABELS[quarterIndex]}`;
 
@@ -213,11 +213,11 @@ export function FcfChart({ series }: FcfChartProps) {
                   rx="2"
                 />
                 <rect
-                  className={`${point.investingCashFlow >= 0 ? styles.barInvPositive : styles.barInvNegative} ${styles.barInvesting}`}
+                  className={styles.barInvesting}
                   x={invX}
-                  y={invTop}
+                  y={capExTop}
                   width={BAR_WIDTH}
-                  height={invHeight}
+                  height={capExHeight}
                   rx="2"
                 />
                 <text
@@ -271,7 +271,7 @@ export function FcfChart({ series }: FcfChartProps) {
         </svg>
       </div>
       <figcaption className={styles.caption}>
-        {series.label}（単位: {series.unit}）・{series.note}（累計値の差し引きで算出）。※FCFは投資CFのうち設備投資のみを差し引くため、営業CF＋投資CFとは一致しません。　2026年度はQ2まで公表済み
+        {series.label}（単位: {series.unit}）・{series.note}（累計値の差し引きで算出）。設備投資をマイナス（支出）として表示しており、FCF ＝ 営業CF − 設備投資 の関係が成り立ちます。　2026年度はQ2まで公表済み
       </figcaption>
       <div className={styles.visuallyHidden}>
         <table>
@@ -280,7 +280,7 @@ export function FcfChart({ series }: FcfChartProps) {
             <tr>
               <th scope="col">四半期</th>
               <th scope="col">営業CF</th>
-              <th scope="col">投資CF</th>
+              <th scope="col">設備投資</th>
               <th scope="col">FCF</th>
             </tr>
           </thead>
@@ -289,7 +289,7 @@ export function FcfChart({ series }: FcfChartProps) {
               <tr key={point.periodId}>
                 <th scope="row">{point.label}</th>
                 <td>{formatValue(point.operatingCashFlow)}</td>
-                <td>{formatValue(point.investingCashFlow)}</td>
+                <td>{formatValue(point.capitalExpenditures)}</td>
                 <td>{formatValue(point.value)}</td>
               </tr>
             ))}
@@ -297,7 +297,7 @@ export function FcfChart({ series }: FcfChartProps) {
           <tfoot>
             <tr>
               <td colSpan={4}>
-                <span>単位: {series.unit}</span>・{series.note}（累計値の差し引きで算出）。※FCFは投資CFのうち設備投資のみを差し引くため営業CF＋投資CFとは一致しません。
+                <span>単位: {series.unit}</span>・{series.note}（累計値の差し引きで算出）。設備投資をマイナス（支出）として表示しており、FCF ＝ 営業CF − 設備投資 の関係が成り立ちます。
               </td>
             </tr>
           </tfoot>

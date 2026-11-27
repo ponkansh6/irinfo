@@ -6,7 +6,7 @@ import { getFreeCashFlowSeries } from "@/lib/data/companies/ntt-quarterly";
 const fcfSeries = getFreeCashFlowSeries();
 
 describe("FcfChart", () => {
-  it("4. 棒が四半期ごとに2本（営業CF・投資CF）描かれる（計20本）", () => {
+  it("4. 棒が四半期ごとに2本（営業CF・設備投資）描かれる（計20本）", () => {
     const { container } = render(<FcfChart series={fcfSeries} />);
     const rects = Array.from(container.querySelectorAll("svg rect")).filter((rect) =>
       (rect.getAttribute("class") ?? "").includes("bar"),
@@ -14,7 +14,7 @@ describe("FcfChart", () => {
     expect(rects).toHaveLength(20);
   });
 
-  it("5. 営業CF・投資CFの棒が符号に応じてゼロ線の上下に描かれる", () => {
+  it("5. 営業CFの棒が符号に応じた上下に描かれ、設備投資の棒が全てゼロ線以下（支出）に描かれる", () => {
     const { container } = render(<FcfChart series={fcfSeries} />);
     const rects = Array.from(container.querySelectorAll("svg rect")).filter((rect) =>
       (rect.getAttribute("class") ?? "").includes("bar"),
@@ -29,7 +29,7 @@ describe("FcfChart", () => {
 
     fcfSeries.points.forEach((point, index) => {
       const opRect = rects[index * 2]!;
-      const invRect = rects[index * 2 + 1]!;
+      const capExRect = rects[index * 2 + 1]!;
 
       const opY = Number(opRect.getAttribute("y"));
       const opHeight = Number(opRect.getAttribute("height"));
@@ -39,21 +39,19 @@ describe("FcfChart", () => {
         expect(opY).toBeGreaterThanOrEqual(zeroY - 1);
       }
 
-      const invY = Number(invRect.getAttribute("y"));
-      const invHeight = Number(invRect.getAttribute("height"));
-      if (point.investingCashFlow > 0) {
-        expect(invY + invHeight).toBeLessThanOrEqual(zeroY + 1);
-      } else if (point.investingCashFlow < 0) {
-        expect(invY).toBeGreaterThanOrEqual(zeroY - 1);
-      }
+      const capExY = Number(capExRect.getAttribute("y"));
+      const capExHeight = Number(capExRect.getAttribute("height"));
+      // 設備投資は支出（正の値のデータに対してマイナス方向に描画されるため、SVG座標系で y >= zeroY または下側に描画される）
+      expect(capExY).toBeGreaterThanOrEqual(zeroY - 1);
+      expect(capExHeight).toBeGreaterThan(0);
     });
   });
 
-  it("6. 凡例に 営業CF／投資CF／FCF が表示される", () => {
+  it("6. 凡例に 営業CF／設備投資／FCF が表示される", () => {
     const { container } = render(<FcfChart series={fcfSeries} />);
     const textContent = container.textContent ?? "";
     expect(textContent).toContain("営業CF");
-    expect(textContent).toContain("投資CF");
+    expect(textContent).toContain("設備投資");
     expect(textContent).toContain("FCF");
   });
 
@@ -71,12 +69,13 @@ describe("FcfChart", () => {
     }
   });
 
-  it("8. キャプション／注記に、FCF が設備投資のみを差し引く旨と投資CFとの関係が明記される", () => {
+  it("8. キャプション／注記に、設備投資をマイナス表示している旨と FCF ＝ 営業CF − 設備投資 の関係が明記される", () => {
     const { container } = render(<FcfChart series={fcfSeries} />);
     const caption = container.querySelector("figcaption");
     const text = caption?.textContent ?? "";
     expect(text).toContain("設備投資");
-    expect(text).toContain("一致しません");
+    expect(text).toContain("FCF");
+    expect(text).toContain("営業CF");
   });
 
   it("9. aria-label またはグラフ領域の要約に FCF の要約が含まれる", () => {

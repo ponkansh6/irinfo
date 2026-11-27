@@ -156,6 +156,7 @@ export type FcfPoint = {
   value: number;
   operatingCashFlow: number;
   investingCashFlow: number;
+  capitalExpenditures: number;
   unit: "百万円";
   note: string;
   derivedFrom: readonly string[];
@@ -193,6 +194,7 @@ export function getFreeCashFlowSeries(): FcfSeries {
     let previousCumulative = 0;
     let prevOperatingCumulative = 0;
     let prevInvestingCumulative = 0;
+    let prevCapExCumulative = 0;
     let derivedFrom: readonly string[] = [periodId];
     let sources: readonly SourceRef[] = [SOURCES[periodId]];
 
@@ -202,6 +204,7 @@ export function getFreeCashFlowSeries(): FcfSeries {
       previousCumulative = prevCf.operatingCashFlow - prevCf.capitalExpenditures;
       prevOperatingCumulative = prevCf.operatingCashFlow;
       prevInvestingCumulative = prevCf.investingCashFlow;
+      prevCapExCumulative = prevCf.capitalExpenditures;
       derivedFrom = [periodId, prevQuarterId];
       sources = [SOURCES[periodId], SOURCES[prevQuarterId]];
     }
@@ -209,6 +212,7 @@ export function getFreeCashFlowSeries(): FcfSeries {
     const value = cumulativeFcf[index] - previousCumulative;
     const operatingCashFlow = cf.operatingCashFlow - prevOperatingCumulative;
     const investingCashFlow = cf.investingCashFlow - prevInvestingCumulative;
+    const capitalExpenditures = cf.capitalExpenditures - prevCapExCumulative;
 
     return {
       periodId,
@@ -219,6 +223,7 @@ export function getFreeCashFlowSeries(): FcfSeries {
       value,
       operatingCashFlow,
       investingCashFlow,
+      capitalExpenditures,
       unit: "百万円" as const,
       note: "累計値の差し引きで算出",
       derivedFrom,
