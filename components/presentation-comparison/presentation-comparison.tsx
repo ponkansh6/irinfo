@@ -19,8 +19,6 @@ type ComparisonTermProps = {
   viewpointId: string;
 };
 
-const NUMBER_PATTERN = /(?:約|[+＋▲])?\d[\d,]*(?:\.\d+)?(?:兆[\d,]+億円|億円|%|円)/g;
-
 function getVisualStatement(entry: ComparisonEntry): string {
   return entry.visualStatement ?? entry.statement;
 }
@@ -61,15 +59,6 @@ function getCallout(statement: string): string {
   return firstSentence.split(/[(（]/)[0] ?? firstSentence;
 }
 
-function getNumbers(statement: string): string[] {
-  return [...new Set(statement.match(NUMBER_PATTERN) ?? [])];
-}
-
-function getChangeValue(statement: string): string {
-  const numbers = getNumbers(statement);
-  return numbers.find((number) => number.includes("兆")) ?? numbers[0] ?? getCallout(statement);
-}
-
 function collectSources(entries: readonly ComparisonEntry[]): SourceRef[] {
   const sources = entries.flatMap((entry) => [
     entry.source,
@@ -80,16 +69,16 @@ function collectSources(entries: readonly ComparisonEntry[]): SourceRef[] {
 }
 
 function getGroupedSources(comparison: PresentationComparisonData) {
-  const [results, outlook, topics] = comparison;
+  const [outlook, topics] = comparison;
 
   return [
     {
       periodLabel: "前期",
-      sources: collectSources([results.previous, topics.previous]),
+      sources: collectSources([topics.previous]),
     },
     {
       periodLabel: "当期",
-      sources: collectSources([results.current, outlook.current, topics.current]),
+      sources: collectSources([outlook.current, topics.current]),
     },
     {
       periodLabel: "前々期",
@@ -140,7 +129,7 @@ export function PresentationComparison({ comparison, presentation }: Presentatio
   return (
     <section aria-labelledby="presentation-comparison-heading" className={`section ${styles.section}`}>
       <h2 id="presentation-comparison-heading" className="sectionTitle">
-        前期と当期の決算プレゼンテーション比較
+        前期と当期の見解
       </h2>
       <div className={styles.viewpoints}>
         {validated.map((viewpoint) => {
@@ -150,21 +139,6 @@ export function PresentationComparison({ comparison, presentation }: Presentatio
               <h3 id={headingId} className={styles.viewpointTitle}>
                 {viewpoint.label}
               </h3>
-              {viewpoint.id !== "topics" ? (
-                <div className={styles.changeFlow} aria-hidden="true">
-                  <span className={styles.changeLabel}>{viewpoint.previous.termLabel}</span>
-                  <span className={styles.changeValue}>
-                    {getChangeValue(getVisualStatement(viewpoint.previous))}
-                  </span>
-                  <span className={styles.changeArrow} aria-hidden="true">
-                    →
-                  </span>
-                  <span className={styles.changeValue}>
-                    {getChangeValue(getVisualStatement(viewpoint.current))}
-                  </span>
-                  <span className={styles.changeLabel}>{viewpoint.current.termLabel}</span>
-                </div>
-              ) : null}
               <div className={styles.terms}>
                 <ComparisonTerm entry={viewpoint.previous} viewpointId={viewpoint.id} />
                 <ComparisonTerm entry={viewpoint.current} viewpointId={viewpoint.id} />

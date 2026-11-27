@@ -20,23 +20,23 @@ function expectText(pattern: string | RegExp) {
 }
 
 describe("PresentationComparison", () => {
-  it("見出し「前期と当期の決算プレゼンテーション比較」を持つ", () => {
+  it("見出し「前期と当期の見解」を持つ", () => {
     render(<PresentationComparison comparison={presentationComparison} presentation={nttPresentation} />);
     expect(
       screen.getByRole("heading", {
         level: 2,
-        name: "前期と当期の決算プレゼンテーション比較",
+        name: "前期と当期の見解",
       }),
     ).toBeInTheDocument();
   });
 
-  it("3観点の見出しを決まった順序で表示する", () => {
+  it("2観点の見出しを決まった順序で表示する", () => {
     render(<PresentationComparison comparison={presentationComparison} presentation={nttPresentation} />);
     const viewpointHeadings = screen
       .getAllByRole("heading", { level: 3 })
       .map((h) => h.textContent)
       .filter((text) => text !== nttPresentation.title);
-    expect(viewpointHeadings).toEqual(["決算に対する会社スタンス", "今後の予想スタンス", "注目トピック"]);
+    expect(viewpointHeadings).toEqual(["今後の予想スタンス", "注目トピック"]);
   });
 
   it("各観点で前期を当期より先に表示する", () => {
@@ -46,8 +46,6 @@ describe("PresentationComparison", () => {
       .map((h) => h.textContent)
       .filter((text) => text !== "比較セクションの出典");
     expect(termHeadings).toEqual([
-      "前期（2026年度第1四半期）",
-      "当期（2026年度第2四半期）",
       "前期側（前々期・2025年度通期決算）",
       "当期（2026年度第2四半期）",
       "前期（2026年度第1四半期）",
@@ -78,13 +76,10 @@ describe("PresentationComparison", () => {
       expect(screen.getByText(point.text)).toBeInTheDocument();
     }
 
-    // 期間別に集約された出典（6件: プレゼン3＋会見3）
+    // 期間別に集約された出典
     expect(
       screen.getByRole("link", { name: "2026年度第1四半期決算プレゼンテーション" }),
     ).toHaveAttribute("href", PREVIOUS_URL);
-    expect(
-      screen.getByRole("link", { name: "2026年度第1四半期決算について(社長記者会見)" }),
-    ).toHaveAttribute("href", PREVIOUS_CONFERENCE_URL);
     expect(
       screen.getByRole("link", { name: "2026年度第2四半期決算プレゼンテーション" }),
     ).toHaveAttribute("href", CURRENT_URL);
@@ -101,20 +96,6 @@ describe("PresentationComparison", () => {
 
   it("構造化された本文の主要な文言と数値を表示する", () => {
     render(<PresentationComparison comparison={presentationComparison} presentation={nttPresentation} />);
-
-    expectText("「対前年増収・増益」「営業収益は過去最高を更新」");
-    expectText("+10.9%");
-    expectText("約750億円");
-    expectText(/ARPUの改善とMNPのプラス推移/);
-
-    expectText("「対前年増収・減益」");
-    expectText("▲12.2%");
-    expectText(/グローバル・ソリューション事業に集中した/);
-    expectText("1,370億円");
-    expectText(/ドコモ：MNPのプラスを維持している/);
-    expectText(/ARPUの改善により、モバイル通信サービス収入の改善基調が継続/);
-    expectText("約1,300億円");
-    expectText(/グループ全体でも対前年増益・想定通りの進捗/);
 
     expectText("「対前年増収、EBITDA・営業利益増益、当期利益減益」");
     expectText("15兆600億円");
