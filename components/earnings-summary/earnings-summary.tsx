@@ -1,8 +1,10 @@
 import { SourceList } from "@/components/source-citation/source-list";
 import { QuarterlyChart } from "@/components/metric-chart/quarterly-chart";
 import { FcfChart } from "@/components/metric-chart/fcf-chart";
+import { SegmentBandChart } from "@/components/metric-chart/segment-band-chart";
 import type { EarningsSummary } from "@/lib/data/schema";
 import { nttQuarterlySeries, getFreeCashFlowSeries } from "@/lib/data/companies/ntt-quarterly";
+import { nttSegmentCompositionView } from "@/lib/data/companies/ntt-segments";
 import styles from "./earnings-summary.module.css";
 
 type EarningsSummaryViewProps = {
@@ -22,7 +24,7 @@ export function EarningsSummaryView({ summary }: EarningsSummaryViewProps) {
         {summary.period.isCumulative ? "（累計）" : ""}
       </p>
       <p className={styles.description}>
-        主要4指標の2024年度Q1〜2026年度Q2までの四半期単独値を、四半期ごとに並べています。
+        主要4指標の2024年度Q1〜2026年度Q2までの四半期単独値と、2026年度第2四半期（中間期累計）のセグメント構成比を表示しています。
         2026年度はQ2まで公表済みです。
       </p>
       <div className={styles.chartList}>
@@ -30,12 +32,14 @@ export function EarningsSummaryView({ summary }: EarningsSummaryViewProps) {
           <QuarterlyChart key={item.key} series={item} />
         ))}
         <FcfChart series={fcfSeries} />
+        <SegmentBandChart composition={nttSegmentCompositionView} />
       </div>
       <div className="sourceList">
         <SourceList
           sources={[
             ...nttQuarterlySeries.flatMap((series) => series.sources),
             ...fcfSeries.sources,
+            nttSegmentCompositionView.source,
             ...summary.sources,
           ]}
         />

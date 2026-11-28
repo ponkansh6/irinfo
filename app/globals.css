@@ -26,6 +26,10 @@
   --space-8: 64px;
   --radius: 0;
   --content-width: 1120px;
+  --segment-ict: var(--color-accent);
+  --segment-global: var(--color-accent-2);
+  --segment-regional: #8f544b;
+  --segment-other: #475569;
 }
 
 *,
