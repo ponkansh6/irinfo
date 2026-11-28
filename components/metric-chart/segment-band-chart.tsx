@@ -95,15 +95,21 @@ export function SegmentBandChart({ composition }: SegmentBandChartProps) {
         ))}
       </ul>
 
-      <p className={styles.reconciliation}>
-        セグメント利益合計 {fmtNum(incomeBand.total)} − セグメント間取引消去 {fmtNum(Math.abs(composition.elimination))} ＝ 連結営業利益 {fmtNum(composition.operatingIncome)}（{composition.unit}）
-      </p>
-
       <figcaption className={styles.caption}>
-        単位: {composition.unit}。{composition.periodLabel}。
-        営業利益はセグメント利益合計 {fmtNum(incomeBand.total)} を分母とし、セグメント間取引消去 △{fmtNum(Math.abs(composition.elimination))} は含まない（連結営業利益 {fmtNum(composition.operatingIncome)}）。
-        割合は小数第1位で表示し、合計が100.0%になるよう調整。
-        {composition.note}
+        <details className={styles.details}>
+          <summary className={styles.detailsSummary}>詳細と注釈</summary>
+          <div className={styles.detailsContent}>
+            <p className={styles.reconciliation}>
+              セグメント利益合計 {fmtNum(incomeBand.total)} − セグメント間取引消去 {fmtNum(Math.abs(composition.elimination))} ＝ 連結営業利益 {fmtNum(composition.operatingIncome)}（{composition.unit}）
+            </p>
+            <p className={styles.noteText}>
+              単位: {composition.unit}。{composition.periodLabel}。
+              営業利益はセグメント利益合計 {fmtNum(incomeBand.total)} を分母とし、セグメント間取引消去 △{fmtNum(Math.abs(composition.elimination))} は含まない（連結営業利益 {fmtNum(composition.operatingIncome)}）。
+              割合は小数第1位で表示し、合計が100.0%になるよう調整。
+              {composition.note}
+            </p>
+          </div>
+        </details>
       </figcaption>
 
       <div className={styles.visuallyHidden}>

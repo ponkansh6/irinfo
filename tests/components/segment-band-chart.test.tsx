@@ -151,4 +151,30 @@ describe("SegmentBandChart", () => {
     const table = screen.getByRole("table");
     expect(table.textContent).toContain("0.0%");
   });
+  it("13. 詳細アコーディオンが1つあり、初期状態では閉じている", () => {
+    const { container } = render(
+      <SegmentBandChart composition={nttSegmentCompositionView} />,
+    );
+    const details = container.querySelectorAll("details");
+    expect(details).toHaveLength(1);
+    expect(details[0]?.hasAttribute("open")).toBe(false);
+    expect(details[0]?.querySelector("summary")?.textContent).toBe("詳細と注釈");
+  });
+
+  it("14. 照合行と注釈はアコーディオンの中にある", () => {
+    const { container } = render(
+      <SegmentBandChart composition={nttSegmentCompositionView} />,
+    );
+    const details = container.querySelector("details");
+    expect(details).not.toBeNull();
+    const reconciliation = Array.from(container.querySelectorAll("p")).find((p) =>
+      (p.textContent ?? "").includes("連結営業利益"),
+    );
+    expect(reconciliation).not.toBeUndefined();
+    expect(details?.contains(reconciliation ?? null)).toBe(true);
+    expect(details?.textContent).toContain("単位: 百万円");
+    expect(details?.textContent).toContain("（6）セグメント情報に基づく");
+    expect(container.querySelector("figcaption")?.contains(details ?? null)).toBe(true);
+  });
+
 });

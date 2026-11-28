@@ -22,7 +22,9 @@ describe("CompanyPage", () => {
 
     // 決算概要の出典が details アコーディオン内にある
     const earningsSummarySection = container.querySelector("section:has(#earnings-summary-heading)");
-    const sourceDetails = earningsSummarySection?.querySelector("details");
+    const sourceDetails = Array.from(
+      earningsSummarySection?.querySelectorAll("details") ?? [],
+    ).find((d) => d.querySelector("summary")?.textContent === "出典");
     expect(sourceDetails).toBeInTheDocument();
     expect(sourceDetails?.tagName).toBe("DETAILS");
     expect(sourceDetails?.querySelector("summary")?.textContent).toBe("出典");

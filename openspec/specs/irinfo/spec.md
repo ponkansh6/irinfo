@@ -54,7 +54,7 @@ CompanyPage
 ├── EarningsSummaryView
 │   ├── QuarterlyChart ×3（figure / h3 / 横スクロール案内（必要な場合） / 名前付き・focusable region / role=img の inline SVG / figcaption / 視覚的に隠した table）
 │   ├── FcfChart ×1（figure / h3 / 内容幅超過時の横スクロール案内 / 名前付き・focusable region / role=img のinline SVG（営業CF・設備投資の棒、FCF線・点、0線） / figure内の可視最新期注記（SVG外） / 短いfigcaption / 支援技術から利用可能な視覚的に隠した10行の値table）
-│   ├── SegmentBandChart ×1（figure / h3 / 期間表示 / role=img の帯グラフ2本 / 凡例 / 照合行 / figcaption / 視覚的に隠した table）
+│   ├── SegmentBandChart ×1（figure / h3 / 期間表示 / role=img の帯グラフ2本 / 凡例 / figcaption（「詳細と注釈」アコーディオン内に照合行と注釈） / 視覚的に隠した table）
 │   └── SourceList ×1（ネイティブ <details> アコーディオン / 出典ラベルのリンク一覧・取得日）
 └── PresentationComparison（観点 ×3、前期/当期 ×2、カード見出しバッジ + 内容別ブロック + 列挙リスト、変更フロー、参考資料 <details> アコーディオン（当期プレゼンテーション内容 ＋ 期間別に集約された出典一覧））
 ```
@@ -105,7 +105,7 @@ WHEN 負値を含むグラフを描画すると、THEN 0より下の領域と目
 WHEN 決算概要の3つの `QuarterlyChart` 指標を描画すると、THEN 各グラフは自指標の10値だけで独立にスケールし、他指標の値で正規化されない。
 WHEN `QuarterlyChart` を描画すると、THEN y軸上部とキャプションに「百万円」の単位が表示され、480px以下では年度グループラベルが実効9px程度に拡大され、単位ラベルも拡大される。
 WHEN `QuarterlyChart` のキャプションを描画すると、THEN 単位・「累計値の差し引き」・「2026年度はQ2まで公表済み」の短い注記のみが表示され、出典名・生URL・取得日は表示されない。
-WHEN `SegmentBandChart` を描画すると、THEN 営業収益と営業利益の2本の帯グラフが描画され、それぞれ4セグメントの構成比が小数第1位表示・合計100.0%で示され、営業利益の分母がセグメント利益合計 843,968百万円、消去 △13,895百万円、連結営業利益 830,073百万円の照合行が表示される。
+WHEN `SegmentBandChart` を描画すると、THEN 営業収益と営業利益の2本の帯グラフが描画され、それぞれ4セグメントの構成比が小数第1位表示・合計100.0%で示され、営業利益の分母がセグメント利益合計 843,968百万円、消去 △13,895百万円、連結営業利益 830,073百万円の照合行と注釈が「詳細と注釈」アコーディオン（初期状態は閉）の中に表示される。
 WHEN グラフ対象外の指標を含む決算概要を表示すると、THEN その指標の数値はページ上に表示されない。
 
 ### R3-FCF: FCFグラフ
