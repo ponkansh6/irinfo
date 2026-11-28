@@ -24,7 +24,7 @@ export function EarningsSummaryView({ summary }: EarningsSummaryViewProps) {
         {summary.period.isCumulative ? "（累計）" : ""}
       </p>
       <p className={styles.description}>
-        主要4指標の2024年度Q1〜2026年度Q2までの四半期単独値と、2026年度第2四半期（中間期累計）のセグメント構成比を表示しています。
+        主要4指標の2024年度Q1〜2026年度Q2までの四半期単独値と、2025年度 第2四半期と2026年度 第2四半期のセグメント構成前年同期比比較を表示しています。
         2026年度はQ2まで公表済みです。
       </p>
       <div className={styles.chartList}>

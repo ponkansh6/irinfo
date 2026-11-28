@@ -1,158 +1,271 @@
-import type { SegmentCompositionView } from "@/lib/data/segment-composition";
-import { formatPercent, formatAmount } from "@/lib/format/number";
+import type {
+  SegmentCompositionView,
+  SegmentMetricKey,
+  SignedSegmentStack,
+} from "@/lib/data/segment-composition";
+import { formatAmount, type AmountUnit } from "@/lib/format/number";
+import { formatCompactTick, formatTick, getQuarterlyAxisScale } from "./quarterly-chart";
 import styles from "./segment-band-chart.module.css";
 
 type SegmentBandChartProps = {
   composition: SegmentCompositionView;
 };
 
-const segmentClassMap = {
+type MetricPanelProps = {
+  stackKey: SegmentMetricKey;
+  label: string;
+  composition: SegmentCompositionView;
+};
+
+const VIEW_WIDTH = 720;
+const VIEW_HEIGHT = 314;
+const PLOT_LEFT = 92;
+const PLOT_RIGHT = 680;
+const PLOT_TOP = 48;
+const PLOT_BOTTOM = 250;
+const BAR_WIDTH = 132;
+const BAR_X = [206, 442] as const;
+const SEGMENT_CLASS = {
   ict: styles.segmentIct,
   global: styles.segmentGlobal,
   regional: styles.segmentRegional,
   other: styles.segmentOther,
 } as const;
-
-const swatchClassMap = {
+const LEGEND_SWATCH_CLASS = {
   ict: styles.swatchIct,
   global: styles.swatchGlobal,
   regional: styles.swatchRegional,
   other: styles.swatchOther,
 } as const;
 
-export function SegmentBandChart({ composition }: SegmentBandChartProps) {
-  const [revenueBand, incomeBand] = composition.bands;
+function yOf(value: number, lowerBound: number, upperBound: number) {
+  return PLOT_BOTTOM -
+    ((value - lowerBound) / (upperBound - lowerBound)) * (PLOT_BOTTOM - PLOT_TOP);
+}
 
-  const fmtNum = (val: number) => formatAmount(val, composition.unit).replace(composition.unit, "");
+function formatPeriodParts(periodLabel: string) {
+  const match = periodLabel.match(/^(\d{4}年度)\s*(第2四半期.*)$/);
+  return match ? [match[1], match[2]] : [periodLabel, ""];
+}
 
-  // Build aria-label for the bands image wrapper
-  const ariaLabel = [
-    `セグメント構成比`,
-    composition.periodLabel,
-    `営業収益（分母 ${revenueBand.denominatorNote}）: ` +
-      revenueBand.shares
-        .map((s) => `${s.label} ${formatAmount(s.value, composition.unit)} (${formatPercent(s.percent)})`)
-        .join(", "),
-    `営業利益（分母 ${incomeBand.denominatorNote}）: ` +
-      incomeBand.shares
-        .map((s) => `${s.label} ${formatAmount(s.value, composition.unit)} (${formatPercent(s.percent)})`)
-        .join(", "),
-    `セグメント利益合計 ${fmtNum(incomeBand.total)} − セグメント間取引消去 ${fmtNum(Math.abs(composition.elimination))} ＝ 連結営業利益 ${fmtNum(composition.operatingIncome)}（${composition.unit}）`,
-    composition.note,
-  ].join("。");
-
-  // Map shares by key for legend
-  const legendItems = revenueBand.shares.map((revShare, index) => {
-    const incShare = incomeBand.shares[index]!;
-    return {
-      key: revShare.key,
-      label: revShare.label,
-      revenueShare: formatPercent(revShare.percent),
-      incomeShare: formatPercent(incShare.percent),
-    };
+function renderStackedBar(
+  band: SignedSegmentStack,
+  x: number,
+  y: (value: number) => number,
+) {
+  return band.segments.map((segment) => {
+    const top = Math.min(y(segment.start), y(segment.end));
+    const height = Math.abs(y(segment.end) - y(segment.start));
+    return (
+      <rect
+        key={segment.key}
+        className={`${styles.segment} ${SEGMENT_CLASS[segment.key]}`}
+        x={x}
+        y={top}
+        width={BAR_WIDTH}
+        height={height}
+      />
+    );
   });
+}
+
+function MetricPanel({ stackKey, label, composition }: MetricPanelProps) {
+  const bands = composition.periods.map((period) =>
+    period.bands.find((band) => band.key === stackKey)!,
+  ) as [SignedSegmentStack, SignedSegmentStack];
+  const { lowerBound, upperBound, ticks } = getQuarterlyAxisScale(
+    bands.flatMap((band) => [band.negativeTotal, band.positiveTotal]),
+  );
+  const y = (value: number) => yOf(value, lowerBound, upperBound);
+  const titleId = `segment-${stackKey}-title`;
+  const descriptionId = `segment-${stackKey}-description`;
+  const description = `${label}。2025年度第2四半期と2026年度第2四半期のセグメント別比較です。正の値は0より上、負の値は0より下へ区分順に積み上げています。各期の正側と負側の端点は区分合計です。個別の値は比較表を参照してください。単位は${composition.unit}です。`;
+
+  return (
+    <section className={styles.metricPanel} aria-labelledby={`${titleId}-heading`}>
+      <h4 id={`${titleId}-heading`} className={styles.metricHeading}>{label}</h4>
+      <svg
+        className={styles.chart}
+        viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
+        role="img"
+        aria-labelledby={`${titleId} ${descriptionId}`}
+      >
+        <title id={titleId}>{`${label}の前年同期比較`}</title>
+        <desc id={descriptionId}>{description}</desc>
+        {ticks.map((tick) => {
+          const tickY = y(tick);
+          return (
+            <g key={tick}>
+              <line
+                className={tick === 0 ? styles.zeroLine : styles.gridLine}
+                x1={PLOT_LEFT}
+                x2={PLOT_RIGHT}
+                y1={tickY}
+                y2={tickY}
+              />
+              <text
+                className={styles.tickLabel}
+                x={PLOT_LEFT - 10}
+                y={tickY + 4}
+                textAnchor="end"
+              >
+                {formatTick(tick)}
+              </text>
+              <text
+                className={styles.tickLabelCompact}
+                x={PLOT_LEFT - 8}
+                y={tickY + 4}
+                textAnchor="end"
+              >
+                {formatCompactTick(tick)}
+              </text>
+            </g>
+          );
+        })}
+        {bands.map((band, index) => {
+          const period = composition.periods[index]!;
+          const [yearLabel, quarterLabel] = formatPeriodParts(period.periodLabel);
+          return (
+            <g key={period.periodId}>
+              {renderStackedBar(band, BAR_X[index]!, y)}
+              <text
+                className={styles.periodYear}
+                x={BAR_X[index]! + BAR_WIDTH / 2}
+                y={PLOT_BOTTOM + 24}
+                textAnchor="middle"
+              >
+                {yearLabel}
+              </text>
+              <text
+                className={styles.periodQuarter}
+                x={BAR_X[index]! + BAR_WIDTH / 2}
+                y={PLOT_BOTTOM + 43}
+                textAnchor="middle"
+              >
+                {quarterLabel}
+              </text>
+            </g>
+          );
+        })}
+        <text className={styles.unitLabel} x={PLOT_LEFT} y={VIEW_HEIGHT - 4}>
+          （{composition.unit}）
+        </text>
+      </svg>
+    </section>
+  );
+}
+
+function signedAmount(value: number, unit: AmountUnit) {
+  return formatAmount(value, unit);
+}
+
+export function SegmentBandChart({ composition }: SegmentBandChartProps) {
+  const [prior, current] = composition.periods;
+  const legendItems = current.segments;
 
   return (
     <figure className={styles.figure}>
-      <h3 className={styles.title}>セグメント構成比</h3>
-      <p className={styles.period}>{composition.periodLabel}</p>
-      
-      <div className={styles.bands} role="img" aria-label={ariaLabel}>
-        {composition.bands.map((band) => (
-          <div key={band.key} className={styles.bandRow}>
-            <span className={styles.bandLabel}>{band.label}</span>
-            <div className={styles.track}>
-              {band.shares.map((share) => {
-                const isLow = share.percent < 10;
-                return (
-                  <span
-                    key={share.key}
-                    className={`${styles.segment} ${segmentClassMap[share.key]}`}
-                    style={{ flexGrow: share.percent, flexBasis: 0 }}
-                  >
-                    <span className={`${styles.inlineLabel} ${isLow ? styles.inlineLabelLow : ""}`}>
-                      {share.label}
-                    </span>
-                  </span>
-                );
-              })}
-            </div>
-          </div>
-        ))}
+      <h3 className={styles.title}>セグメント構成前年同期比比較</h3>
+      <p className={styles.periods}>
+        <span>{prior.periodLabel}</span>
+        <span aria-hidden="true">→</span>
+        <span>{current.periodLabel}</span>
+      </p>
+      <div className={styles.panels}>
+        <MetricPanel stackKey="revenue" label="営業収益" composition={composition} />
+        <MetricPanel stackKey="operatingIncome" label="営業利益" composition={composition} />
       </div>
-
       <ul className={styles.legend} aria-label="セグメント凡例">
-        {legendItems.map((item) => (
-          <li key={item.key} className={styles.legendItem}>
-            <div className={styles.legendLeft}>
-              <span className={`${styles.swatch} ${swatchClassMap[item.key]}`} aria-hidden="true" />
-              <span className={styles.legendName}>{item.label}</span>
-            </div>
-            <span className={styles.legendValues}>
-              収益 {item.revenueShare} / 利益 {item.incomeShare}
-            </span>
+        {legendItems.map((segment) => (
+          <li key={segment.key} className={styles.legendItem}>
+            <span className={`${styles.swatch} ${LEGEND_SWATCH_CLASS[segment.key]}`} aria-hidden="true" />
+            <span>{segment.label}</span>
           </li>
         ))}
       </ul>
-
       <figcaption className={styles.caption}>
+        <p>営業収益とセグメント利益を前年同期と比較します。</p>
         <details className={styles.details}>
           <summary className={styles.detailsSummary}>詳細と注釈</summary>
           <div className={styles.detailsContent}>
+            <p className={styles.detailNote}>
+              単位: {composition.unit}。棒は前年同期、今期の順です。営業利益は0を基準に正負を別方向へ積み上げています。
+            </p>
+            <p className={styles.detailNote}>
+              営業収益は外部顧客向けの金額です。利益の棒はセグメント利益合計で、消去額を含みません。
+            </p>
+            {composition.periods.map((period) => (
+              <div key={period.periodId} className={styles.periodReconciliation}>
+                <p className={styles.reconciliation}>
+                  {period.periodLabel}。営業収益合計 {signedAmount(period.totals.revenue, composition.unit)}。
+                </p>
+                <p className={styles.reconciliation}>
+                  セグメント利益合計 {signedAmount(period.totals.segmentProfit, composition.unit)} ＋ 消去・調整 {signedAmount(period.totals.elimination, composition.unit)} ＝ 連結営業利益 {signedAmount(period.totals.operatingIncome, composition.unit)}。
+                </p>
+                {period.note ? <p>{period.note}</p> : null}
+              </div>
+            ))}
             <p className={styles.reconciliation}>
-              セグメント利益合計 {fmtNum(incomeBand.total)} − セグメント間取引消去 {fmtNum(Math.abs(composition.elimination))} ＝ 連結営業利益 {fmtNum(composition.operatingIncome)}（{composition.unit}）
+              営業収益前年差 {signedAmount(current.totals.revenue - prior.totals.revenue, composition.unit)}。セグメント利益前年差 {signedAmount(current.totals.segmentProfit - prior.totals.segmentProfit, composition.unit)}。
             </p>
-            <p className={styles.noteText}>
-              単位: {composition.unit}。{composition.periodLabel}。
-              営業利益はセグメント利益合計 {fmtNum(incomeBand.total)} を分母とし、セグメント間取引消去 △{fmtNum(Math.abs(composition.elimination))} は含まない（連結営業利益 {fmtNum(composition.operatingIncome)}）。
-              割合は小数第1位で表示し、合計が100.0%になるよう調整。
-              {composition.note}
-            </p>
+            <p>比較値の出典資料は決算概要末尾の出典一覧に掲載しています。</p>
           </div>
         </details>
       </figcaption>
-
       <div className={styles.visuallyHidden}>
         <table>
-          <caption>セグメント構成比（{composition.periodLabel}）</caption>
+          <caption>セグメント構成前年同期比比較、単位: {composition.unit}</caption>
           <thead>
             <tr>
+              <th scope="col">期間</th>
+              <th scope="col">指標</th>
               <th scope="col">セグメント</th>
-              <th scope="col">営業収益</th>
-              <th scope="col">構成比</th>
-              <th scope="col">営業利益</th>
-              <th scope="col">構成比</th>
+              <th scope="col">金額</th>
+              <th scope="col">前年差</th>
             </tr>
           </thead>
           <tbody>
-            {revenueBand.shares.map((revShare, index) => {
-              const incShare = incomeBand.shares[index]!;
-              return (
-                <tr key={revShare.key}>
-                  <th scope="row">{revShare.label}</th>
-                  <td>{formatAmount(revShare.value, composition.unit)}</td>
-                  <td>{formatPercent(revShare.percent)}</td>
-                  <td>{formatAmount(incShare.value, composition.unit)}</td>
-                  <td>{formatPercent(incShare.percent)}</td>
-                </tr>
-              );
-            })}
+            {composition.periods.flatMap((period, periodIndex) =>
+              (["revenue", "operatingIncome"] as const).flatMap((metricKey) =>
+                period.segments.map((segment) => {
+                  const priorSegment = prior.segments.find((item) => item.key === segment.key)!;
+                  const value = segment[metricKey];
+                  const previousValue = priorSegment[metricKey];
+                  return (
+                    <tr key={`${period.periodId}-${metricKey}-${segment.key}`}>
+                      <th scope="row">
+                        {periodIndex === 0 ? "前年同期" : "今期"}（{period.periodLabel}）
+                      </th>
+                      <td>{metricKey === "revenue" ? "営業収益" : "営業利益"}</td>
+                      <td>{segment.label}</td>
+                      <td>{signedAmount(value, composition.unit)}</td>
+                      <td>{periodIndex === 0 ? "—" : signedAmount(value - previousValue, composition.unit)}</td>
+                    </tr>
+                  );
+                }),
+              ),
+            )}
           </tbody>
           <tfoot>
-            <tr>
-              <td>合計 / 調整</td>
-              <td>{formatAmount(revenueBand.total, composition.unit)}</td>
-              <td>100.0%</td>
-              <td>{formatAmount(incomeBand.total, composition.unit)}</td>
-              <td>100.0%</td>
-            </tr>
-            <tr>
-              <td colSpan={5}>
-                単位: {composition.unit}。{composition.periodLabel}。
-                セグメント利益合計 {fmtNum(incomeBand.total)} − セグメント間取引消去 {fmtNum(Math.abs(composition.elimination))} ＝ 連結営業利益 {fmtNum(composition.operatingIncome)}。
-                {composition.note}
-              </td>
-            </tr>
+            {composition.periods.flatMap((period, periodIndex) => {
+              const previousPeriod = prior;
+              const revenueDelta = period.totals.revenue - previousPeriod.totals.revenue;
+              return [
+                <tr key={`${period.periodId}-revenue-total`}>
+                  <th scope="row">{periodIndex === 0 ? "前年同期" : "今期"}（{period.periodLabel}）</th>
+                  <td>営業収益</td>
+                  <td>外部顧客合計</td>
+                  <td>{signedAmount(period.totals.revenue, composition.unit)}</td>
+                  <td>{periodIndex === 0 ? "—" : signedAmount(revenueDelta, composition.unit)}</td>
+                </tr>,
+                <tr key={`${period.periodId}-reconciliation`}>
+                  <th scope="row" colSpan={3}>{period.periodLabel} 利益照合</th>
+                  <td colSpan={2}>
+                    {signedAmount(period.totals.segmentProfit, composition.unit)} ＋ {signedAmount(period.totals.elimination, composition.unit)} ＝ {signedAmount(period.totals.operatingIncome, composition.unit)}
+                  </td>
+                </tr>,
+              ];
+            })}
           </tfoot>
         </table>
       </div>

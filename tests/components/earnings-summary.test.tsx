@@ -5,7 +5,7 @@ import { nttEarningsSummary, nttKessanSource } from "@/lib/data/companies/ntt";
 import { QUARTER_LABELS } from "../fixtures/quarterly";
 
 describe("EarningsSummaryView", () => {
-  it("3指標×10四半期のグラフとセグメント構成比を表示し、旧数値リストを残さない", () => {
+  it("3指標×10四半期のグラフと前年同期比較を表示し、旧数値リストを残さない", () => {
     render(<EarningsSummaryView summary={nttEarningsSummary} />);
 
     expect(
@@ -13,12 +13,12 @@ describe("EarningsSummaryView", () => {
     ).toBeInTheDocument();
     expect(
       screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent),
-    ).toEqual(["営業収益", "営業利益", "当社に帰属する四半期利益", "フリーキャッシュフロー", "セグメント構成比"]);
+    ).toEqual(["営業収益", "営業利益", "当社に帰属する四半期利益", "フリーキャッシュフロー", "セグメント構成前年同期比比較"]);
     expect(screen.getAllByRole("table")).toHaveLength(5);
-    expect(screen.getAllByRole("img")).toHaveLength(5);
+    expect(screen.getAllByRole("img")).toHaveLength(6);
     expect(screen.getAllByText(/2026年度はQ2まで公表済み/).length).toBeGreaterThan(0);
-    expect(screen.queryByText("前年同期")).toBeNull();
-    expect(screen.queryByText("前年同期比")).toBeNull();
+    expect(screen.getByText("2025年度 第2四半期（中間期累計）")).toBeInTheDocument();
+    expect(screen.getByText("2026年度 第2四半期（中間期累計）")).toBeInTheDocument();
     expect(screen.queryByText("+8.7%")).toBeNull();
 
     const revenueTable = screen.getByRole("table", { name: /営業収益/ });
@@ -62,7 +62,7 @@ describe("EarningsSummaryView", () => {
       text: figure.querySelector("figcaption")?.textContent ?? "",
     }));
     const quarterlyCaptions = captions.filter(
-      ({ heading }) => heading !== "フリーキャッシュフロー" && heading !== "セグメント構成比",
+      ({ heading }) => heading !== "フリーキャッシュフロー" && heading !== "セグメント構成前年同期比比較",
     );
     expect(quarterlyCaptions).toHaveLength(3);
     for (const { text: caption } of quarterlyCaptions) {
@@ -82,23 +82,22 @@ describe("EarningsSummaryView", () => {
     expect(fcfCaption).not.toContain("2026年度はQ2まで公表済み");
 
     for (const { text: caption } of captions) {
-      expect(caption).not.toContain("決算短信");
       expect(caption).not.toContain("2026-11-26");
       expect(caption).not.toContain("https://");
     }
     const segmentCaption = captions[4]!.text;
+    expect(segmentCaption).toContain("前年同期");
+    expect(segmentCaption).toContain("今期");
     expect(segmentCaption).toContain("単位: 百万円");
-    expect(segmentCaption).toContain("セグメント利益合計");
-    expect(segmentCaption).toContain("843,968");
-    expect(segmentCaption).toContain("△13,895");
-    expect(segmentCaption).toContain("830,073");
-    expect(segmentCaption).toContain("（6）セグメント情報に基づく");
-    expect(segmentCaption).not.toContain("決算短信");
     expect(segmentCaption).not.toContain("2026-11-26");
     expect(segmentCaption).not.toContain("https://");
+
+    const segmentFigure = figures[4]!;
+    expect(segmentFigure.querySelector("figcaption > p")?.textContent).not.toContain("決算短信");
+    expect(segmentFigure.querySelector("figcaption details")?.textContent).toContain("決算短信");
   });
 
-  it("セグメント構成比がFCFの直後に置かれ、説明文にも含まれる", () => {
+  it("セグメント前年同期比較がFCFの直後に置かれ、説明文にも含まれる", () => {
     const { container } = render(
       <EarningsSummaryView summary={nttEarningsSummary} />,
     );
@@ -106,11 +105,13 @@ describe("EarningsSummaryView", () => {
     const figures = Array.from(container.querySelectorAll("figure"));
     expect(figures).toHaveLength(5);
     expect(figures[3]?.querySelector("h3")?.textContent).toBe("フリーキャッシュフロー");
-    expect(figures[4]?.querySelector("h3")?.textContent).toBe("セグメント構成比");
+    expect(figures[4]?.querySelector("h3")?.textContent).toBe("セグメント構成前年同期比比較");
 
     const description = Array.from(container.querySelectorAll("p")).find((p) =>
       (p.textContent ?? "").includes("主要4指標"),
     );
-    expect(description?.textContent).toContain("セグメント構成比");
+    expect(description?.textContent).toContain("セグメント構成前年同期比比較");
+    expect(description?.textContent).toContain("2025年度 第2四半期");
+    expect(description?.textContent).toContain("2026年度 第2四半期");
   });
 });

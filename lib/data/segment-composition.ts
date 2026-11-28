@@ -7,18 +7,19 @@ export type SegmentKey = (typeof segmentKeys)[number];
 export const segmentEntrySchema = z.object({
   key: z.enum(segmentKeys),
   label: z.string().min(1),
-  revenue: z.number().int(),
+  revenue: z.number().int().nonnegative(),
   operatingIncome: z.number().int(),
 });
 
-export const segmentCompositionSchema = z
+const segmentPeriodIdSchema = z.enum(["fy2025-q2", "fy2026-q2"]);
+
+export const segmentCompositionPeriodSchema = z
   .object({
-    periodId: z.literal("fy2026-q2"),
+    periodId: segmentPeriodIdSchema,
     periodLabel: z.string().min(1),
-    unit: z.literal("百万円"),
-    segments: z.array(segmentEntrySchema).length(4),
+    segments: z.array(segmentEntrySchema).length(segmentKeys.length),
     totals: z.object({
-      revenue: z.number().int(),
+      revenue: z.number().int().nonnegative(),
       segmentProfit: z.number().int(),
       elimination: z.number().int(),
       operatingIncome: z.number().int(),
@@ -26,10 +27,9 @@ export const segmentCompositionSchema = z
     source: sourceRefSchema,
     note: z.string().min(1),
   })
-  .superRefine((val, ctx) => {
-    // 1. key が segmentKeys の固定順で重複なし
-    const keys = val.segments.map((s) => s.key);
-    if (keys.length !== segmentKeys.length || keys.some((k, i) => k !== segmentKeys[i])) {
+  .superRefine((period, ctx) => {
+    const keys = period.segments.map((segment) => segment.key);
+    if (keys.some((key, index) => key !== segmentKeys[index])) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: "Segments must match the fixed order: ict, global, regional, other",
@@ -37,28 +37,25 @@ export const segmentCompositionSchema = z
       });
     }
 
-    // 2. Σrevenue === totals.revenue
-    const sumRevenue = val.segments.reduce((acc, s) => acc + s.revenue, 0);
-    if (sumRevenue !== val.totals.revenue) {
+    const revenue = period.segments.reduce((sum, segment) => sum + segment.revenue, 0);
+    if (revenue !== period.totals.revenue) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: `Sum of segment revenues (${sumRevenue}) must equal total revenue (${val.totals.revenue})`,
+        message: `Sum of external customer revenues (${revenue}) must equal total revenue (${period.totals.revenue})`,
         path: ["totals", "revenue"],
       });
     }
 
-    // 3. ΣoperatingIncome === totals.segmentProfit
-    const sumIncome = val.segments.reduce((acc, s) => acc + s.operatingIncome, 0);
-    if (sumIncome !== val.totals.segmentProfit) {
+    const segmentProfit = period.segments.reduce((sum, segment) => sum + segment.operatingIncome, 0);
+    if (segmentProfit !== period.totals.segmentProfit) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: `Sum of segment operating incomes (${sumIncome}) must equal segment profit total (${val.totals.segmentProfit})`,
+        message: `Sum of segment operating incomes (${segmentProfit}) must equal segment profit total (${period.totals.segmentProfit})`,
         path: ["totals", "segmentProfit"],
       });
     }
 
-    // 4. totals.segmentProfit + totals.elimination === totals.operatingIncome
-    if (val.totals.segmentProfit + val.totals.elimination !== val.totals.operatingIncome) {
+    if (period.totals.segmentProfit + period.totals.elimination !== period.totals.operatingIncome) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: "segmentProfit + elimination must equal operatingIncome",
@@ -67,151 +64,110 @@ export const segmentCompositionSchema = z
     }
   });
 
-export type SegmentComposition = z.infer<typeof segmentCompositionSchema>;
+export const segmentCompositionSchema = z
+  .object({
+    unit: z.literal("百万円"),
+    periods: z.tuple([segmentCompositionPeriodSchema, segmentCompositionPeriodSchema]),
+  })
+  .superRefine((comparison, ctx) => {
+    const [prior, current] = comparison.periods;
+    if (prior.periodId !== "fy2025-q2" || current.periodId !== "fy2026-q2") {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Periods must be ordered as fy2025-q2 followed by fy2026-q2",
+        path: ["periods"],
+      });
+    }
 
-export type SegmentShare = {
+    const priorKeys = prior.segments.map((segment) => segment.key);
+    const currentKeys = current.segments.map((segment) => segment.key);
+    if (priorKeys.some((key, index) => key !== currentKeys[index])) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Both periods must use the same segment order",
+        path: ["periods", 1, "segments"],
+      });
+    }
+  });
+
+export type SegmentComposition = z.infer<typeof segmentCompositionSchema>;
+export type SegmentCompositionPeriod = z.infer<typeof segmentCompositionPeriodSchema>;
+export type SegmentEntry = z.infer<typeof segmentEntrySchema>;
+
+export type SegmentMetricKey = "revenue" | "operatingIncome";
+export type SegmentBandLabel = "営業収益" | "営業利益";
+
+export type SignedSegmentStackEntry = {
   key: SegmentKey;
   label: string;
   value: number;
-  rawPercent: number;
-  tenths: number;
-  percent: number;
+  start: number;
+  end: number;
 };
 
-export type SegmentBand = {
-  key: "revenue" | "operatingIncome";
-  label: "営業収益" | "営業利益";
-  total: number;
-  shares: readonly SegmentShare[];
-  denominatorNote: string;
+export type SignedSegmentStack = {
+  key: SegmentMetricKey;
+  label: SegmentBandLabel;
+  segments: readonly SignedSegmentStackEntry[];
+  positiveTotal: number;
+  negativeTotal: number;
+  netTotal: number;
+};
+
+export type SegmentCompositionPeriodView = SegmentCompositionPeriod & {
+  bands: readonly [SignedSegmentStack, SignedSegmentStack];
 };
 
 export type SegmentCompositionView = {
-  periodLabel: string;
   unit: "百万円";
-  bands: readonly [SegmentBand, SegmentBand];
-  elimination: number;
-  operatingIncome: number;
+  periods: readonly [SegmentCompositionPeriodView, SegmentCompositionPeriodView];
   source: SourceRef;
-  note: string;
 };
 
-export function calculateSegmentShares(
-  values: readonly { key: SegmentKey; label: string; value: number }[],
-  total: number,
-): SegmentShare[] {
-  if (!Number.isInteger(total) || total <= 0) {
-    throw new Error("Total must be a positive integer");
-  }
+export function buildSignedSegmentStack(
+  segments: readonly SegmentEntry[],
+  key: SegmentMetricKey,
+): SignedSegmentStack {
+  const label = key === "revenue" ? "営業収益" : "営業利益";
+  let positiveTotal = 0;
+  let negativeTotal = 0;
 
-  let sumValue = 0;
-  const seenKeys = new Set<SegmentKey>();
-  for (const item of values) {
-    if (!Number.isInteger(item.value) || item.value < 0) {
-      throw new Error("Segment value must be a non-negative integer");
+  const stack = segments.map((segment) => {
+    const value = segment[key];
+    if (value >= 0) {
+      const start = positiveTotal;
+      positiveTotal += value;
+      return { key: segment.key, label: segment.label, value, start, end: positiveTotal };
     }
-    if (seenKeys.has(item.key)) {
-      throw new Error(`Duplicate segment key: ${item.key}`);
-    }
-    seenKeys.add(item.key);
-    sumValue += item.value;
-  }
 
-  if (sumValue !== total) {
-    throw new Error(`Sum of segment values (${sumValue}) must equal total (${total})`);
-  }
-
-  const sortedValues = [...values].sort(
-    (a, b) => segmentKeys.indexOf(a.key) - segmentKeys.indexOf(b.key),
-  );
-
-  const items = sortedValues.map((item) => {
-    const product = item.value * 1000;
-    const base = Math.floor(product / total);
-    const remainder = product % total;
-    return {
-      ...item,
-      base,
-      remainder,
-      rawPercent: (item.value * 100) / total,
-    };
+    const start = negativeTotal;
+    negativeTotal += value;
+    return { key: segment.key, label: segment.label, value, start, end: negativeTotal };
   });
 
-  const sumBase = items.reduce((acc, item) => acc + item.base, 0);
-  const diff = 1000 - sumBase;
-
-  // sort items for distribution: remainder descending, then fixed order (segmentKeys index)
-  const sortedIndices = items
-    .map((item, idx) => ({ ...item, idx }))
-    .sort((a, b) => {
-      if (b.remainder !== a.remainder) {
-        return b.remainder - a.remainder;
-      }
-      return segmentKeys.indexOf(a.key) - segmentKeys.indexOf(b.key);
-    })
-    .map((item) => item.idx);
-
-  const distributed = new Set<number>();
-  for (let i = 0; i < diff; i++) {
-    const idx = sortedIndices[i];
-    if (idx !== undefined) {
-      distributed.add(idx);
-    }
-  }
-
-  return items.map((item, idx) => {
-    const tenths = item.base + (distributed.has(idx) ? 1 : 0);
-    return {
-      key: item.key,
-      label: item.label,
-      value: item.value,
-      rawPercent: item.rawPercent,
-      tenths,
-      percent: tenths / 10,
-    };
-  });
+  return {
+    key,
+    label,
+    segments: stack,
+    positiveTotal,
+    negativeTotal,
+    netTotal: positiveTotal + negativeTotal,
+  };
 }
 
 export function buildSegmentComposition(composition: SegmentComposition): SegmentCompositionView {
   const parsed = segmentCompositionSchema.parse(composition);
-
-  const revenueValues = parsed.segments.map((s) => ({
-    key: s.key,
-    label: s.label,
-    value: s.revenue,
-  }));
-  const revenueShares = calculateSegmentShares(revenueValues, parsed.totals.revenue);
-
-  const incomeValues = parsed.segments.map((s) => ({
-    key: s.key,
-    label: s.label,
-    value: s.operatingIncome,
-  }));
-  const incomeShares = calculateSegmentShares(incomeValues, parsed.totals.segmentProfit);
-
-  const revenueBand: SegmentBand = {
-    key: "revenue",
-    label: "営業収益",
-    total: parsed.totals.revenue,
-    shares: revenueShares,
-    denominatorNote: `連結営業収益 ${parsed.totals.revenue.toLocaleString()} 百万円`,
-  };
-
-  const incomeBand: SegmentBand = {
-    key: "operatingIncome",
-    label: "営業利益",
-    total: parsed.totals.segmentProfit,
-    shares: incomeShares,
-    denominatorNote: `セグメント利益合計 ${parsed.totals.segmentProfit.toLocaleString()} 百万円`,
-  };
+  const periods = parsed.periods.map((period) => ({
+    ...period,
+    bands: [
+      buildSignedSegmentStack(period.segments, "revenue"),
+      buildSignedSegmentStack(period.segments, "operatingIncome"),
+    ] as const,
+  })) as unknown as SegmentCompositionView["periods"];
 
   return {
-    periodLabel: parsed.periodLabel,
     unit: parsed.unit,
-    bands: [revenueBand, incomeBand],
-    elimination: parsed.totals.elimination,
-    operatingIncome: parsed.totals.operatingIncome,
-    source: parsed.source,
-    note: parsed.note,
+    periods,
+    source: parsed.periods[1].source,
   };
 }

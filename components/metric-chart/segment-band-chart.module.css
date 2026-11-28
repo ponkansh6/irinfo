@@ -2,10 +2,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  margin: 0;
+  margin: 0 auto;
   min-width: 0;
   width: min(100%, 772px);
-  margin-inline: auto;
   padding: var(--space-5);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -20,155 +19,152 @@
   margin: 0;
 }
 
-.period {
+.periods {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
   color: var(--color-muted);
   font-family: var(--font-mono);
   font-size: 0.8125rem;
-  margin: 0;
 }
 
-.bands {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin-top: var(--space-2);
+.panels {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
 }
 
-.bandRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
+.metricPanel {
+  min-width: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
 }
 
-.bandLabel {
-  flex: 0 0 5.5rem;
-  font-family: var(--font-sans);
-  font-size: 0.8125rem;
-  font-weight: 600;
+.metricHeading {
+  margin: 0 0 var(--space-2);
   color: var(--color-ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
 }
 
-.track {
-  display: flex;
-  flex: 1;
-  height: 44px;
-  background: var(--color-surface-alt);
-  position: relative;
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.gridLine {
+  stroke: color-mix(in srgb, var(--color-ink) 28%, var(--color-surface));
+  stroke-width: 1;
+}
+
+.zeroLine {
+  stroke: var(--color-ink);
+  stroke-width: 2;
+}
+
+.tickLabel,
+.tickLabelCompact,
+.periodYear,
+.periodQuarter,
+.unitLabel {
+  fill: var(--color-muted);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tickLabelCompact {
+  display: none;
+}
+
+.periodYear {
+  fill: var(--color-ink);
+  font-weight: 600;
+}
+
+.periodQuarter {
+  font-size: 11px;
+}
+
+.unitLabel {
+  font-size: 12px;
 }
 
 .segment {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  position: relative;
-  overflow: hidden;
-  box-shadow: inset -2px 0 0 var(--color-surface);
-}
-
-.segment:last-child {
-  box-shadow: none;
+  stroke: var(--color-surface);
+  stroke-width: 1.5;
 }
 
 .segmentIct {
-  background-color: var(--segment-ict);
+  fill: var(--segment-ict);
 }
 
 .segmentGlobal {
-  background-color: var(--segment-global);
+  fill: var(--segment-global);
 }
 
 .segmentRegional {
-  background-color: var(--segment-regional);
+  fill: var(--segment-regional);
 }
 
 .segmentOther {
-  background-color: var(--segment-other);
-}
-
-.inlineLabel {
-  color: #ffffff;
-  font-family: var(--font-sans);
-  font-size: 0.625rem;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  padding-inline: 2px;
+  fill: var(--segment-other);
 }
 
 .legend {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2) var(--space-4);
   list-style: none;
-  margin: var(--space-3) 0 0;
-  padding: 0;
+  margin: 0;
+  padding: var(--space-2) 0 0;
+  border-top: 1px solid var(--color-border);
 }
 
 .legendItem {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-2);
-  font-size: 0.75rem;
+  color: var(--color-ink);
   font-family: var(--font-sans);
-  min-width: 0;
-}
-
-.legendLeft {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
+  font-size: 0.8125rem;
 }
 
 .swatch {
-  width: 10px;
-  height: 10px;
-  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  flex: 0 0 12px;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 24%, transparent);
 }
 
 .swatchIct {
-  background-color: var(--segment-ict);
+  background: var(--segment-ict);
 }
 
 .swatchGlobal {
-  background-color: var(--segment-global);
+  background: var(--segment-global);
 }
 
 .swatchRegional {
-  background-color: var(--segment-regional);
+  background: var(--segment-regional);
 }
 
 .swatchOther {
-  background-color: var(--segment-other);
+  background: var(--segment-other);
 }
 
-.legendName {
-  color: var(--color-ink);
-  font-weight: 500;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.legendValues {
+.caption {
   color: var(--color-muted);
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  flex-shrink: 0;
+  font-size: 0.875rem;
+  line-height: 1.6;
 }
 
-.reconciliation {
-  color: var(--color-ink);
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  margin: 0;
-}
-
-.noteText {
-  margin: var(--space-2) 0 0;
+.caption p {
+  margin: 0 0 var(--space-2);
 }
 
 .details {
@@ -213,11 +209,15 @@
   margin-top: var(--space-2);
 }
 
-.caption {
-  color: var(--color-muted);
-  font-size: 0.875rem;
-  line-height: 1.6;
-  margin: 0;
+.detailNote {
+  color: var(--color-ink);
+  margin: 0 0 var(--space-2);
+}
+
+.reconciliation {
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .visuallyHidden {
@@ -232,67 +232,109 @@
   border: 0;
 }
 
-@media (max-width: 719px) {
-  .inlineLabelLow {
-    display: none;
-  }
-}
-
 @media (max-width: 480px) {
   .figure {
     padding: var(--space-4);
   }
 
-  .bandRow {
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--space-1);
+  .chart {
+    min-width: 0;
   }
 
-  .bandLabel {
-    flex: none;
-  }
-
-  .track {
-    flex: none;
-    height: 36px;
-  }
-
-  .inlineLabel {
+  .tickLabel {
     display: none;
   }
 
+  .tickLabelCompact {
+    display: block;
+    font-size: 18px;
+  }
+
+  .periodYear {
+    font-size: 19px;
+  }
+
+  .periodQuarter {
+    font-size: 15px;
+  }
+
+  .unitLabel {
+    font-size: 16px;
+  }
+
   .legend {
-    grid-template-columns: 1fr;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detailsSummary::after {
+    transition: none;
   }
 }
 
 @media (forced-colors: active) {
   .segment {
-    border: 1px solid CanvasText;
+    fill: Canvas;
+    stroke: CanvasText;
+    stroke-width: 2;
   }
-  .swatchIct {
-    border: 1px solid CanvasText;
+
+  .segmentGlobal {
+    stroke-dasharray: 5 2;
   }
-  .swatchGlobal {
-    border: 1px dashed CanvasText;
+
+  .segmentRegional {
+    stroke-dasharray: 1 2;
   }
-  .swatchRegional {
-    border: 1px dotted CanvasText;
+
+  .segmentOther {
+    stroke-dasharray: 6 2 1 2;
   }
+
+  .zeroLine,
+  .gridLine {
+    stroke: CanvasText;
+  }
+
+  .tickLabel,
+  .tickLabelCompact,
+  .periodYear,
+  .periodQuarter,
+  .unitLabel {
+    fill: CanvasText;
+  }
+
+  .swatchIct,
+  .swatchGlobal,
+  .swatchRegional,
   .swatchOther {
-    border: 3px double CanvasText;
+    background: Canvas;
+    border-color: CanvasText;
   }
-  .inlineLabel,
-  .legendName,
-  .legendValues,
-  .reconciliation,
-  .detailsSummary,
+
+  .swatchGlobal {
+    border-style: dashed;
+  }
+
+  .swatchRegional {
+    border-style: dotted;
+  }
+
+  .swatchOther {
+    border-style: double;
+    border-width: 3px;
+  }
+
+  .caption,
+  .legendItem,
+  .metricHeading,
   .title,
-  .period,
-  .bandLabel,
-  .caption {
+  .periods,
+  .detailsSummary,
+  .reconciliation {
     color: CanvasText;
   }
 }
