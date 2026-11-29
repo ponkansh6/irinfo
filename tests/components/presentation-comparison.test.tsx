@@ -182,12 +182,14 @@ describe("PresentationComparison", () => {
           source: PREVIOUS_CONFERENCE_URL,
           headlinePrefix: "営業増益・持分法：",
           insights: [/営業利益.*持分法投資損益/, /金融収益.*金融費用.*相殺/, /税負担.*伸びを抑え/],
+          absentInsights: [],
         },
         {
           heading: "当期（2026年度第2四半期）",
           source: CURRENT_CONFERENCE_URL,
           headlinePrefix: "営業減益：",
           insights: [/営業利益.*約1,150億円減少.*減少の主因/, /税負担.*減益を一部和らげ/, /非支配持分.*減益を一部和らげ/],
+          absentInsights: [],
         },
       ],
     },
@@ -200,13 +202,32 @@ describe("PresentationComparison", () => {
           heading: "前期（2026年12月期 第2四半期）",
           source: RAKUTEN_PRESENTATION_COMPARISON_SOURCE_URLS.previousTranscript,
           headlinePrefix: "税効果：",
-          insights: [/税効果.*金融損益.*194億円/, /税引前利益は5億円/, /(?:マイナス)?267億円の税金費用が連結黒字を支え/, /463億円/, /約8割/, /通期.*黒字化.*翌期/],
+          absentInsights: [],
+          insights: [
+            /税金費用がマイナス267億円.*連結利益は272億円/,
+            /親会社帰属利益は77億円の黒字/,
+            /営業利益200億円の大半は金融損益の赤字194億円で相殺/,
+            /税引前利益は5億円の小幅黒字/,
+            /金融損益の赤字194億円/,
+            /改善587億円/,
+            /法人所得税費用の改善が463億円（約8割）を占めた/,
+            /CFOは.*税金関連取引.*通期黒字化は翌期の目標/,
+          ],
         },
         {
           heading: "当期（2026年12月期 第3四半期）",
           source: RAKUTEN_PRESENTATION_COMPARISON_SOURCE_URLS.currentTranscript,
           headlinePrefix: "金融損益：",
-          insights: [/金融損益.*407億円悪化/, /営業利益の315億円増益を上回/, /税費用も286億円増/, /親会社帰属損失は358億円拡大/],
+          secondHeadlinePrefix: "税負担：",
+          insights: [
+            /営業利益395億円/,
+            /金融損益の赤字376億円/,
+            /持分法損失6億円/,
+            /税引前利益は13億円の小幅黒字/,
+            /税金費用488億円で連結損失475億円となり/,
+            /非支配持分に帰属する利益152億円.*親会社帰属損失は627億円/,
+          ],
+          absentInsights: [/前年差/, /前年同期/, /407億円/, /315億円/, /286億円/, /358億円拡大/],
         },
       ],
     },
@@ -220,12 +241,13 @@ describe("PresentationComparison", () => {
       .closest("section");
     expect(resultsSection).not.toBeNull();
 
-    for (const { heading, source, headlinePrefix, insights } of terms) {
-      const term = within(resultsSection as HTMLElement).getByRole("heading", {
+    for (const termConfig of terms) {
+      const { heading, source, headlinePrefix, insights, absentInsights } = termConfig;
+      const termHeading = within(resultsSection as HTMLElement).getByRole("heading", {
         level: 4,
         name: heading,
       });
-      const article = term.closest("article");
+      const article = termHeading.closest("article");
       expect(article).not.toBeNull();
 
       const attributableHeading = within(article as HTMLElement).getByRole("heading", {
@@ -238,9 +260,16 @@ describe("PresentationComparison", () => {
       const firstItem = (attributableBlock as HTMLElement).querySelector("li");
       expect(firstItem).not.toBeNull();
       expect(firstItem?.textContent?.trim()).toMatch(new RegExp(`^${headlinePrefix}`));
+      if ("secondHeadlinePrefix" in termConfig) {
+        const secondItem = (attributableBlock as HTMLElement).querySelectorAll("li")[1];
+        expect(secondItem?.textContent?.trim()).toMatch(new RegExp(`^${termConfig.secondHeadlinePrefix}`));
+      }
       const explanation = (attributableBlock as HTMLElement).textContent ?? "";
       for (const insight of insights) {
         expect(explanation).toMatch(insight);
+      }
+      for (const insight of absentInsights) {
+        expect(explanation).not.toMatch(insight);
       }
 
       const sourcesHeading = screen.getByRole("heading", {

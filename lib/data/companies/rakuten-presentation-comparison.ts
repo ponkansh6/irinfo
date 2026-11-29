@@ -57,19 +57,20 @@ const segmentText = (segments: readonly { text: string }[]) =>
   segments.map((segment) => segment.text).join("");
 
 const q2AttributableLanding = [
-  text("税効果：営業利益"), metric("200億円"), text("の大半を金融損益の赤字"), metric("194億円"), text("が相殺し、持分法損失"), metric("1億円"), text("も加えると税引前利益は"), metric("5億円"), text("にとどまった。マイナス"), metric("267億円"), text("の税金費用が連結黒字を支え、非支配持分への配分後の親会社帰属利益は"), metric("77億円"), text("だった。"),
+  text("税効果：税金費用がマイナス"), metric("267億円"), text("となり、連結利益は"), metric("272億円"), text("。非支配持分に帰属する利益を除いた親会社帰属利益は"), metric("77億円"), text("の黒字。営業利益"), metric("200億円"), text("の大半は金融損益の赤字"), metric("194億円"), text("で相殺され、税引前利益は"), metric("5億円の小幅黒字"), text("にとどまった。"),
 ];
 
 const q2AttributableDrivers = [
-  text("税費用：前年差の改善"), metric("587億円"), text("のうち"), metric("463億円"), text("（約8割）を占める最大の寄与。CFOは税金関連取引によるマイナスの税金費用に言及し、通期の親会社帰属黒字化は翌期の目標とした。"),
+  text("前年差：親会社帰属利益の改善"), metric("587億円"), text("のうち、法人所得税費用の改善が"), metric("463億円"), text("（約8割）を占めた。説明会でCFOは、税費用がマイナスとなった背景に税金関連取引を挙げ、親会社帰属利益の通期黒字化は翌期の目標だと説明した。"),
 ];
 
-const q3AttributableDrivers = [
-  text("金融損益：前年差"), metric("407億円悪化"), text("し、営業利益の"), metric("315億円増益"), text("を上回る最大の減益要因。税費用も"), metric("286億円増"), text("え、親会社帰属損失は"), metric("358億円拡大"), text("した。"),
-];
-
-const q3AttributableLanding = [
-  text("当期着地：営業利益"), metric("395億円"), text("に金融損益"), metric("376億円の赤字"), text("と持分法損失"), metric("6億円"), text("を反映して税引前利益は"), metric("13億円の黒字"), text("。税金費用"), metric("488億円"), text("で連結損失"), metric("475億円"), text("となり、非支配持分への"), metric("152億円"), text("の配分後に親会社帰属損失は"), metric("627億円"), text("となった。税費用増の個別要因は確認できていない。"),
+const q3AttributableBridge = [
+  [
+    text("金融損益：営業利益"), metric("395億円"), text("のほぼ全額が、金融損益の赤字"), metric("376億円"), text("と持分法損失"), metric("6億円"), text("で相殺され、税引前利益は"), metric("13億円の小幅黒字"), text("にとどまった。"),
+  ],
+  [
+    text("税負担：税金費用"), metric("488億円"), text("で連結損失"), metric("475億円"), text("となり、非支配持分に帰属する利益"), metric("152億円"), text("を除くと、親会社帰属損失は"), metric("627億円"), text("となった。"),
+  ],
 ];
 
 export const rakutenPresentationComparison: PresentationComparison<"2026-11-29"> =
@@ -153,7 +154,7 @@ export const rakutenPresentationComparison: PresentationComparison<"2026-11-29">
         termLabel: "当期",
         periodLabel: "2026年12月期 第3四半期",
         statement:
-          `売上収益は第3四半期として過去最高、Non-GAAP営業利益はMNO開始後の過去最高。売上収益は対前年+10.9%、EBITDAは1,235億円で第3四半期として過去最高。Non-GAAP営業利益は486億円（+25.9%）、IFRS営業利益は395億円（+396.3%）。インターネットサービスは、ふるさと納税駆け込み需要の反動と投資事業の一部株式の評価損で減益となった。フィンテック：売上収益+22.1%と増収を牽引した。モバイル：契約回線数の増加で売上収益+18.3%。楽天モバイルの売上収益は+17.1%。インターネットサービス：ふるさと納税を除く国内EC流通総額は+9.0%と好調に推移した。フィンテック：Non-GAAP営業利益は680億円（+23.7%）。モバイル：Non-GAAP営業損失は287億円と前年から100億円改善した。インターネットサービス：投資事業を除くNon-GAAP営業利益は+20.1%と増益基調。事業別の要因は会社説明のNon-GAAP指標。${segmentText(q3AttributableDrivers)}${segmentText(q3AttributableLanding)}`,
+          `売上収益は第3四半期として過去最高、Non-GAAP営業利益はMNO開始後の過去最高。売上収益は対前年+10.9%、EBITDAは1,235億円で第3四半期として過去最高。Non-GAAP営業利益は486億円（+25.9%）、IFRS営業利益は395億円（+396.3%）。インターネットサービスは、ふるさと納税駆け込み需要の反動と投資事業の一部株式の評価損で減益となった。フィンテック：売上収益+22.1%と増収を牽引した。モバイル：契約回線数の増加で売上収益+18.3%。楽天モバイルの売上収益は+17.1%。インターネットサービス：ふるさと納税を除く国内EC流通総額は+9.0%と好調に推移した。フィンテック：Non-GAAP営業利益は680億円（+23.7%）。モバイル：Non-GAAP営業損失は287億円と前年から100億円改善した。インターネットサービス：投資事業を除くNon-GAAP営業利益は+20.1%と増益基調。事業別の要因は会社説明のNon-GAAP指標。${segmentText(q3AttributableBridge.flat())}`,
         lead: [text("売上収益は第3四半期として過去最高、Non-GAAP営業利益はMNO開始後の過去最高"), text("。")],
         blocks: [
           {
@@ -209,7 +210,7 @@ export const rakutenPresentationComparison: PresentationComparison<"2026-11-29">
           {
             label: "帰属利益減益要因",
             paragraphs: [],
-            items: [q3AttributableDrivers, q3AttributableLanding],
+            items: q3AttributableBridge,
             profitAnalysis: {
               role: "attributable", metric: "profitAttributableToOwners", direction: "lossWidened", accountingBasis: "IFRS",
               evidence: ["calculatedBridge"],
