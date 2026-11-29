@@ -80,14 +80,18 @@ function collectSources(entries: readonly AnyComparisonEntry[]): SourceRef<strin
 }
 
 function getProfitEvidenceLabel(analysis: ProfitAnalysis): string {
+  const period = analysis.period.basis === "quarter" ? "四半期" : "累計";
+
+  if (analysis.role === "operating") {
+    return `増減の基準: IFRS営業利益・${period}比較 ／ 要因: 会社の説明`;
+  }
+
   const evidence = analysis.evidence.map((item) =>
     item === "companyAssertion" ? "会社の説明" : "決算数値からの計算",
   );
   const uniqueEvidence = [...new Set(evidence)];
-  const period = analysis.period.basis === "quarter" ? "四半期" : "累計";
-  const metric = analysis.role === "operating" ? "IFRS営業利益" : "IFRS親会社帰属利益";
 
-  return `${metric}・${period}比較 ／ 根拠: ${uniqueEvidence.join("・")}`;
+  return `IFRS親会社帰属利益・${period}比較 ／ 根拠: ${uniqueEvidence.join("・")}`;
 }
 
 function getGroupedSources(comparison: AnyPresentationComparison) {

@@ -43,6 +43,7 @@ describe("PresentationComparison", () => {
       presentation: nttPresentation,
       termHeading: "前期（2026年度第1四半期）",
       profitHeadings: ["営業増益要因", "帰属利益増益要因"],
+      operatingBasis: "増減の基準: IFRS営業利益・四半期比較",
     },
     {
       company: "NTT",
@@ -50,6 +51,7 @@ describe("PresentationComparison", () => {
       presentation: nttPresentation,
       termHeading: "当期（2026年度第2四半期）",
       profitHeadings: ["営業減益要因", "帰属利益減益要因"],
+      operatingBasis: "増減の基準: IFRS営業利益・累計比較",
     },
     {
       company: "楽天",
@@ -57,6 +59,7 @@ describe("PresentationComparison", () => {
       presentation: rakutenPresentation,
       termHeading: "前期（2026年12月期 第2四半期）",
       profitHeadings: ["営業増益要因", "帰属利益増益要因"],
+      operatingBasis: "増減の基準: IFRS営業利益・四半期比較",
     },
     {
       company: "楽天",
@@ -64,8 +67,9 @@ describe("PresentationComparison", () => {
       presentation: rakutenPresentation,
       termHeading: "当期（2026年12月期 第3四半期）",
       profitHeadings: ["営業増益要因", "帰属利益減益要因"],
+      operatingBasis: "増減の基準: IFRS営業利益・四半期比較",
     },
-  ])("$company $termHeading は営業利益と帰属利益の方向を独立表示する", ({ comparison, presentation, termHeading, profitHeadings }) => {
+  ])("$company $termHeading は営業利益と帰属利益の方向を独立表示する", ({ company, comparison, presentation, termHeading, profitHeadings, operatingBasis }) => {
     render(<PresentationComparison comparison={comparison} presentation={presentation} />);
 
     const resultsSection = screen
@@ -83,6 +87,22 @@ describe("PresentationComparison", () => {
       .map((heading) => heading.textContent);
     expect(blockHeadings.slice(-2)).toEqual(profitHeadings);
     expect(blockHeadings).toHaveLength(4);
+
+    const operatingHeading = within(article as HTMLElement).getByRole("heading", {
+      level: 5,
+      name: /営業(?:増益|減益)要因/,
+    });
+    const operatingBlock = operatingHeading.parentElement;
+    expect(operatingBlock).not.toBeNull();
+    expect(operatingBlock).not.toHaveTextContent(/IFRS営業利益は[\d,]+百万円から[\d,]+百万円へ/);
+    expect(operatingBlock).toHaveTextContent(operatingBasis);
+    if (company === "楽天") {
+      expect(operatingBlock).toHaveTextContent(/Non-GAAP営業利益/);
+    } else if (termHeading.startsWith("前期")) {
+      expect(operatingBlock).toHaveTextContent(/増益側：スマートライフ事業とデータグループが増益/);
+    } else {
+      expect(operatingBlock).toHaveTextContent(/減益の主因は/);
+    }
   });
 
   it("楽天Q3の予想要因・バッジ・比較資料リンクを利益ブロック追加後も保つ", () => {
@@ -160,12 +180,14 @@ describe("PresentationComparison", () => {
         {
           heading: "前期（2026年度第1四半期）",
           source: PREVIOUS_CONFERENCE_URL,
-          evidence: undefined,
+          headlinePrefix: "営業増益・持分法：",
+          insights: [/営業利益.*持分法投資損益/, /金融収益.*金融費用.*相殺/, /税負担.*伸びを抑え/],
         },
         {
           heading: "当期（2026年度第2四半期）",
           source: CURRENT_CONFERENCE_URL,
-          evidence: undefined,
+          headlinePrefix: "営業減益：",
+          insights: [/営業利益.*約1,150億円減少.*減少の主因/, /税負担.*減益を一部和らげ/, /非支配持分.*減益を一部和らげ/],
         },
       ],
     },
@@ -177,16 +199,18 @@ describe("PresentationComparison", () => {
         {
           heading: "前期（2026年12月期 第2四半期）",
           source: RAKUTEN_PRESENTATION_COMPARISON_SOURCE_URLS.previousTranscript,
-          evidence: /繰越欠損金が将来の課税所得を相殺しうる/,
+          headlinePrefix: "税効果：",
+          insights: [/税効果.*金融損益.*194億円/, /税引前利益は5億円/, /(?:マイナス)?267億円の税金費用が連結黒字を支え/, /463億円/, /約8割/, /通期.*黒字化.*翌期/],
         },
         {
           heading: "当期（2026年12月期 第3四半期）",
           source: RAKUTEN_PRESENTATION_COMPARISON_SOURCE_URLS.currentTranscript,
-          evidence: /カード・証券の資金調達をグループ内に取り込み/,
+          headlinePrefix: "金融損益：",
+          insights: [/金融損益.*407億円悪化/, /営業利益の315億円増益を上回/, /税費用も286億円増/, /親会社帰属損失は358億円拡大/],
         },
       ],
     },
-  ])("$company の帰属利益要因に定性的な説明を織り込み、参考資料を示す", ({ comparison, presentation, terms }) => {
+  ])("$company の帰属利益要因で着地を左右した要素を説明し、参考資料を示す", ({ comparison, presentation, terms }) => {
     render(<PresentationComparison comparison={comparison} presentation={presentation} />);
 
     expect(screen.queryByRole("heading", { name: "会社説明・質疑応答" })).not.toBeInTheDocument();
@@ -196,7 +220,7 @@ describe("PresentationComparison", () => {
       .closest("section");
     expect(resultsSection).not.toBeNull();
 
-    for (const { heading, source, ...details } of terms) {
+    for (const { heading, source, headlinePrefix, insights } of terms) {
       const term = within(resultsSection as HTMLElement).getByRole("heading", {
         level: 4,
         name: heading,
@@ -211,8 +235,12 @@ describe("PresentationComparison", () => {
       const attributableBlock = attributableHeading.parentElement;
       expect(attributableBlock).not.toBeNull();
       expect(attributableBlock).not.toBeEmptyDOMElement();
-      if (details.evidence) {
-        expect(within(attributableBlock as HTMLElement).getByText(details.evidence)).toBeInTheDocument();
+      const firstItem = (attributableBlock as HTMLElement).querySelector("li");
+      expect(firstItem).not.toBeNull();
+      expect(firstItem?.textContent?.trim()).toMatch(new RegExp(`^${headlinePrefix}`));
+      const explanation = (attributableBlock as HTMLElement).textContent ?? "";
+      for (const insight of insights) {
+        expect(explanation).toMatch(insight);
       }
 
       const sourcesHeading = screen.getByRole("heading", {
