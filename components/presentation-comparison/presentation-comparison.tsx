@@ -71,7 +71,12 @@ function collectSources(entries: readonly AnyComparisonEntry[]): SourceRef<strin
     ),
   ]);
 
-  return [...new Map(sources.map((source) => [source.url, source])).values()];
+  const sourceByUrl = new Map<string, SourceRef<string>>();
+  for (const source of sources) {
+    // Keep the established entry label when a qualitative citation repeats its URL.
+    if (!sourceByUrl.has(source.url)) sourceByUrl.set(source.url, source);
+  }
+  return [...sourceByUrl.values()];
 }
 
 function getProfitEvidenceLabel(analysis: ProfitAnalysis): string {

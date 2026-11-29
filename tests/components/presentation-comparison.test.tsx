@@ -151,6 +151,84 @@ describe("PresentationComparison", () => {
     }
   });
 
+  it.each([
+    {
+      company: "NTT",
+      comparison: presentationComparison,
+      presentation: nttPresentation,
+      terms: [
+        {
+          heading: "前期（2026年度第1四半期）",
+          source: PREVIOUS_CONFERENCE_URL,
+          evidence: undefined,
+        },
+        {
+          heading: "当期（2026年度第2四半期）",
+          source: CURRENT_CONFERENCE_URL,
+          evidence: undefined,
+        },
+      ],
+    },
+    {
+      company: "楽天",
+      comparison: rakutenPresentationComparison,
+      presentation: rakutenPresentation,
+      terms: [
+        {
+          heading: "前期（2026年12月期 第2四半期）",
+          source: RAKUTEN_PRESENTATION_COMPARISON_SOURCE_URLS.previousTranscript,
+          evidence: /繰越欠損金が将来の課税所得を相殺しうる/,
+        },
+        {
+          heading: "当期（2026年12月期 第3四半期）",
+          source: RAKUTEN_PRESENTATION_COMPARISON_SOURCE_URLS.currentTranscript,
+          evidence: /カード・証券の資金調達をグループ内に取り込み/,
+        },
+      ],
+    },
+  ])("$company の帰属利益要因に定性的な説明を織り込み、参考資料を示す", ({ comparison, presentation, terms }) => {
+    render(<PresentationComparison comparison={comparison} presentation={presentation} />);
+
+    expect(screen.queryByRole("heading", { name: "会社説明・質疑応答" })).not.toBeInTheDocument();
+
+    const resultsSection = screen
+      .getByRole("heading", { level: 3, name: "決算に対する会社スタンス" })
+      .closest("section");
+    expect(resultsSection).not.toBeNull();
+
+    for (const { heading, source, ...details } of terms) {
+      const term = within(resultsSection as HTMLElement).getByRole("heading", {
+        level: 4,
+        name: heading,
+      });
+      const article = term.closest("article");
+      expect(article).not.toBeNull();
+
+      const attributableHeading = within(article as HTMLElement).getByRole("heading", {
+        level: 5,
+        name: /帰属利益(?:増益|減益)要因/,
+      });
+      const attributableBlock = attributableHeading.parentElement;
+      expect(attributableBlock).not.toBeNull();
+      expect(attributableBlock).not.toBeEmptyDOMElement();
+      if (details.evidence) {
+        expect(within(attributableBlock as HTMLElement).getByText(details.evidence)).toBeInTheDocument();
+      }
+
+      const sourcesHeading = screen.getByRole("heading", {
+        level: 4,
+        name: "比較セクションの出典",
+      });
+      const sources = sourcesHeading.closest("details");
+      expect(sources).not.toBeNull();
+      expect(
+        within(sources as HTMLElement)
+          .getAllByRole("link")
+          .some((link) => link.getAttribute("href") === source),
+      ).toBe(true);
+    }
+  });
+
   it("前期→当期の遷移バーが表示されない", () => {
     const { container } = render(<PresentationComparison comparison={presentationComparison} presentation={nttPresentation} />);
     expect(container.querySelector('[class*="changeFlow"]')).toBeNull();
