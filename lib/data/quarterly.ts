@@ -100,6 +100,20 @@ const defaultMetricLabels: Readonly<Record<QuarterlyMetricKey, string>> = {
 
 const DERIVATION_NOTE = "累計値の差し引きで算出";
 
+function parseQuarterPeriod(periodId: string): {
+  fiscalYear: number;
+  quarter: 1 | 2 | 3 | 4;
+} {
+  const match = periodId.match(/^fy(\d+)-q([1-4])$/);
+  if (!match) {
+    throw new Error(`四半期IDが不正です: ${periodId}`);
+  }
+  return {
+    fiscalYear: Number(match[1]),
+    quarter: Number(match[2]) as 1 | 2 | 3 | 4,
+  };
+}
+
 function previousCumulativePeriodId(
   periodId: QuarterPeriodId,
 ): QuarterPeriodId | null {
@@ -164,31 +178,38 @@ function findRecord(
   return parsed.data;
 }
 
-export function deriveQuarterlyValues<PId extends string = QuarterPeriodId>(
+export function deriveQuarterlyValues(
   records: readonly CumulativeRecord[],
   metricKey: QuarterlyMetricKey,
-  config: QuarterlyConfig<PId> = defaultNttQuarterlyConfig as unknown as QuarterlyConfig<PId>,
-): readonly DerivedQuarterValue<PId>[] {
-  return config.periodIds.map((periodId) => {
+): readonly DerivedQuarterValue<QuarterPeriodId>[];
+export function deriveQuarterlyValues<PId extends string>(
+  records: readonly CumulativeRecord[],
+  metricKey: QuarterlyMetricKey,
+  config: QuarterlyConfig<PId>,
+): readonly DerivedQuarterValue<PId>[];
+export function deriveQuarterlyValues(
+  records: readonly CumulativeRecord[],
+  metricKey: QuarterlyMetricKey,
+  config?: QuarterlyConfig<any>,
+): readonly DerivedQuarterValue<any>[] {
+  const quarterlyConfig = config ?? defaultNttQuarterlyConfig;
+  return quarterlyConfig.periodIds.map((periodId) => {
+    const { fiscalYear, quarter } = parseQuarterPeriod(periodId);
     const currentId = periodId;
     const current = findRecord(records, currentId, metricKey);
-    const previousId = config.previousCumulativePeriodId(periodId);
+    const previousId = quarterlyConfig.previousCumulativePeriodId(periodId);
     const previous = previousId ? findRecord(records, previousId, metricKey) : null;
     const value = current.cumulativeValue - (previous?.cumulativeValue ?? 0);
     if (!Number.isInteger(value)) {
       throw new Error(`単独値が整数ではありません: ${periodId} / ${metricKey}`);
     }
 
-    const label = config.labelFor(periodId);
-    const match = periodId.match(/fy(\d+)-q([1-4])/);
-    const fiscalYear = match ? Number(match[1]) : 2024;
-    const quarter = match ? (Number(match[2]) as 1 | 2 | 3 | 4) : 1;
+    const label = quarterlyConfig.labelFor(periodId);
 
     const base = {
       periodId,
       label,
       fiscalYear,
-      quarter,
       metricKey,
       value,
       unit: "百万円" as const,
@@ -196,37 +217,53 @@ export function deriveQuarterlyValues<PId extends string = QuarterPeriodId>(
     };
 
     if (!previous) {
+      if (quarter !== 1) {
+        throw new Error(`前四半期の累計値設定が不足しています: ${periodId} / ${metricKey}`);
+      }
       return {
         ...base,
-        quarter: 1 as const,
+        quarter,
         derivedFrom: [currentId] as const,
         sources: [current.source] as const,
-      } as DerivedQuarterValue<PId>;
+      };
+    }
+
+    if (quarter === 1) {
+      throw new Error(`第1四半期に前四半期の累計値は設定できません: ${periodId} / ${metricKey}`);
     }
 
     return {
       ...base,
+      quarter,
       derivedFrom: [currentId, previousId] as const,
       sources: [current.source, previous.source] as const,
-    } as DerivedQuarterValue<PId>;
+    };
   });
 }
 
-export function getQuarterlySeries<PId extends string = QuarterPeriodId>(
+export function getQuarterlySeries(
   records: readonly CumulativeRecord[],
-  config: QuarterlyConfig<PId> = defaultNttQuarterlyConfig as unknown as QuarterlyConfig<PId>,
-): QuarterlySeries<PId>[] {
-  return config.metricKeys.map((key) => {
-    const points = deriveQuarterlyValues(records, key, config);
+): QuarterlySeries<QuarterPeriodId>[];
+export function getQuarterlySeries<PId extends string>(
+  records: readonly CumulativeRecord[],
+  config: QuarterlyConfig<PId>,
+): QuarterlySeries<PId>[];
+export function getQuarterlySeries(
+  records: readonly CumulativeRecord[],
+  config?: QuarterlyConfig<any>,
+): QuarterlySeries<any>[] {
+  const quarterlyConfig = config ?? defaultNttQuarterlyConfig;
+  return quarterlyConfig.metricKeys.map((key) => {
+    const points = deriveQuarterlyValues(records, key, quarterlyConfig);
     return {
       key,
-      label: config.metricLabels[key],
+      label: quarterlyConfig.metricLabels[key],
       unit: "百万円",
       points,
       sources: [...new Map(points.flatMap((point) => point.sources).map((source) => [source.url, source])).values()],
       note: DERIVATION_NOTE,
-      chart: config.chart,
-      latestNote: config.latestNote,
+      chart: quarterlyConfig.chart,
+      latestNote: quarterlyConfig.latestNote,
     };
   });
 }
@@ -285,9 +322,7 @@ export function buildFcfSeries<PId extends string = QuarterPeriodId>(
   });
 
   const points = config.periodIds.map((periodId, index) => {
-    const match = periodId.match(/fy(\d+)-q([1-4])/);
-    const fiscalYear = match ? Number(match[1]) : 2024;
-    const quarter = match ? (Number(match[2]) as 1 | 2 | 3 | 4) : 1;
+    const { fiscalYear, quarter } = parseQuarterPeriod(periodId);
     const cf = config.cashFlowValues[periodId];
 
     let previousCumulative = 0;

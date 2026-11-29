@@ -1,9 +1,15 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { PresentationComparison } from "@/components/presentation-comparison/presentation-comparison";
-import { presentationComparison, structuredStatement } from "@/lib/data/presentation-comparison";
+import {
+  presentationComparison,
+  RAKUTEN_PRESENTATION_COMPARISON_SOURCE_URLS,
+  structuredStatement,
+} from "@/lib/data/presentation-comparison";
 import type { PresentationComparison as PresentationComparisonData } from "@/lib/data/presentation-comparison";
 import { nttPresentation } from "@/lib/data/companies/ntt";
+import { rakutenPresentation } from "@/lib/data/companies/rakuten";
+import { rakutenPresentationComparison } from "@/lib/data/companies/rakuten-presentation-comparison";
 
 const PREVIOUS_URL = "https://group.ntt/jp/ir/library/presentation/2026/260806.pdf";
 const CURRENT_URL = "https://group.ntt/jp/ir/library/presentation/2026/261104.pdf";
@@ -28,6 +34,121 @@ describe("PresentationComparison", () => {
         name: "前期と当期の見解",
       }),
     ).toBeInTheDocument();
+  });
+
+  it.each([
+    {
+      company: "NTT",
+      comparison: presentationComparison,
+      presentation: nttPresentation,
+      termHeading: "前期（2026年度第1四半期）",
+      profitHeadings: ["営業増益要因", "帰属利益増益要因"],
+    },
+    {
+      company: "NTT",
+      comparison: presentationComparison,
+      presentation: nttPresentation,
+      termHeading: "当期（2026年度第2四半期）",
+      profitHeadings: ["営業減益要因", "帰属利益減益要因"],
+    },
+    {
+      company: "楽天",
+      comparison: rakutenPresentationComparison,
+      presentation: rakutenPresentation,
+      termHeading: "前期（2026年12月期 第2四半期）",
+      profitHeadings: ["営業増益要因", "帰属利益増益要因"],
+    },
+    {
+      company: "楽天",
+      comparison: rakutenPresentationComparison,
+      presentation: rakutenPresentation,
+      termHeading: "当期（2026年12月期 第3四半期）",
+      profitHeadings: ["営業増益要因", "帰属利益減益要因"],
+    },
+  ])("$company $termHeading は営業利益と帰属利益の方向を独立表示する", ({ comparison, presentation, termHeading, profitHeadings }) => {
+    render(<PresentationComparison comparison={comparison} presentation={presentation} />);
+
+    const resultsSection = screen
+      .getByRole("heading", { level: 3, name: "決算に対する会社スタンス" })
+      .closest("section");
+    expect(resultsSection).not.toBeNull();
+    const term = within(resultsSection as HTMLElement).getByRole("heading", {
+      level: 4,
+      name: termHeading,
+    });
+    const article = term.closest("article");
+    expect(article).not.toBeNull();
+    const blockHeadings = within(article as HTMLElement)
+      .getAllByRole("heading", { level: 5 })
+      .map((heading) => heading.textContent);
+    expect(blockHeadings.slice(-2)).toEqual(profitHeadings);
+    expect(blockHeadings).toHaveLength(4);
+  });
+
+  it("楽天Q3の予想要因・バッジ・比較資料リンクを利益ブロック追加後も保つ", () => {
+    render(
+      <PresentationComparison
+        comparison={rakutenPresentationComparison}
+        presentation={rakutenPresentation}
+      />,
+    );
+
+    const outlookSection = screen
+      .getByRole("heading", { level: 3, name: "今後の予想スタンス" })
+      .closest("section");
+    expect(outlookSection).not.toBeNull();
+    const currentOutlook = within(outlookSection as HTMLElement).getByRole("heading", {
+      level: 4,
+      name: "当期（2026年12月期 第3四半期）",
+    });
+    const outlookArticle = currentOutlook.closest("article");
+    expect(outlookArticle).not.toBeNull();
+    expect(
+      within(outlookArticle as HTMLElement)
+        .getAllByRole("heading", { level: 5 })
+        .map((heading) => heading.textContent),
+    ).toEqual(["予想サマリー", "増収予想要因", "増益予想要因"]);
+
+    const resultsSection = screen
+      .getByRole("heading", { level: 3, name: "決算に対する会社スタンス" })
+      .closest("section");
+    expect(resultsSection).not.toBeNull();
+    const currentResults = within(resultsSection as HTMLElement).getByRole("heading", {
+      level: 4,
+      name: "当期（2026年12月期 第3四半期）",
+    });
+    const resultsArticle = currentResults.closest("article");
+    expect(resultsArticle).not.toBeNull();
+    expect(
+      within(resultsArticle as HTMLElement).getByText(
+        "売上収益は第3四半期として過去最高、Non-GAAP営業利益はMNO開始後の過去最高",
+      ),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByRole("link", { name: "2026年12月期 第3四半期決算説明資料" }),
+    ).toHaveAttribute("href", RAKUTEN_PRESENTATION_COMPARISON_SOURCE_URLS.current);
+    expect(
+      screen.getByRole("link", { name: "2026年12月期 第3四半期決算説明会トランスクリプト" }),
+    ).toHaveAttribute("href", RAKUTEN_PRESENTATION_COMPARISON_SOURCE_URLS.currentTranscript);
+  });
+
+  it.each([
+    { company: "NTT", comparison: presentationComparison, presentation: nttPresentation },
+    { company: "楽天", comparison: rakutenPresentationComparison, presentation: rakutenPresentation },
+  ])("$company の利益分析根拠を期間別の集約出典に含める", ({ comparison, presentation }) => {
+    render(<PresentationComparison comparison={comparison} presentation={presentation} />);
+
+    const profitSources = comparison[0].previous.blocks.concat(comparison[0].current.blocks)
+      .flatMap((block) => block.profitAnalysis ? [block.profitAnalysis.source] : []);
+    const uniqueSources = [...new Map(profitSources.map((source) => [source.url, source])).values()];
+    for (const source of uniqueSources) {
+      const linksForSource = screen.getAllByRole("link").filter(
+        (link) => link.getAttribute("href") === source.url,
+      );
+      expect(linksForSource).toHaveLength(1);
+      expect(linksForSource[0]).toHaveAccessibleName(source.label);
+    }
   });
 
   it("前期→当期の遷移バーが表示されない", () => {

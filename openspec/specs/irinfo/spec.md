@@ -6,6 +6,8 @@
 - 比較データの決算スタンス前期/当期と予想スタンス前期側/当期は主出典に加え `additionalSources` を1件持つ。決算スタンス前期は 2026年度第1四半期決算について(社長記者会見)（https://group.ntt/jp/corporate/press_conference/2026/08/260806.html）、決算スタンス当期と予想スタンス当期は 2026年度第2四半期決算について(社長記者会見)（https://group.ntt/jp/corporate/press_conference/2026/11/261104.html）、予想スタンス前期側は 2025年度決算について(社長記者会見)（https://group.ntt/jp/corporate/press_conference/2026/05/260508.html）を追加出典とし、取得日は 2026-11-26。注目トピックには追加出典を付与しない。
 - `lib/data/presentation-comparison.ts`: 3観点×前期/当期の比較データと Zod スキーマ。各記述は確定稿の全文 `statement` に加え、`lead` と `blocks`（`label` / `paragraphs` / `items`）に分割した構造化本文を持つ。segment は `text` と任意の `emphasis`（`metric` / `turn`）からなる。当期の決算・予想スタンスは加筆後の全文を `statement` に持ち、加筆前の全文を `visualStatement` に保持する。`structuredStatement()` が `lead` → `blocks` の `paragraphs` / `items` の順に連結した本文は `statement` と完全一致し、不一致なら Zod 検証が失敗する。前期=2026年度第1四半期（https://group.ntt/jp/ir/library/presentation/2026/260806.pdf）、当期=2026年度第2四半期（https://group.ntt/jp/ir/library/presentation/2026/261104.pdf）、今後の予想スタンスの前期側=前々期・2025年度通期決算（https://group.ntt/jp/ir/library/presentation/2025/260508.pdf）。取得日はすべて 2026-11-26。
 
+- 利益要因を持つ実績ブロックの任意属性 `profitAnalysis` は、対象指標（営業利益/親会社所有者帰属利益）、方向、IFRS基準、比較期間（四半期単独/累計）、前年値・当年値・差分、根拠種別（会社説明/決算数値からの計算）、算術ブリッジおよび直接参照する決算短信を保持する。NTT Q1/Q2は各四半期決算短信（https://group.ntt/jp/ir/library/results/2026/pdf/fy2026q1kessan0806.pdf、https://group.ntt/jp/ir/library/results/2026/pdf/fy2026q2kessan1104.pdf）、楽天 Q2/Q3は各四半期決算短信のIFRS連結損益計算書（https://corp.rakuten.co.jp/investors/assets/doc/documents/26Q2tanshin_J.pdf、https://corp.rakuten.co.jp/investors/assets/doc/documents/26Q3tanshin_J.pdf）を出典とする。取得日はNTTが 2026-11-26、楽天が 2026-11-29。
+
 - `lib/data/companies/ntt.ts`: 企業情報、決算概要の期間・出典、決算プレゼンテーション。取得日は `2026-11-26`。
 - `lib/data/companies/ntt-quarterly.ts`: 10累計期間×3指標の累計値、出典、そこから導出した `nttQuarterlySeries` に加え、営業CF・投資CF・設備投資の累計値と出典を持つ。営業CFと設備投資の四半期単独値、および `営業CF − 設備投資額` から導出したFCFを `FcfSeries` として保持する。取得日はすべて `2026-11-26`。
 - `lib/data/segment-composition.ts`: Zodスキーマと、前年同期・今期のセグメント比較値および正負を分けたsigned stack view modelの生成ロジック。構成比の100%正規化は行わない。
@@ -46,6 +48,8 @@
 8. `QuarterlyChart` ×3 は同じ `points` 配列から棒・`<desc>`・キャプション・隠し表を生成し、数値を二重管理しない。481px以上719px以下で図を横スクロールさせる場合は、名前付きでキーボード操作できる viewport に SVG を置き、短い操作案内を表示する。480px以下ではSVGをカード幅にフィットさせて横スクロールを無効化し、x軸を `24Q1` 形式、y軸を兆・億表記に切り替える。出典の詳細は `SourceList` に集約し、グラフ側には短い注記だけを置く。
 9. `FcfChart` は `FcfSeries.points` から営業CF棒・符号反転した設備投資棒・FCF折れ線とマーカー、SVG説明、短いキャプション、支援技術から利用可能な10行の値表を生成する。最終公表期はfigure内の可視注記（SVG外）に表示する。元の設備投資値はデータ・計算・表で符号を変えず、描画座標の算出時だけ反転する。
 10. `QuarterlyChart` のy軸 step・上限・下限は各指標の10値から算出し、下限は `min(0, 最小値)`、上限は `max(0, 最大値)` を `1 / 2 / 2.5 / 5 × 10^n` の nice step で丸める。3指標でスケールを共有しない。`FcfChart` は10期の営業CF・FCF・描画用に符号を反転した設備投資値と0を含む共通domainを使う。
+11. 実績比較の利益ブロックに任意の `profitAnalysis` を付与する場合、対象指標・増減方向・IFRS基準・比較期間（単独四半期または累計）・状態・比較値・根拠・出典を保持し、比較値の差分と方向、および指定されたブリッジ合計を Zod で検証する。`unavailable` は数値比較/ブリッジを持たず、実数0の横ばいと区別する。既存の `statement` と構造化本文の一致契約を維持する。
+12. `PresentationComparison` は `profitAnalysis` の対象指標と期間を示す根拠ラベルを各利益ブロックに表示し、利益要因に使った決算短信を期間別出典一覧へ加える。主出典・追加出典・利益分析出典は URL で重複排除して集約する。
 
 ## Component Tree
 
@@ -57,7 +61,7 @@ CompanyPage
 │   ├── FcfChart ×1（figure / h3 / 内容幅超過時の横スクロール案内 / 名前付き・focusable region / role=img のinline SVG（営業CF・設備投資の棒、FCF線・点、0線） / figure内の可視最新期注記（SVG外） / 短いfigcaption / 支援技術から利用可能な視覚的に隠した10行の値table）
 │   ├── SegmentBandChart ×1（figure / h3「セグメント構成前年同期比比較」 / 2025年度・2026年度中間期表示 / 営業収益・営業利益の名前付きrole=img SVGパネル / 各パネルに前年同期・今期のsigned stacked bar / 0線・凡例 / 比較table / 「詳細と注釈」アコーディオン内に利益調整と出典説明）
 │   └── SourceList ×1（ネイティブ <details> アコーディオン / 出典ラベルのリンク一覧・取得日）
-└── PresentationComparison（観点 ×3、前期/当期 ×2、カード見出しバッジ + 内容別ブロック + 列挙リスト、変更フロー、参考資料 <details> アコーディオン（当期プレゼンテーション内容 ＋ 期間別に集約された出典一覧））
+└── PresentationComparison（観点 ×3、前期/当期 ×2、カード見出しバッジ + 内容別ブロック + 列挙リスト、利益分析根拠ラベル（任意）と利益指標別出典、変更フロー、参考資料 <details> アコーディオン（当期プレゼンテーション内容 ＋ URL重複排除・期間別に集約された出典一覧））
 ```
 
 ## Requirements
@@ -69,6 +73,15 @@ CompanyPage
 - WHEN 注目トピックのカードを表示すると、THEN カード上部のアクセント線のみを表示し、`termTitle` と `termVisual` の下線は表示しない。
 - WHEN `structuredStatement(entry)` を計算すると、THEN `entry.statement` と完全一致し、不一致なら Zod スキーマ検証が失敗する。
 - WHEN 2026年度第1四半期の資料に通期業績予想の記載がないとき、THEN 今後の予想スタンスの前期側に前々期(2025年度通期決算)の資料を用いた旨の注記が表示される。
+- WHEN NTTまたは楽天の決算スタンス実績カードに利益分析を表示すると、THEN 「営業増益/減益要因」の直後に「帰属利益増益/減益要因」を置き、それぞれの指標の前年同期差から独立に決めた方向を表示する。
+- WHEN 利益分析の指標方向が一致しない（楽天2026年12月期Q3など）と、THEN 営業利益の見出し方向を帰属利益へ伝播させず、両ブロックを各自の比較値に沿った見出しで表示する。
+- WHEN 同一カードの営業利益分析と帰属利益分析を表示すると、THEN 両者の `profitAnalysis` は同一の会計基準・比較期間区分（単独四半期/累計）・前年対象期間・当年対象期間を参照し、異なる指標の比較であっても期間条件を混在させない。
+- WHEN 利益分析を表示すると、THEN IFRS基準・対象指標・比較期間（四半期単独/累計）を識別できる根拠ラベルと、同じ期間・同じ基準の比較数値および出典を示す。NTT 2026年度Q1は単独Q1、NTT 2026年度Q2は中間期累計、楽天Q2/Q3はそれぞれ単独四半期として扱い、累計値を単独値に流用しない。
+- WHEN 帰属利益の前年値が負で当年値が0である、THEN 損失がゼロまで縮小した状態として示し、黒字転換とは表示しない。WHEN 帰属利益の前年値が負で当年値が正である、THEN 損失から黒字への転換として示し、ゼロ到達と区別する。
+- WHEN 利益の増減要因を説明すると、THEN 一次資料が会社の因果説明として示す内容と、決算短信の損益計算書項目差分から算出したブリッジを区別し、算術分解を会社が直接説明した原因として表示しない。ブリッジを持つ場合は比較差分と一致させる。
+- WHEN 利益比較値が0の差分である、または比較値/根拠が利用できないと、THEN 0は横ばいとして扱い、データ未入手は型付き `unavailable` として数値0・要因なしと区別する。
+- WHEN 利益分析の直接出典が参考資料へ集約されると、THEN 各利益ブロックの出典を主出典・追加出典とともに期間グループへ加え、同一URLを重複表示しない。
+- WHEN 予想スタンスまたは注目トピックを表示すると、THEN 利益分析の実績用構造を適用せず、既存の予想要因・注目トピックの本文、見出し、表示順、バッジ/変更フローを維持する。
 
 ### R1: ページ構成
 

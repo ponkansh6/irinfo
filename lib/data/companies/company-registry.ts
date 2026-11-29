@@ -1,6 +1,10 @@
 import { presentationComparison, type AnyPresentationComparison } from "@/lib/data/presentation-comparison";
 import type { QuarterlySeries, FcfSeries } from "@/lib/data/quarterly";
-import type { SegmentCompositionView } from "@/lib/data/segment-composition";
+import type {
+  RakutenSegmentKey,
+  SegmentCompositionView,
+  SegmentKey,
+} from "@/lib/data/segment-composition";
 import { nttCompany, nttEarningsSummary, nttPresentation } from "./ntt";
 import { nttQuarterlySeries, getFreeCashFlowSeries } from "./ntt-quarterly";
 import { nttSegmentCompositionView } from "./ntt-segments";
@@ -20,7 +24,7 @@ export type CompanyPageEntry = {
   earnings: {
     quarterlySeries: readonly QuarterlySeries<string>[];
     fcfSeries: FcfSeries<string>;
-    segmentComposition: SegmentCompositionView;
+    segmentComposition: SegmentCompositionView<SegmentKey | RakutenSegmentKey>;
     description: {
       periodRange: string;
       latestNote: string;

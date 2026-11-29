@@ -3,13 +3,22 @@ import type {
   DerivedQuarterValue,
   QuarterPeriodId,
 } from "@/lib/data/quarterly";
+import { deriveQuarterlyValues } from "@/lib/data/quarterly";
 import type { SourceRef } from "@/lib/data/schema";
+import {
+  rakutenCumulativeRecords,
+  rakutenQuarterlyConfig,
+  type RakutenQuarterPeriodId,
+} from "@/lib/data/companies/rakuten-quarterly";
 
 declare const source: SourceRef;
 
 const acceptRecord = (record: CumulativeRecord): CumulativeRecord => record;
 const acceptPeriodId = (periodId: QuarterPeriodId): QuarterPeriodId => periodId;
 const acceptDerived = (value: DerivedQuarterValue): DerivedQuarterValue => value;
+const acceptRakutenDerived = (
+  values: readonly DerivedQuarterValue<RakutenQuarterPeriodId>[],
+) => values;
 
 const validRecord: CumulativeRecord = {
   periodId: "fy2024-q1",
@@ -88,4 +97,13 @@ const validQ4: DerivedQuarterValue = {
   sources: [source, source],
 };
 
-void [validRecord, validQ1, validQ4];
+const rakutenDerived = deriveQuarterlyValues(
+  rakutenCumulativeRecords,
+  "operatingIncome",
+  rakutenQuarterlyConfig,
+);
+acceptRakutenDerived(rakutenDerived);
+// @ts-expect-error 楽天固有の fy2026-q3 はNTTのQuarterPeriodIdに含まれない
+acceptDerived(rakutenDerived[rakutenDerived.length - 1]!);
+
+void [validRecord, validQ1, validQ4, rakutenDerived];

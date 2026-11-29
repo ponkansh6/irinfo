@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { segmentCompositionSchema } from "@/lib/data/segment-composition";
+import {
+  buildSegmentComposition,
+  segmentCompositionSchema,
+} from "@/lib/data/segment-composition";
 import { nttKessanSource } from "@/lib/data/companies/ntt";
 
 const officialComparison = {
@@ -102,6 +105,20 @@ describe("segmentCompositionSchema", () => {
       elimination: -13_895,
       operatingIncome: 830_073,
     });
+  });
+
+  it("型付き2期間tupleを描画用viewへ写しても前年同期・今期の位置を保つ", () => {
+    const parsed = segmentCompositionSchema.parse(officialComparison);
+    const view = buildSegmentComposition(parsed);
+
+    expect(view.periods.map((period) => period.periodId)).toEqual([
+      "fy2025-q2",
+      "fy2026-q2",
+    ]);
+    expect(view.periods.map((period) => period.bands[1].segments.map((segment) => segment.value))).toEqual([
+      [474_722, 268_977, 187_540, 34_911],
+      [482_052, 144_167, 188_247, 29_502],
+    ]);
   });
 
   it("各期の外部顧客営業収益合計が一致しなければ失敗する", () => {

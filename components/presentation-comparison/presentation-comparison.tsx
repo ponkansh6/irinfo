@@ -6,6 +6,7 @@ import {
   type AnyComparisonEntry,
   type AnyPresentationComparison,
   type InlineSegment,
+  type ProfitAnalysis,
   type SourceRef,
 } from "@/lib/data/presentation-comparison";
 import type { Presentation } from "@/lib/data/schema";
@@ -65,9 +66,23 @@ function collectSources(entries: readonly AnyComparisonEntry[]): SourceRef<strin
   const sources = entries.flatMap((entry) => [
     entry.source,
     ...(entry.additionalSources ?? []),
+    ...entry.blocks.flatMap((block) =>
+      block.profitAnalysis ? [block.profitAnalysis.source] : [],
+    ),
   ]);
 
   return [...new Map(sources.map((source) => [source.url, source])).values()];
+}
+
+function getProfitEvidenceLabel(analysis: ProfitAnalysis): string {
+  const evidence = analysis.evidence.map((item) =>
+    item === "companyAssertion" ? "会社の説明" : "決算数値からの計算",
+  );
+  const uniqueEvidence = [...new Set(evidence)];
+  const period = analysis.period.basis === "quarter" ? "四半期" : "累計";
+  const metric = analysis.role === "operating" ? "IFRS営業利益" : "IFRS親会社帰属利益";
+
+  return `${metric}・${period}比較 ／ 根拠: ${uniqueEvidence.join("・")}`;
 }
 
 function getGroupedSources(comparison: AnyPresentationComparison) {
@@ -105,6 +120,11 @@ function ComparisonTerm({ entry, viewpointId }: ComparisonTermProps) {
       {entry.blocks.map((block, blockIndex) => (
         <div className={styles.block} key={blockIndex}>
           {block.label ? <h5 className={styles.blockTitle}>{block.label}</h5> : null}
+          {block.profitAnalysis ? (
+            <p className={styles.profitEvidence}>
+              {getProfitEvidenceLabel(block.profitAnalysis)}
+            </p>
+          ) : null}
           {block.paragraphs.map((paragraph, paragraphIndex) => (
             <p className={styles.statement} key={paragraphIndex}>
               {renderSegments(paragraph)}

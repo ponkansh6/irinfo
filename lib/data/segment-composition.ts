@@ -247,6 +247,8 @@ export type SegmentCompositionView<K extends string = SegmentKey> = {
   };
 };
 
+type SegmentCompositionInputPeriod<K extends string> = Omit<SegmentCompositionPeriodView<K>, "bands">;
+
 export function buildSignedSegmentStack<K extends string>(
   segments: readonly { key: K; label: string; revenue?: number; operatingIncome?: number; [k: string]: any }[],
   key: SegmentMetricKey,
@@ -279,19 +281,26 @@ export function buildSignedSegmentStack<K extends string>(
 }
 
 export function buildSegmentComposition<K extends string = SegmentKey>(
-  composition: { unit: "百万円"; periods: readonly any[] },
+  composition: {
+    unit: "百万円";
+    periods: readonly [SegmentCompositionInputPeriod<K>, SegmentCompositionInputPeriod<K>];
+  },
   revenueBandLabel = "営業収益",
   profitBandLabel = "営業利益",
   display?: SegmentCompositionView<K>["display"],
   note?: string,
 ): SegmentCompositionView<K> {
-  const periods = composition.periods.map((period) => ({
+  const mapPeriod = (period: SegmentCompositionInputPeriod<K>): SegmentCompositionPeriodView<K> => ({
     ...period,
     bands: [
       buildSignedSegmentStack(period.segments, "revenue", revenueBandLabel),
       buildSignedSegmentStack(period.segments, "operatingIncome", profitBandLabel),
     ] as const,
-  })) as unknown as SegmentCompositionView<K>["periods"];
+  });
+  const periods: SegmentCompositionView<K>["periods"] = [
+    mapPeriod(composition.periods[0]),
+    mapPeriod(composition.periods[1]),
+  ];
 
   return {
     unit: composition.unit,

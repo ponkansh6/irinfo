@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   deriveQuarterlyValues,
   getQuarterlySeries,
+  buildFcfSeries,
   cumulativeRecordSchema,
+  defaultNttQuarterlyConfig,
+  type FcfConfig,
+  type QuarterlyConfig,
 } from "@/lib/data/quarterly";
 import {
   nttCumulativeRecords,
@@ -72,6 +76,38 @@ describe("累計値データ", () => {
 });
 
 describe("累計値から四半期単独値への導出", () => {
+  it("形式不正な設定期間IDを既定期間へ置換せず拒否する", () => {
+    const invalidPeriodId = "not-a-quarter";
+    const quarterlyConfig = {
+      ...defaultNttQuarterlyConfig,
+      periodIds: [invalidPeriodId],
+      labelFor: (periodId: string) => periodId,
+      previousCumulativePeriodId: () => null,
+    } satisfies QuarterlyConfig<string>;
+    expect(() =>
+      deriveQuarterlyValues(nttCumulativeRecords, "operatingRevenue", quarterlyConfig),
+    ).toThrow(`四半期IDが不正です: ${invalidPeriodId}`);
+
+    const fcfConfig = {
+      periodIds: [invalidPeriodId],
+      cashFlowValues: {
+        [invalidPeriodId]: {
+          operatingCashFlow: 100,
+          investingCashFlow: -20,
+          capitalExpenditures: 10,
+        },
+      },
+      sources: { [invalidPeriodId]: nttCumulativeRecords[0]!.source },
+      labelFor: (periodId: string) => periodId,
+      note: "invalid period fixture",
+      chart: nttQuarterlySeries[0]!.chart,
+      latestNote: "invalid period fixture",
+    } satisfies FcfConfig<string>;
+    expect(() => buildFcfSeries(fcfConfig)).toThrow(
+      `四半期IDが不正です: ${invalidPeriodId}`,
+    );
+  });
+
   it("Q1はC(Q1)、Q2は中間期−Q1、Q3はC(Q3)−中間期、Q4は通期−C(Q3)", () => {
     for (const metricKey of Object.keys(QUARTER_FIXTURES) as (keyof typeof QUARTER_FIXTURES)[]) {
       const values = deriveQuarterlyValues(nttCumulativeRecords, metricKey);

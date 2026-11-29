@@ -11,6 +11,8 @@ export const PRESENTATION_COMPARISON_SOURCE_URLS = {
     "https://group.ntt/jp/corporate/press_conference/2026/05/260508.html",
   currentConference:
     "https://group.ntt/jp/corporate/press_conference/2026/11/261104.html",
+  previousResults: "https://group.ntt/jp/ir/library/results/2026/pdf/fy2026q1kessan0806.pdf",
+  currentResults: "https://group.ntt/jp/ir/library/results/2026/pdf/fy2026q2kessan1104.pdf",
 } as const;
 
 export const RAKUTEN_PRESENTATION_COMPARISON_SOURCE_URLS = {
@@ -18,6 +20,8 @@ export const RAKUTEN_PRESENTATION_COMPARISON_SOURCE_URLS = {
   current: "https://corp.rakuten.co.jp/investors/assets/doc/documents/26Q3PPT_J.pdf",
   previousTranscript: "https://corp.rakuten.co.jp/investors/assets/doc/documents/26Q2transcript_J.pdf",
   currentTranscript: "https://corp.rakuten.co.jp/investors/assets/doc/documents/26Q3transcript_J.pdf",
+  previousResults: "https://corp.rakuten.co.jp/investors/assets/doc/documents/26Q2tanshin_J.pdf",
+  currentResults: "https://corp.rakuten.co.jp/investors/assets/doc/documents/26Q3tanshin_J.pdf",
 } as const;
 
 const inlineSegmentSchema = z.object({
@@ -29,6 +33,101 @@ const statementBlockSchema = z.object({
   label: z.string().min(1).optional(),
   paragraphs: z.array(z.array(inlineSegmentSchema)),
   items: z.array(z.array(inlineSegmentSchema)).optional(),
+  profitAnalysis: z
+    .object({
+      role: z.enum(["operating", "attributable"]),
+      metric: z.enum(["operatingProfit", "profitAttributableToOwners"]),
+      direction: z.enum([
+        "increase",
+        "decrease",
+        "unchanged",
+        "lossToProfit",
+        "lossNarrowed",
+        "lossWidened",
+        "unavailable",
+      ]),
+      accountingBasis: z.literal("IFRS"),
+      evidence: z.array(z.enum(["companyAssertion", "calculatedBridge"])).min(1),
+      period: z.object({
+        basis: z.enum(["quarter", "cumulative"]),
+        previous: z.string().min(1),
+        current: z.string().min(1),
+      }),
+      state: z.enum(["available", "unavailable"]),
+      comparison: z
+        .object({
+          previousValue: z.number().finite(),
+          currentValue: z.number().finite(),
+          change: z.number().finite(),
+          unit: z.literal("百万円"),
+        })
+        .optional(),
+      bridge: z
+        .array(z.object({ label: z.string().min(1), change: z.number().finite() }))
+        .optional(),
+      source: z.object({
+        label: z.string().min(1),
+        url: httpUrlSchema,
+        retrievedAt: z.string().date(),
+        docType: z.enum(["決算短信", "決算説明資料", "その他"]).optional(),
+      }),
+    })
+    .superRefine((analysis, ctx) => {
+      const expectedMetric = analysis.role === "operating"
+        ? "operatingProfit"
+        : "profitAttributableToOwners";
+      if (analysis.metric !== expectedMetric) {
+        ctx.addIssue({ code: "custom", message: "profit role and metric do not match" });
+      }
+      if (analysis.source.docType !== "決算短信") {
+        ctx.addIssue({ code: "custom", message: "profit analysis requires a financial statement source" });
+      }
+      if (analysis.state === "unavailable") {
+        if (analysis.direction !== "unavailable") {
+          ctx.addIssue({ code: "custom", message: "unavailable state requires unavailable direction" });
+        }
+        if (analysis.comparison !== undefined || analysis.bridge !== undefined) {
+          ctx.addIssue({ code: "custom", message: " unavailable state cannot contain numeric values" });
+        }
+        return;
+      }
+
+      const comparison = analysis.comparison;
+      if (analysis.direction === "unavailable") {
+        ctx.addIssue({ code: "custom", message: "available state cannot use unavailable direction" });
+      }
+      if (!comparison) {
+        ctx.addIssue({ code: "custom", message: "available state requires a comparison" });
+        return;
+      }
+      if (comparison.currentValue - comparison.previousValue !== comparison.change) {
+        ctx.addIssue({ code: "custom", message: "comparison change must match current minus previous" });
+      }
+
+      const { previousValue, currentValue, change } = comparison;
+      const expectedDirection =
+        change === 0
+          ? "unchanged"
+          : previousValue < 0 && currentValue > 0
+            ? "lossToProfit"
+            : previousValue < 0 && currentValue <= 0
+              ? currentValue > previousValue
+                ? "lossNarrowed"
+                : "lossWidened"
+              : change > 0
+                ? "increase"
+                : "decrease";
+      if (analysis.direction !== expectedDirection) {
+        ctx.addIssue({ code: "custom", message: "direction must match comparison values" });
+      }
+      if (
+        analysis.bridge &&
+        analysis.bridge.reduce((total, item) => total + item.change, 0) !== change
+      ) {
+        ctx.addIssue({ code: "custom", message: "bridge changes must sum to comparison change" });
+      }
+    })
+    .optional(),
 });
 
 type StructuredStatementShape = {
@@ -81,6 +180,18 @@ export function createPresentationComparisonSchema<TSource extends string = "202
           path: ["blocks"],
         });
       }
+      entry.blocks.forEach((block, index) => {
+        if (
+          block.profitAnalysis &&
+          block.profitAnalysis.source.retrievedAt !== entry.source.retrievedAt
+        ) {
+          ctx.addIssue({
+            code: "custom",
+            message: "profit analysis source date must match the comparison entry",
+            path: ["blocks", index, "profitAnalysis", "source", "retrievedAt"],
+          });
+        }
+      });
     });
 
   const viewpointIdSchema = z.enum([
@@ -112,6 +223,99 @@ export function createPresentationComparisonSchema<TSource extends string = "202
             path: [index, "id"],
           });
         }
+      });
+
+      const profitRoles = ["operating", "attributable"] as const;
+      const labelForProfitBlock = (
+        role: (typeof profitRoles)[number],
+        direction: ProfitAnalysis["direction"],
+      ) => {
+        const roleLabel = role === "operating" ? "営業" : "帰属利益";
+        if (direction === "unavailable") {
+          return role === "operating"
+            ? "営業利益要因（比較値未開示）"
+            : "帰属利益要因（比較値未開示）";
+        }
+        if (direction === "unchanged") return `${roleLabel}横ばい要因`;
+        if (
+          direction === "increase" ||
+          direction === "lossToProfit" ||
+          direction === "lossNarrowed"
+        ) {
+          return `${roleLabel}増益要因`;
+        }
+        return `${roleLabel}減益要因`;
+      };
+
+      viewpoints.forEach((viewpoint, viewpointIndex) => {
+        (["previous", "current"] as const).forEach((term) => {
+          const entry = viewpoint[term];
+          const taggedBlocks = entry.blocks.flatMap((block, blockIndex) =>
+            block.profitAnalysis
+              ? [{ block, blockIndex, analysis: block.profitAnalysis }]
+              : [],
+          );
+          if (viewpoint.id !== "stanceOnResults") {
+            if (taggedBlocks.length > 0) {
+              ctx.addIssue({
+                code: "custom",
+                message: "profit analysis is only allowed on actual results stance",
+                path: [viewpointIndex, term, "blocks"],
+              });
+            }
+            return;
+          }
+
+          const path = [viewpointIndex, term, "blocks"];
+          if (
+            taggedBlocks.length !== 2 ||
+            profitRoles.some(
+              (role) => taggedBlocks.filter(({ analysis }) => analysis.role === role).length !== 1,
+            )
+          ) {
+            ctx.addIssue({
+              code: "custom",
+              message: "actual results require exactly one operating and one attributable profit block",
+              path,
+            });
+            return;
+          }
+
+          const [operating, attributable] = taggedBlocks;
+          if (
+            operating.analysis.role !== "operating" ||
+            attributable.analysis.role !== "attributable" ||
+            operating.blockIndex >= attributable.blockIndex
+          ) {
+            ctx.addIssue({
+              code: "custom",
+              message: "operating profit block must precede attributable profit block",
+              path,
+            });
+          }
+          if (
+            operating.analysis.period.basis !== attributable.analysis.period.basis ||
+            operating.analysis.period.previous !== attributable.analysis.period.previous ||
+            operating.analysis.period.current !== attributable.analysis.period.current
+          ) {
+            ctx.addIssue({
+              code: "custom",
+              message: "operating and attributable analyses must compare the same periods and basis",
+              path,
+            });
+          }
+
+          for (const { block, blockIndex, analysis } of taggedBlocks) {
+            const expectedLabel = labelForProfitBlock(analysis.role, analysis.direction);
+            if (block.label !== expectedLabel) {
+              ctx.addIssue({
+                code: "custom",
+                message: `profit block label must be ${expectedLabel}`,
+                path: [...path, blockIndex, "label"],
+              });
+            }
+          }
+        });
       });
 
       const noted = viewpoints
@@ -175,6 +379,7 @@ export type SourceRef<TSource extends string = "2026-11-26"> = {
 };
 export type InlineSegment = z.infer<typeof inlineSegmentSchema>;
 export type StatementBlock = z.infer<typeof statementBlockSchema>;
+export type ProfitAnalysis = NonNullable<StatementBlock["profitAnalysis"]>;
 type ComparisonTuple<TSource extends string = "2026-11-26"> = z.infer<
   ReturnType<typeof createPresentationComparisonSchema<TSource>>
 >;
@@ -224,6 +429,20 @@ const currentConferenceSource: SourceRef = {
   retrievedAt: "2026-11-26",
 };
 
+const previousResultsSource: SourceRef = {
+  label: "2026年度第1四半期決算短信（連結損益計算書）",
+  url: PRESENTATION_COMPARISON_SOURCE_URLS.previousResults,
+  retrievedAt: "2026-11-26",
+  docType: "決算短信",
+};
+
+const currentResultsSource: SourceRef = {
+  label: "2026年度第2四半期決算短信（連結損益計算書）",
+  url: PRESENTATION_COMPARISON_SOURCE_URLS.currentResults,
+  retrievedAt: "2026-11-26",
+  docType: "決算短信",
+};
+
 export const presentationComparison: PresentationComparison =
   presentationComparisonSchema.parse([
     {
@@ -234,7 +453,7 @@ export const presentationComparison: PresentationComparison =
         termLabel: "前期",
         periodLabel: "2026年度第1四半期",
         statement:
-          "「対前年増収・増益」「営業収益は過去最高を更新」。営業収益は対前年+10.9%、営業利益は+4.9%。全セグメントが増益。データグループ：国内外の事業成長が増収を牽引した。ドコモ：金融を中心としたスマートライフ事業の拡大も増収を牽引した。為替：増収額のうち約750億円の影響があった。モバイル通信サービス収入：コンシューマーの減収幅が前年の約140億円から約14億円へ縮小した（約10分の1）。ARPUの改善とMNPのプラス推移が示された。増益側：スマートライフ事業とデータグループが増益。コスト側：ドコモは顧客基盤強化とモバイルネットワーク品質改善へコストを投下。結果：増益がコスト投下を上回った。",
+          "「対前年増収・増益」「営業収益は過去最高を更新」。営業収益は対前年+10.9%、営業利益は+4.9%。全セグメントが増益。データグループ：国内外の事業成長が増収を牽引した。ドコモ：金融を中心としたスマートライフ事業の拡大も増収を牽引した。為替：増収額のうち約750億円の影響があった。モバイル通信サービス収入：コンシューマーの減収幅が前年の約140億円から約14億円へ縮小した（約10分の1）。ARPUの改善とMNPのプラス推移が示された。増益側：スマートライフ事業とデータグループが増益。コスト側：ドコモは顧客基盤強化とモバイルネットワーク品質改善へコストを投下。結果：増益がコスト投下を上回った。IFRS営業利益は405,193百万円から425,149百万円へ19,956百万円増加。これは決算短信の数値からの計算で、会社が直接示した因果説明ではない。当社に帰属する四半期利益は259,714百万円から274,830百万円へ15,116百万円増加。以下は決算短信の数値から計算した増減ブリッジで、会社が直接示した因果説明ではない。営業利益+19,956百万円、金融収益+20,206百万円、金融費用▲21,825百万円、持分法投資損益+11,305百万円、法人所得税費用▲18,168百万円、非支配持分に帰属する損益+3,642百万円。合計+15,116百万円。",
         lead: [text("「対前年増収・増益」「営業収益は過去最高を更新」"), text("。")],
         blocks: [
           {
@@ -283,7 +502,7 @@ export const presentationComparison: PresentationComparison =
             ],
           },
           {
-            label: "増益要因",
+            label: "営業増益要因",
             paragraphs: [],
             items: [
               [
@@ -297,7 +516,35 @@ export const presentationComparison: PresentationComparison =
               [
                 text("結果：増益がコスト投下を上回った。"),
               ],
+              [text("IFRS営業利益は405,193百万円から425,149百万円へ"), metric("19,956百万円増加"), text("。これは決算短信の数値からの計算で、会社が直接示した因果説明ではない。")],
             ],
+            profitAnalysis: {
+              role: "operating", metric: "operatingProfit", direction: "increase", accountingBasis: "IFRS",
+              evidence: ["companyAssertion", "calculatedBridge"],
+              period: { basis: "quarter", previous: "2025年度第1四半期", current: "2026年度第1四半期" },
+              state: "available", comparison: { previousValue: 405193, currentValue: 425149, change: 19956, unit: "百万円" },
+              source: previousResultsSource,
+            },
+          },
+          {
+            label: "帰属利益増益要因",
+            paragraphs: [],
+            items: [
+              [text("当社に帰属する四半期利益は259,714百万円から274,830百万円へ"), metric("15,116百万円増加"), text("。以下は決算短信の数値から計算した増減ブリッジで、会社が直接示した因果説明ではない。")],
+              [text("営業利益"), metric("+19,956百万円"), text("、金融収益"), metric("+20,206百万円"), text("、金融費用"), metric("▲21,825百万円"), text("、持分法投資損益"), metric("+11,305百万円"), text("、法人所得税費用"), metric("▲18,168百万円"), text("、非支配持分に帰属する損益"), metric("+3,642百万円"), text("。合計"), metric("+15,116百万円"), text("。")],
+            ],
+            profitAnalysis: {
+              role: "attributable", metric: "profitAttributableToOwners", direction: "increase", accountingBasis: "IFRS",
+              evidence: ["calculatedBridge"],
+              period: { basis: "quarter", previous: "2025年度第1四半期", current: "2026年度第1四半期" },
+              state: "available", comparison: { previousValue: 259714, currentValue: 274830, change: 15116, unit: "百万円" },
+              bridge: [
+                { label: "営業利益", change: 19956 }, { label: "金融収益", change: 20206 },
+                { label: "金融費用", change: -21825 }, { label: "持分法投資損益", change: 11305 },
+                { label: "法人所得税費用", change: -18168 }, { label: "非支配持分に帰属する損益", change: 3642 },
+              ],
+              source: previousResultsSource,
+            },
           },
         ],
         source: previousSource,
@@ -308,7 +555,7 @@ export const presentationComparison: PresentationComparison =
         termLabel: "当期",
         periodLabel: "2026年度第2四半期",
         statement:
-          "「対前年増収・減益」。営業収益は過去最高を更新した一方、営業利益は対前年▲12.2%。総合ICT事業：+2,494億円の増収で、増収を牽引した。グローバル・ソリューション事業：+2,563億円の増収で、増収を牽引した。為替：増収のうち1,370億円の影響。ドコモ：MNPのプラスを維持している。ARPUの改善により、モバイル通信サービス収入の改善基調が継続している。減益の主因は、前年度に実施したデータセンターのREIT化に伴う一過性利益の反動減（約1,300億円）。セグメント別：減益はグローバル・ソリューション事業に集中した。総合ICT事業は増収・微増益。反動減を除いた場合：グローバル・ソリューション事業も増益で、グループ全体でも対前年増益・想定通りの進捗。",
+          "「対前年増収・減益」。営業収益は過去最高を更新した一方、営業利益は対前年▲12.2%。総合ICT事業：+2,494億円の増収で、増収を牽引した。グローバル・ソリューション事業：+2,563億円の増収で、増収を牽引した。為替：増収のうち1,370億円の影響。ドコモ：MNPのプラスを維持している。ARPUの改善により、モバイル通信サービス収入の改善基調が継続している。減益の主因は、前年度に実施したデータセンターのREIT化に伴う一過性利益の反動減（約1,300億円）。セグメント別：減益はグローバル・ソリューション事業に集中した。総合ICT事業は増収・微増益。反動減を除いた場合：グローバル・ソリューション事業も増益で、グループ全体でも対前年増益・想定通りの進捗。IFRS営業利益は945,029百万円から830,073百万円へ114,956百万円減少。これは決算短信の数値からの計算で、会社が直接示した因果説明ではない。当社に帰属する中間利益は595,651百万円から500,193百万円へ95,458百万円減少。以下は決算短信の数値から計算した増減ブリッジで、会社が直接示した因果説明ではない。営業利益▲114,956百万円、金融収益+17,720百万円、金融費用▲41,286百万円、持分法投資損益+15,598百万円、法人所得税費用+12,082百万円、非支配持分に帰属する損益の減少+15,384百万円。合計▲95,458百万円。",
         visualStatement:
           "「対前年増収・減益」。営業収益は過去最高を更新した一方、営業利益は対前年▲12.2%。増収は総合ICT事業(+2,494億円)とグローバル・ソリューション事業(+2,563億円)が牽引した。減益の主因はグローバル・ソリューション事業の減益で、総合ICT事業は増収・微増益。減益はグローバル・ソリューション事業に集中した。",
         lead: [text("「対前年増収・減益」"), text("。")],
@@ -350,7 +597,7 @@ export const presentationComparison: PresentationComparison =
             ],
           },
           {
-            label: "減益要因",
+            label: "営業減益要因",
             paragraphs: [
               [
                 text(
@@ -371,7 +618,35 @@ export const presentationComparison: PresentationComparison =
                   "反動減を除いた場合：グローバル・ソリューション事業も増益で、グループ全体でも対前年増益・想定通りの進捗。",
                 ),
               ],
+              [text("IFRS営業利益は945,029百万円から830,073百万円へ"), metric("114,956百万円減少"), text("。これは決算短信の数値からの計算で、会社が直接示した因果説明ではない。")],
             ],
+            profitAnalysis: {
+              role: "operating", metric: "operatingProfit", direction: "decrease", accountingBasis: "IFRS",
+              evidence: ["companyAssertion", "calculatedBridge"],
+              period: { basis: "cumulative", previous: "2025年度第1四半期から第2四半期", current: "2026年度第1四半期から第2四半期" },
+              state: "available", comparison: { previousValue: 945029, currentValue: 830073, change: -114956, unit: "百万円" },
+              source: currentResultsSource,
+            },
+          },
+          {
+            label: "帰属利益減益要因",
+            paragraphs: [],
+            items: [
+              [text("当社に帰属する中間利益は595,651百万円から500,193百万円へ"), metric("95,458百万円減少"), text("。以下は決算短信の数値から計算した増減ブリッジで、会社が直接示した因果説明ではない。")],
+              [text("営業利益"), metric("▲114,956百万円"), text("、金融収益"), metric("+17,720百万円"), text("、金融費用"), metric("▲41,286百万円"), text("、持分法投資損益"), metric("+15,598百万円"), text("、法人所得税費用"), metric("+12,082百万円"), text("、非支配持分に帰属する損益の減少"), metric("+15,384百万円"), text("。合計"), metric("▲95,458百万円"), text("。")],
+            ],
+            profitAnalysis: {
+              role: "attributable", metric: "profitAttributableToOwners", direction: "decrease", accountingBasis: "IFRS",
+              evidence: ["calculatedBridge"],
+              period: { basis: "cumulative", previous: "2025年度第1四半期から第2四半期", current: "2026年度第1四半期から第2四半期" },
+              state: "available", comparison: { previousValue: 595651, currentValue: 500193, change: -95458, unit: "百万円" },
+              bridge: [
+                { label: "営業利益", change: -114956 }, { label: "金融収益", change: 17720 },
+                { label: "金融費用", change: -41286 }, { label: "持分法投資損益", change: 15598 },
+                { label: "法人所得税費用", change: 12082 }, { label: "非支配持分に帰属する損益", change: 15384 },
+              ],
+              source: currentResultsSource,
+            },
           },
         ],
         source: currentSource,

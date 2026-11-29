@@ -114,6 +114,15 @@
   margin: 0 0 var(--space-2);
 }
 
+.profitEvidence {
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1.55;
+  margin: 0 0 var(--space-2);
+  overflow-wrap: anywhere;
+}
+
 .metric {
   color: var(--color-accent);
   font-family: var(--font-outlier);

@@ -78,11 +78,20 @@ describe("rakutenPresentationComparison", () => {
     }
   });
 
-  it("ブロック構成がNTTと同じ型（決算3ブロック/予想3ブロック/トピックはラベルなし）", () => {
+  it("ブロック構成がNTTと同じ型（決算4ブロック/予想3ブロック/トピックはラベルなし）", () => {
     const [stance, outlook, topics] = rakutenPresentationComparison;
-    for (const entry of [stance!.previous, stance!.current]) {
-      expect(entry.blocks.map((b) => b.label)).toEqual(["全体の推移", "増収要因", "増益要因"]);
-    }
+    expect(stance!.previous.blocks.map((b) => b.label)).toEqual([
+      "全体の推移",
+      "増収要因",
+      "営業増益要因",
+      "帰属利益増益要因",
+    ]);
+    expect(stance!.current.blocks.map((b) => b.label)).toEqual([
+      "全体の推移",
+      "増収要因",
+      "営業増益要因",
+      "帰属利益減益要因",
+    ]);
     expect(outlook!.previous.blocks.map((b) => b.label)).toEqual([
       "予想サマリー",
       "増収予想要因",

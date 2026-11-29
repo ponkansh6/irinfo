@@ -7,8 +7,12 @@ import {
 
 const RETRIEVED_AT = "2026-11-29";
 
-function source(label: string, url: string): SourceRef<"2026-11-29"> {
-  return { label, url, retrievedAt: RETRIEVED_AT, docType: "決算説明資料" };
+function source(
+  label: string,
+  url: string,
+  docType: SourceRef["docType"] = "決算説明資料",
+): SourceRef<"2026-11-29"> {
+  return { label, url, retrievedAt: RETRIEVED_AT, docType };
 }
 
 const prevDeck: SourceRef<"2026-11-29"> = source(
@@ -35,6 +39,18 @@ const curTranscript: SourceRef<"2026-11-29"> = {
   docType: "その他",
 };
 
+const prevResults = source(
+  "2026年12月期 第2四半期決算短信（IFRS連結損益計算書）",
+  RAKUTEN_PRESENTATION_COMPARISON_SOURCE_URLS.previousResults,
+  "決算短信",
+);
+
+const curResults = source(
+  "2026年12月期 第3四半期決算短信（IFRS連結損益計算書）",
+  RAKUTEN_PRESENTATION_COMPARISON_SOURCE_URLS.currentResults,
+  "決算短信",
+);
+
 const text = (value: string) => ({ text: value });
 const metric = (value: string) => ({ text: value, emphasis: "metric" as const });
 
@@ -48,7 +64,7 @@ export const rakutenPresentationComparison: PresentationComparison<"2026-11-29">
         termLabel: "前期",
         periodLabel: "2026年12月期 第2四半期",
         statement:
-          "全セグメント増収で、売上収益はQ2として過去最高。売上収益は対前年+11.6%、Non-GAAP営業利益は+109.6%、IFRS営業利益は+126.9%。全セグメントが増収。親会社の所有者に帰属する四半期利益は単独四半期で黒字化した。フィンテック：売上収益+27.0%と全セグメントで最も伸び、増収を牽引した。楽天カード：ショッピング取扱高が7.1兆円（+9.4%）に拡大した。インターネットサービス：国内EC流通総額は+5.3%。トラベル事業がレジャー需要を取り込んだ。モバイル：契約回線数の増加で売上収益+8.3%。フィンテック：Non-GAAP営業利益+60.1%。楽天証券は四半期営業利益が過去最高を記録した。インターネットサービス：Non-GAAP営業利益+68.6%。コアビジネスの成長と成長投資ビジネスの収益性改善が寄与した。モバイル：Non-GAAP営業損失は331億円と前年から41億円改善した。各事業のコストコントロールの奏功も増益に寄与した。",
+          "全セグメント増収で、売上収益はQ2として過去最高。売上収益は対前年+11.6%、Non-GAAP営業利益は+109.6%、IFRS営業利益は+126.9%。全セグメントが増収。親会社の所有者に帰属する四半期利益は単独四半期で黒字化した。フィンテック：売上収益+27.0%と全セグメントで最も伸び、増収を牽引した。楽天カード：ショッピング取扱高が7.1兆円（+9.4%）に拡大した。インターネットサービス：国内EC流通総額は+5.3%。トラベル事業がレジャー需要を取り込んだ。モバイル：契約回線数の増加で売上収益+8.3%。フィンテック：Non-GAAP営業利益+60.1%。楽天証券は四半期営業利益が過去最高を記録した。インターネットサービス：Non-GAAP営業利益+68.6%。コアビジネスの成長と成長投資ビジネスの収益性改善が寄与した。モバイル：Non-GAAP営業損失は331億円と前年から41億円改善した。各事業のコストコントロールの奏功も増益に寄与した。連結IFRS営業利益は8,834百万円から20,046百万円へ11,212百万円増加。上のセグメント別要因は会社説明のNon-GAAP指標であり、連結IFRSとの差は決算短信の数値からの比較。親会社の所有者に帰属する四半期利益は前年の50,964百万円の損失から当期7,707百万円の利益に転じ、58,671百万円改善。以下は決算短信の数値から計算したIFRS増減ブリッジで、会社が直接示した因果説明ではない。営業利益+11,212百万円、金融収益▲734百万円、金融費用+5,157百万円、持分法投資損益+5,281百万円、法人所得税費用+46,345百万円、非支配持分に帰属する損益▲8,590百万円。合計+58,671百万円。",
         lead: [text("全セグメント増収で、売上収益はQ2として過去最高"), text("。")],
         blocks: [
           {
@@ -77,13 +93,41 @@ export const rakutenPresentationComparison: PresentationComparison<"2026-11-29">
             ],
           },
           {
-            label: "増益要因",
+            label: "営業増益要因",
             paragraphs: [],
             items: [
               [text("フィンテック：Non-GAAP営業利益"), metric("+60.1%"), text("。楽天証券は四半期営業利益が過去最高を記録した。")],
               [text("インターネットサービス：Non-GAAP営業利益"), metric("+68.6%"), text("。コアビジネスの成長と成長投資ビジネスの収益性改善が寄与した。")],
               [text("モバイル：Non-GAAP営業損失は"), metric("331億円"), text("と前年から"), metric("41億円"), text("改善した。各事業のコストコントロールの奏功も増益に寄与した。")],
+              [text("連結IFRS営業利益は8,834百万円から20,046百万円へ"), metric("11,212百万円増加"), text("。上のセグメント別要因は会社説明のNon-GAAP指標であり、連結IFRSとの差は決算短信の数値からの比較。")],
             ],
+            profitAnalysis: {
+              role: "operating", metric: "operatingProfit", direction: "increase", accountingBasis: "IFRS",
+              evidence: ["companyAssertion", "calculatedBridge"],
+              period: { basis: "quarter", previous: "2025年4月1日から6月30日", current: "2026年4月1日から6月30日" },
+              state: "available", comparison: { previousValue: 8834, currentValue: 20046, change: 11212, unit: "百万円" },
+              source: prevResults,
+            },
+          },
+          {
+            label: "帰属利益増益要因",
+            paragraphs: [],
+            items: [
+              [text("親会社の所有者に帰属する四半期利益は前年の"), metric("50,964百万円の損失"), text("から当期"), metric("7,707百万円の利益"), text("に転じ、"), metric("58,671百万円改善"), text("。以下は決算短信の数値から計算したIFRS増減ブリッジで、会社が直接示した因果説明ではない。")],
+              [text("営業利益"), metric("+11,212百万円"), text("、金融収益"), metric("▲734百万円"), text("、金融費用"), metric("+5,157百万円"), text("、持分法投資損益"), metric("+5,281百万円"), text("、法人所得税費用"), metric("+46,345百万円"), text("、非支配持分に帰属する損益"), metric("▲8,590百万円"), text("。合計"), metric("+58,671百万円"), text("。")],
+            ],
+            profitAnalysis: {
+              role: "attributable", metric: "profitAttributableToOwners", direction: "lossToProfit", accountingBasis: "IFRS",
+              evidence: ["calculatedBridge"],
+              period: { basis: "quarter", previous: "2025年4月1日から6月30日", current: "2026年4月1日から6月30日" },
+              state: "available", comparison: { previousValue: -50964, currentValue: 7707, change: 58671, unit: "百万円" },
+              bridge: [
+                { label: "営業利益", change: 11212 }, { label: "金融収益", change: -734 },
+                { label: "金融費用", change: 5157 }, { label: "持分法投資損益", change: 5281 },
+                { label: "法人所得税費用", change: 46345 }, { label: "非支配持分に帰属する損益", change: -8590 },
+              ],
+              source: prevResults,
+            },
           },
         ],
         source: prevDeck,
@@ -94,7 +138,7 @@ export const rakutenPresentationComparison: PresentationComparison<"2026-11-29">
         termLabel: "当期",
         periodLabel: "2026年12月期 第3四半期",
         statement:
-          "売上収益は第3四半期として過去最高、Non-GAAP営業利益はMNO開始後の過去最高。売上収益は対前年+10.9%、EBITDAは1,235億円で第3四半期として過去最高。Non-GAAP営業利益は486億円（+25.9%）、IFRS営業利益は395億円（+396.3%）。インターネットサービスは、ふるさと納税駆け込み需要の反動と投資事業の一部株式の評価損で減益となった。フィンテック：売上収益+22.1%と増収を牽引した。モバイル：契約回線数の増加で売上収益+18.3%。楽天モバイルの売上収益は+17.1%。インターネットサービス：ふるさと納税を除く国内EC流通総額は+9.0%と好調に推移した。フィンテック：Non-GAAP営業利益は680億円（+23.7%）。モバイル：Non-GAAP営業損失は287億円と前年から100億円改善した。インターネットサービス：投資事業を除くNon-GAAP営業利益は+20.1%と増益基調。",
+          "売上収益は第3四半期として過去最高、Non-GAAP営業利益はMNO開始後の過去最高。売上収益は対前年+10.9%、EBITDAは1,235億円で第3四半期として過去最高。Non-GAAP営業利益は486億円（+25.9%）、IFRS営業利益は395億円（+396.3%）。インターネットサービスは、ふるさと納税駆け込み需要の反動と投資事業の一部株式の評価損で減益となった。フィンテック：売上収益+22.1%と増収を牽引した。モバイル：契約回線数の増加で売上収益+18.3%。楽天モバイルの売上収益は+17.1%。インターネットサービス：ふるさと納税を除く国内EC流通総額は+9.0%と好調に推移した。フィンテック：Non-GAAP営業利益は680億円（+23.7%）。モバイル：Non-GAAP営業損失は287億円と前年から100億円改善した。インターネットサービス：投資事業を除くNon-GAAP営業利益は+20.1%と増益基調。連結IFRS営業利益は7,956百万円から39,484百万円へ31,528百万円増加。上のセグメント別要因は会社説明のNon-GAAP指標であり、連結IFRSとの差は決算短信の数値からの比較。親会社の所有者に帰属する四半期損失は26,859百万円から62,697百万円へ35,838百万円拡大。以下は決算短信の数値から計算したIFRS増減ブリッジで、会社が直接示した因果説明ではない。営業利益+31,528百万円、金融収益▲25,408百万円、金融費用▲15,305百万円、持分法投資損益+1,780百万円、法人所得税費用▲28,648百万円、非支配持分に帰属する損益+215百万円。合計▲35,838百万円。",
         lead: [text("売上収益は第3四半期として過去最高、Non-GAAP営業利益はMNO開始後の過去最高"), text("。")],
         blocks: [
           {
@@ -131,13 +175,41 @@ export const rakutenPresentationComparison: PresentationComparison<"2026-11-29">
             ],
           },
           {
-            label: "増益要因",
+            label: "営業増益要因",
             paragraphs: [],
             items: [
               [text("フィンテック：Non-GAAP営業利益は"), metric("680億円"), text("（"), metric("+23.7%"), text("）。")],
               [text("モバイル：Non-GAAP営業損失は"), metric("287億円"), text("と前年から"), metric("100億円"), text("改善した。")],
               [text("インターネットサービス：投資事業を除くNon-GAAP営業利益は"), metric("+20.1%"), text("と増益基調。")],
+              [text("連結IFRS営業利益は7,956百万円から39,484百万円へ"), metric("31,528百万円増加"), text("。上のセグメント別要因は会社説明のNon-GAAP指標であり、連結IFRSとの差は決算短信の数値からの比較。")],
             ],
+            profitAnalysis: {
+              role: "operating", metric: "operatingProfit", direction: "increase", accountingBasis: "IFRS",
+              evidence: ["companyAssertion", "calculatedBridge"],
+              period: { basis: "quarter", previous: "2025年7月1日から9月30日", current: "2026年7月1日から9月30日" },
+              state: "available", comparison: { previousValue: 7956, currentValue: 39484, change: 31528, unit: "百万円" },
+              source: curResults,
+            },
+          },
+          {
+            label: "帰属利益減益要因",
+            paragraphs: [],
+            items: [
+              [text("親会社の所有者に帰属する四半期損失は26,859百万円から62,697百万円へ"), metric("35,838百万円拡大"), text("。以下は決算短信の数値から計算したIFRS増減ブリッジで、会社が直接示した因果説明ではない。")],
+              [text("営業利益"), metric("+31,528百万円"), text("、金融収益"), metric("▲25,408百万円"), text("、金融費用"), metric("▲15,305百万円"), text("、持分法投資損益"), metric("+1,780百万円"), text("、法人所得税費用"), metric("▲28,648百万円"), text("、非支配持分に帰属する損益"), metric("+215百万円"), text("。合計"), metric("▲35,838百万円"), text("。")],
+            ],
+            profitAnalysis: {
+              role: "attributable", metric: "profitAttributableToOwners", direction: "lossWidened", accountingBasis: "IFRS",
+              evidence: ["calculatedBridge"],
+              period: { basis: "quarter", previous: "2025年7月1日から9月30日", current: "2026年7月1日から9月30日" },
+              state: "available", comparison: { previousValue: -26859, currentValue: -62697, change: -35838, unit: "百万円" },
+              bridge: [
+                { label: "営業利益", change: 31528 }, { label: "金融収益", change: -25408 },
+                { label: "金融費用", change: -15305 }, { label: "持分法投資損益", change: 1780 },
+                { label: "法人所得税費用", change: -28648 }, { label: "非支配持分に帰属する損益", change: 215 },
+              ],
+              source: curResults,
+            },
           },
         ],
         source: curDeck,
