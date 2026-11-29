@@ -3,7 +3,7 @@ import { formatAmount } from "@/lib/format/number";
 import styles from "./quarterly-chart.module.css";
 
 type QuarterlyChartProps = {
-  series: QuarterlySeries;
+  series: QuarterlySeries<string>;
 };
 
 type AxisScale = {
@@ -22,12 +22,6 @@ const PLOT_BOTTOM = 220;
 const BAR_WIDTH = 40;
 const GROUP_GAP = 18;
 const AXIS_FACTORS = [1, 2, 2.5, 5, 10] as const;
-const SLOT_WIDTH = (PLOT_RIGHT - PLOT_LEFT - 2 * GROUP_GAP) / 10;
-const YEAR_GROUPS = [
-  { label: "2024", startIndex: 0, endIndex: 4 },
-  { label: "2025", startIndex: 4, endIndex: 8 },
-  { label: "2026", startIndex: 8, endIndex: 10 },
-] as const;
 const QUARTER_LABELS = ["Q1", "Q2", "Q3", "Q4"] as const;
 
 function normalize(value: number): number {
@@ -115,14 +109,26 @@ export function QuarterlyChart({ series }: QuarterlyChartProps) {
     ((value - lowerBound) / (upperBound - lowerBound)) * plotHeight;
   const zeroY = yOf(0);
   const formatValue = (value: number) => formatAmount(value, series.unit);
+
+  const yearGroups = series.chart?.yearGroups ?? [
+    { label: "2024", suffix: "年度", startIndex: 0, endIndex: 4 },
+    { label: "2025", suffix: "年度", startIndex: 4, endIndex: 8 },
+    { label: "2026", suffix: "年度", startIndex: 8, endIndex: series.points.length },
+  ];
+  const latestNote = series.latestNote ?? series.chart?.latestNote ?? "2026年度はQ2まで公表済み";
+  const rangeLabel = series.chart?.rangeLabel ?? "2024年度Q1〜2026年度Q2";
+  const slotWidth =
+    (PLOT_RIGHT - PLOT_LEFT - GROUP_GAP * (yearGroups.length - 1)) / series.points.length;
+
   const description = [
     ...series.points.map(
       (point) => `${point.label}: ${formatValue(point.value)}`,
     ),
     `単位: ${series.unit}`,
     `算出方法: ${series.note}`,
-    "2026年度はQ2まで公表済み",
+    latestNote,
   ].join("。");
+
   return (
     <figure className={styles.figure}>
       <h3 className={styles.title}>{series.label}</h3>
@@ -142,17 +148,18 @@ export function QuarterlyChart({ series }: QuarterlyChartProps) {
           role="img"
           focusable="false"
         >
-          <title>{`${series.label}の2024年度Q1〜2026年度Q2四半期別推移`}</title>
+          <title>{`${series.label}の${rangeLabel}四半期別推移`}</title>
           <desc>{description}</desc>
           <text className={styles.unitLabel} x={PLOT_LEFT} y={VIEW_HEIGHT - 2}>
             （{series.unit}）
           </text>
-          {YEAR_GROUPS.map((group, groupIndex) => {
+          {yearGroups.map((group, groupIndex) => {
             const count = group.endIndex - group.startIndex;
             const center =
               PLOT_LEFT +
-              SLOT_WIDTH * (group.startIndex + (count - 1) / 2) +
+              slotWidth * (group.startIndex + (count - 1) / 2) +
               GROUP_GAP * groupIndex;
+            const suffix = group.suffix ?? "年度";
             return (
               <text
                 key={group.label}
@@ -161,12 +168,12 @@ export function QuarterlyChart({ series }: QuarterlyChartProps) {
                 y={16}
                 textAnchor="middle"
               >
-                {group.label}年度
+                {group.label}{suffix}
               </text>
             );
           })}
           <text className={styles.groupNote} x={PLOT_RIGHT} y={30} textAnchor="end">
-            2026年度はQ2まで公表済み
+            {latestNote}
           </text>
           {ticks.map((tick) => {
             const y = yOf(tick);
@@ -198,10 +205,10 @@ export function QuarterlyChart({ series }: QuarterlyChartProps) {
               </g>
             );
           })}
-          {YEAR_GROUPS.slice(0, -1).map((group, index) => {
+          {yearGroups.slice(0, -1).map((group, index) => {
             const x =
               PLOT_LEFT +
-              SLOT_WIDTH * group.endIndex +
+              slotWidth * group.endIndex +
               GROUP_GAP * (index + 1) -
               GROUP_GAP / 2;
             return (
@@ -216,16 +223,16 @@ export function QuarterlyChart({ series }: QuarterlyChartProps) {
             );
           })}
           {series.points.map((point, index) => {
-            const groupIndex = YEAR_GROUPS.findIndex(
+            const groupIndex = yearGroups.findIndex(
               (group) => index >= group.startIndex && index < group.endIndex,
             );
-            const yearGroup = YEAR_GROUPS[groupIndex];
+            const yearGroup = yearGroups[groupIndex];
             const quarterIndex = index - yearGroup.startIndex;
             const x =
               PLOT_LEFT +
-              SLOT_WIDTH * index +
+              slotWidth * index +
               GROUP_GAP * groupIndex +
-              (SLOT_WIDTH - BAR_WIDTH) / 2;
+              (slotWidth - BAR_WIDTH) / 2;
             const valueY = yOf(point.value);
             const top = Math.min(valueY, zeroY);
             const height = Math.abs(valueY - zeroY);
@@ -233,7 +240,7 @@ export function QuarterlyChart({ series }: QuarterlyChartProps) {
             return (
               <g key={point.periodId}>
                 <rect
-                  className={styles[`bar${yearGroup.label}` as "bar2024" | "bar2025" | "bar2026"]}
+                  className={styles[`bar${yearGroup.label}` as "bar2024" | "bar2025" | "bar2026"] ?? styles.bar2024}
                   x={x}
                   y={top}
                   width={BAR_WIDTH}
@@ -270,11 +277,11 @@ export function QuarterlyChart({ series }: QuarterlyChartProps) {
         </svg>
       </div>
       <figcaption className={styles.caption}>
-        {series.label}（単位: {series.unit}）・{series.note}　2026年度はQ2まで公表済み
+        {series.label}（単位: {series.unit}）・{series.note}　{latestNote}
       </figcaption>
       <div className={styles.visuallyHidden}>
         <table>
-          <caption>{series.label}の四半期別業績（2024年度Q1〜2026年度Q2）</caption>
+          <caption>{series.label}の四半期別業績（{rangeLabel}）</caption>
           <thead>
             <tr>
               <th scope="col">四半期</th>

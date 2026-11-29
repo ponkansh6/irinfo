@@ -30,6 +30,9 @@
   --segment-global: var(--color-accent-2);
   --segment-regional: #8f544b;
   --segment-other: #475569;
+  --segment-internet-service: #2563eb;
+  --segment-fintech: #059669;
+  --segment-mobile: #d97706;
 }
 
 *,

@@ -1,6 +1,4 @@
-import { nttCompany, nttPeriod } from "@/lib/data/companies/ntt";
-
-const companies = [{ company: nttCompany, period: nttPeriod }];
+import { companyPageEntries } from "@/lib/data/companies/company-registry";
 
 export default function Home() {
   return (
@@ -16,7 +14,7 @@ export default function Home() {
           企業一覧
         </h2>
         <ul className="companyList">
-          {companies.map(({ company, period }) => (
+          {companyPageEntries.map(({ company, period }) => (
             <li key={company.slug} className="companyItem">
               <h3 className="companyName">{company.name}</h3>
               <p className="metaRow">

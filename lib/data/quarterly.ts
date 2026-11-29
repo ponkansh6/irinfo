@@ -24,7 +24,7 @@ export const quarterPeriodIds = [
 
 export type QuarterPeriodId = (typeof quarterPeriodIds)[number];
 
-export type CumulativePeriodId = QuarterPeriodId;
+export type CumulativePeriodId = string;
 
 export const cumulativeRecordSchema = z.object({
   periodId: z.string().min(1),
@@ -36,8 +36,31 @@ export const cumulativeRecordSchema = z.object({
 
 export type CumulativeRecord = z.infer<typeof cumulativeRecordSchema>;
 
-type QuarterValueBase = {
-  periodId: QuarterPeriodId;
+export type YearGroup = {
+  label: string;
+  suffix: string;
+  startIndex: number;
+  endIndex: number;
+};
+
+export type QuarterlyChartConfig = {
+  yearGroups: readonly YearGroup[];
+  rangeLabel: string;
+  latestNote: string;
+};
+
+export type QuarterlyConfig<PId extends string = QuarterPeriodId> = {
+  periodIds: readonly PId[];
+  metricKeys: readonly QuarterlyMetricKey[];
+  metricLabels: Readonly<Record<QuarterlyMetricKey, string>>;
+  labelFor: (periodId: PId) => string;
+  previousCumulativePeriodId: (periodId: PId) => PId | null;
+  latestNote: string;
+  chart: QuarterlyChartConfig;
+};
+
+export type DerivedQuarterValue<PId extends string = QuarterPeriodId> = {
+  periodId: PId;
   label: string;
   fiscalYear: number;
   quarter: 1 | 2 | 3 | 4;
@@ -45,32 +68,31 @@ type QuarterValueBase = {
   value: number;
   unit: "百万円";
   note: string;
-};
+} & (
+  | {
+      quarter: 1;
+      derivedFrom: readonly [string];
+      sources: readonly [SourceRef];
+    }
+  | {
+      quarter: 2 | 3 | 4;
+      derivedFrom: readonly [string, string];
+      sources: readonly [SourceRef, SourceRef];
+    }
+);
 
-export type DerivedQuarterValue = QuarterValueBase &
-  (
-    | {
-        quarter: 1;
-        derivedFrom: readonly [string];
-        sources: readonly [SourceRef];
-      }
-    | {
-        quarter: 2 | 3 | 4;
-        derivedFrom: readonly [string, string];
-        sources: readonly [SourceRef, SourceRef];
-      }
-  );
-
-export type QuarterlySeries = {
+export type QuarterlySeries<PId extends string = QuarterPeriodId> = {
   key: QuarterlyMetricKey;
   label: string;
   unit: "百万円";
-  points: readonly DerivedQuarterValue[];
+  points: readonly DerivedQuarterValue<PId>[];
   sources: readonly SourceRef[];
   note: string;
+  chart: QuarterlyChartConfig;
+  latestNote: string;
 };
 
-const metricLabels: Readonly<Record<QuarterlyMetricKey, string>> = {
+const defaultMetricLabels: Readonly<Record<QuarterlyMetricKey, string>> = {
   operatingRevenue: "営業収益",
   operatingIncome: "営業利益",
   netIncomeAttributableToOwners: "当社に帰属する四半期利益",
@@ -78,13 +100,9 @@ const metricLabels: Readonly<Record<QuarterlyMetricKey, string>> = {
 
 const DERIVATION_NOTE = "累計値の差し引きで算出";
 
-function cumulativePeriodId(periodId: QuarterPeriodId): CumulativePeriodId {
-  return periodId;
-}
-
 function previousCumulativePeriodId(
   periodId: QuarterPeriodId,
-): CumulativePeriodId | null {
+): QuarterPeriodId | null {
   switch (periodId) {
     case "fy2024-q2":
       return "fy2024-q1";
@@ -105,9 +123,31 @@ function previousCumulativePeriodId(
   }
 }
 
+export const defaultNttQuarterlyConfig: QuarterlyConfig<QuarterPeriodId> = {
+  periodIds: quarterPeriodIds,
+  metricKeys: quarterlyMetricKeys,
+  metricLabels: defaultMetricLabels,
+  labelFor: (periodId) => {
+    const [fiscalYear, quarterText] = periodId.split("-");
+    const quarter = Number(quarterText.replace("q", "")) as 1 | 2 | 3 | 4;
+    return `${fiscalYear.replace("fy", "")}年度Q${quarter}`;
+  },
+  previousCumulativePeriodId,
+  latestNote: "2026年度はQ2まで公表済み",
+  chart: {
+    yearGroups: [
+      { label: "2024", suffix: "年度", startIndex: 0, endIndex: 4 },
+      { label: "2025", suffix: "年度", startIndex: 4, endIndex: 8 },
+      { label: "2026", suffix: "年度", startIndex: 8, endIndex: 10 },
+    ],
+    rangeLabel: "2024年度Q1〜2026年度Q2",
+    latestNote: "2026年度はQ2まで公表済み",
+  },
+};
+
 function findRecord(
   records: readonly CumulativeRecord[],
-  periodId: CumulativePeriodId,
+  periodId: string,
   metricKey: QuarterlyMetricKey,
 ): CumulativeRecord {
   const record = records.find(
@@ -124,26 +164,30 @@ function findRecord(
   return parsed.data;
 }
 
-export function deriveQuarterlyValues(
+export function deriveQuarterlyValues<PId extends string = QuarterPeriodId>(
   records: readonly CumulativeRecord[],
   metricKey: QuarterlyMetricKey,
-): readonly DerivedQuarterValue[] {
-  return quarterPeriodIds.map((periodId) => {
-    const currentId = cumulativePeriodId(periodId);
+  config: QuarterlyConfig<PId> = defaultNttQuarterlyConfig as unknown as QuarterlyConfig<PId>,
+): readonly DerivedQuarterValue<PId>[] {
+  return config.periodIds.map((periodId) => {
+    const currentId = periodId;
     const current = findRecord(records, currentId, metricKey);
-    const previousId = previousCumulativePeriodId(periodId);
+    const previousId = config.previousCumulativePeriodId(periodId);
     const previous = previousId ? findRecord(records, previousId, metricKey) : null;
     const value = current.cumulativeValue - (previous?.cumulativeValue ?? 0);
     if (!Number.isInteger(value)) {
       throw new Error(`単独値が整数ではありません: ${periodId} / ${metricKey}`);
     }
 
-    const [fiscalYear, quarterText] = periodId.split("-");
-    const quarter = Number(quarterText.replace("q", "")) as 1 | 2 | 3 | 4;
+    const label = config.labelFor(periodId);
+    const match = periodId.match(/fy(\d+)-q([1-4])/);
+    const fiscalYear = match ? Number(match[1]) : 2024;
+    const quarter = match ? (Number(match[2]) as 1 | 2 | 3 | 4) : 1;
+
     const base = {
       periodId,
-      label: `${fiscalYear.replace("fy", "")}年度Q${quarter}`,
-      fiscalYear: Number(fiscalYear.replace("fy", "")),
+      label,
+      fiscalYear,
       quarter,
       metricKey,
       value,
@@ -157,29 +201,152 @@ export function deriveQuarterlyValues(
         quarter: 1 as const,
         derivedFrom: [currentId] as const,
         sources: [current.source] as const,
-      };
+      } as DerivedQuarterValue<PId>;
     }
 
     return {
       ...base,
       derivedFrom: [currentId, previousId] as const,
       sources: [current.source, previous.source] as const,
-    } as DerivedQuarterValue;
+    } as DerivedQuarterValue<PId>;
   });
 }
 
-export function getQuarterlySeries(
+export function getQuarterlySeries<PId extends string = QuarterPeriodId>(
   records: readonly CumulativeRecord[],
-): QuarterlySeries[] {
-  return quarterlyMetricKeys.map((key) => {
-    const points = deriveQuarterlyValues(records, key);
+  config: QuarterlyConfig<PId> = defaultNttQuarterlyConfig as unknown as QuarterlyConfig<PId>,
+): QuarterlySeries<PId>[] {
+  return config.metricKeys.map((key) => {
+    const points = deriveQuarterlyValues(records, key, config);
     return {
       key,
-      label: metricLabels[key],
+      label: config.metricLabels[key],
       unit: "百万円",
       points,
       sources: [...new Map(points.flatMap((point) => point.sources).map((source) => [source.url, source])).values()],
       note: DERIVATION_NOTE,
+      chart: config.chart,
+      latestNote: config.latestNote,
     };
   });
+}
+
+export type FcfPoint<PId extends string = QuarterPeriodId> = {
+  periodId: PId;
+  label: string;
+  fiscalYear: number;
+  quarter: 1 | 2 | 3 | 4;
+  metricKey: "freeCashFlow";
+  value: number;
+  operatingCashFlow: number;
+  investingCashFlow: number;
+  capitalExpenditures: number;
+  unit: "百万円";
+  note: string;
+  derivedFrom: readonly string[];
+  sources: readonly SourceRef[];
+};
+
+export type FcfSeries<PId extends string = QuarterPeriodId> = {
+  key: "freeCashFlow";
+  label: string;
+  unit: "百万円";
+  points: readonly FcfPoint<PId>[];
+  sources: readonly SourceRef[];
+  note: string;
+  cumulativeFcf: readonly number[];
+  chart: QuarterlyChartConfig;
+  latestNote: string;
+};
+
+export type FcfConfig<PId extends string = QuarterPeriodId> = {
+  periodIds: readonly PId[];
+  cashFlowValues: Record<
+    PId,
+    {
+      operatingCashFlow: number;
+      investingCashFlow: number;
+      capitalExpenditures: number;
+    }
+  >;
+  sources: Record<PId, SourceRef>;
+  labelFor: (periodId: PId) => string;
+  note: string;
+  chart: QuarterlyChartConfig;
+  latestNote: string;
+};
+
+export function buildFcfSeries<PId extends string = QuarterPeriodId>(
+  config: FcfConfig<PId>,
+): FcfSeries<PId> {
+  const cumulativeFcf = config.periodIds.map((periodId) => {
+    const cf = config.cashFlowValues[periodId];
+    return cf.operatingCashFlow - cf.capitalExpenditures;
+  });
+
+  const points = config.periodIds.map((periodId, index) => {
+    const match = periodId.match(/fy(\d+)-q([1-4])/);
+    const fiscalYear = match ? Number(match[1]) : 2024;
+    const quarter = match ? (Number(match[2]) as 1 | 2 | 3 | 4) : 1;
+    const cf = config.cashFlowValues[periodId];
+
+    let previousCumulative = 0;
+    let prevOperatingCumulative = 0;
+    let prevInvestingCumulative = 0;
+    let prevCapExCumulative = 0;
+    let derivedFrom: readonly string[] = [periodId];
+    let sources: readonly SourceRef[] = [config.sources[periodId]];
+
+    if (quarter > 1) {
+      const prevQuarterId = `fy${fiscalYear}-q${quarter - 1}` as PId;
+      const prevCf = config.cashFlowValues[prevQuarterId];
+      if (prevCf) {
+        previousCumulative = prevCf.operatingCashFlow - prevCf.capitalExpenditures;
+        prevOperatingCumulative = prevCf.operatingCashFlow;
+        prevInvestingCumulative = prevCf.investingCashFlow;
+        prevCapExCumulative = prevCf.capitalExpenditures;
+        derivedFrom = [periodId, prevQuarterId];
+        sources = [config.sources[periodId], config.sources[prevQuarterId]];
+      }
+    }
+
+    const value = cumulativeFcf[index] - previousCumulative;
+    const operatingCashFlow = cf.operatingCashFlow - prevOperatingCumulative;
+    const investingCashFlow = cf.investingCashFlow - prevInvestingCumulative;
+    const capitalExpenditures = cf.capitalExpenditures - prevCapExCumulative;
+
+    return {
+      periodId,
+      label: config.labelFor(periodId),
+      fiscalYear,
+      quarter,
+      metricKey: "freeCashFlow" as const,
+      value,
+      operatingCashFlow,
+      investingCashFlow,
+      capitalExpenditures,
+      unit: "百万円" as const,
+      note: "累計値の差し引きで算出",
+      derivedFrom,
+      sources,
+    };
+  });
+
+  const sources = [
+    ...new Map(
+      points.flatMap((point) => point.sources).map((source) => [source.url, source]),
+    ).values(),
+  ];
+
+  return {
+    key: "freeCashFlow" as const,
+    label: "フリーキャッシュフロー",
+    unit: "百万円" as const,
+    points,
+    sources,
+    note: config.note,
+    cumulativeFcf,
+    chart: config.chart,
+    latestNote: config.latestNote,
+  };
 }

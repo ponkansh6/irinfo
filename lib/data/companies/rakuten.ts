@@ -1,0 +1,147 @@
+import type { Company, EarningsSummary, FinancialMetric, Presentation, SourceRef } from "@/lib/data/schema";
+
+export const RETRIEVED_AT = "2026-11-29";
+export const KESSAN_BASE_URL = "https://corp.rakuten.co.jp/investors/assets/doc/documents/";
+export const OFFICIAL_IR_URL = "https://corp.rakuten.co.jp/investors/";
+
+function source(label: string, url: string, docType: SourceRef["docType"]): SourceRef {
+  return { label, url, retrievedAt: RETRIEVED_AT, docType };
+}
+
+export const rakutenCompany: Company = {
+  slug: "rakuten",
+  name: "楽天グループ株式会社",
+  ticker: "4755",
+  officialIrUrl: OFFICIAL_IR_URL,
+  updatedAt: RETRIEVED_AT,
+};
+
+export const rakutenPeriod = {
+  id: "fy2026-q3",
+  fiscalYear: 2026,
+  quarter: 3 as const,
+  label: "2026年12月期 第3四半期",
+  isCumulative: true,
+};
+
+export const rakutenKessanSource: SourceRef = source(
+  "2026年12月期 第3四半期決算短信",
+  `${KESSAN_BASE_URL}26Q3tanshin_J.pdf`,
+  "決算短信",
+);
+
+export const rakutenPresentationSource: SourceRef = source(
+  "2026年12月期 第3四半期決算説明資料",
+  `${KESSAN_BASE_URL}26Q3PPT_J.pdf`,
+  "決算説明資料",
+);
+
+export const rakutenMetrics: FinancialMetric[] = [
+  {
+    key: "operatingRevenue",
+    label: "売上収益",
+    value: 2_006_118,
+    previousValue: 1_787_635,
+    yoyPercent: 12.2,
+    unit: "百万円",
+    sourceUrl: `${KESSAN_BASE_URL}26Q3tanshin_J.pdf`,
+    retrievedAt: RETRIEVED_AT,
+  },
+  {
+    key: "operatingIncome",
+    label: "営業利益",
+    value: 89_924,
+    unit: "百万円",
+    sourceUrl: `${KESSAN_BASE_URL}26Q3tanshin_J.pdf`,
+    retrievedAt: RETRIEVED_AT,
+  },
+  {
+    key: "pretaxIncome",
+    label: "税引前四半期利益",
+    value: 19_188,
+    unit: "百万円",
+    sourceUrl: `${KESSAN_BASE_URL}26Q3tanshin_J.pdf`,
+    retrievedAt: RETRIEVED_AT,
+  },
+  {
+    key: "netIncomeAttributableToOwners",
+    label: "親会社の所有者に帰属する四半期利益",
+    value: -73_638,
+    yoyPercent: null,
+    unit: "百万円",
+    sourceUrl: `${KESSAN_BASE_URL}26Q3tanshin_J.pdf`,
+    retrievedAt: RETRIEVED_AT,
+  },
+  {
+    key: "basicEarningsPerShare",
+    label: "基本的1株当たり四半期純損失",
+    value: -33.81,
+    unit: "円",
+    sourceUrl: `${KESSAN_BASE_URL}26Q3tanshin_J.pdf`,
+    retrievedAt: RETRIEVED_AT,
+  },
+  {
+    key: "totalAssets",
+    label: "総資産",
+    value: 28_953_847,
+    unit: "百万円",
+    sourceUrl: `${KESSAN_BASE_URL}26Q3tanshin_J.pdf`,
+    retrievedAt: RETRIEVED_AT,
+  },
+  {
+    key: "totalEquity",
+    label: "資本合計",
+    value: 1_177_754,
+    unit: "百万円",
+    sourceUrl: `${KESSAN_BASE_URL}26Q3tanshin_J.pdf`,
+    retrievedAt: RETRIEVED_AT,
+  },
+  {
+    key: "shareholdersEquity",
+    label: "親会社所有者に帰属する持分",
+    value: 761_393,
+    unit: "百万円",
+    sourceUrl: `${KESSAN_BASE_URL}26Q3tanshin_J.pdf`,
+    retrievedAt: RETRIEVED_AT,
+  },
+  {
+    key: "equityRatio",
+    label: "親会社所有者帰属持分比率",
+    value: 2.6,
+    unit: "%",
+    sourceUrl: `${KESSAN_BASE_URL}26Q3tanshin_J.pdf`,
+    retrievedAt: RETRIEVED_AT,
+  },
+];
+
+export const rakutenEarningsSummary: EarningsSummary = {
+  period: rakutenPeriod,
+  metrics: rakutenMetrics,
+  sources: [rakutenKessanSource],
+};
+
+export const rakutenPresentation: Presentation = {
+  id: "rakuten-fy2026-q3-presentation",
+  title: "2026年12月期 第3四半期決算説明資料",
+  publishedAt: "2026-11-13",
+  period: rakutenPeriod,
+  documentUrl: `${KESSAN_BASE_URL}26Q3PPT_J.pdf`,
+  sources: [rakutenPresentationSource],
+  summaryPoints: [
+    {
+      text: "売上収益は第3四半期として過去最高を更新",
+      sourceUrl: `${KESSAN_BASE_URL}26Q3PPT_J.pdf`,
+      retrievedAt: RETRIEVED_AT,
+    },
+    {
+      text: "Non-GAAP営業利益はMNOサービス開始後の過去最高",
+      sourceUrl: `${KESSAN_BASE_URL}26Q3PPT_J.pdf`,
+      retrievedAt: RETRIEVED_AT,
+    },
+    {
+      text: "フィンテックとモバイルが増収を牽引",
+      sourceUrl: `${KESSAN_BASE_URL}26Q3PPT_J.pdf`,
+      retrievedAt: RETRIEVED_AT,
+    },
+  ],
+};

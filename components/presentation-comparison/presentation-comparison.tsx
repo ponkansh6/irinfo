@@ -1,27 +1,27 @@
 import { Fragment } from "react";
+import { z } from "zod";
 import {
   presentationComparisonSchema,
-  type ComparisonEntry,
+  rakutenPresentationComparisonSchema,
+  type AnyComparisonEntry,
+  type AnyPresentationComparison,
   type InlineSegment,
-  type PresentationComparison as PresentationComparisonData,
   type SourceRef,
 } from "@/lib/data/presentation-comparison";
 import type { Presentation } from "@/lib/data/schema";
 import styles from "./presentation-comparison.module.css";
 
 type PresentationComparisonProps = {
-  comparison: PresentationComparisonData;
+  comparison: AnyPresentationComparison;
   presentation: Presentation;
 };
 
 type ComparisonTermProps = {
-  entry: ComparisonEntry;
+  entry: AnyComparisonEntry;
   viewpointId: string;
 };
 
-
-
-function getVisualStatement(entry: ComparisonEntry): string {
+function getVisualStatement(entry: AnyComparisonEntry): string {
   return entry.visualStatement ?? entry.statement;
 }
 
@@ -61,9 +61,7 @@ function getCallout(statement: string): string {
   return firstSentence.split(/[(（]/)[0] ?? firstSentence;
 }
 
-
-
-function collectSources(entries: readonly ComparisonEntry[]): SourceRef[] {
+function collectSources(entries: readonly AnyComparisonEntry[]): SourceRef<string>[] {
   const sources = entries.flatMap((entry) => [
     entry.source,
     ...(entry.additionalSources ?? []),
@@ -72,7 +70,7 @@ function collectSources(entries: readonly ComparisonEntry[]): SourceRef[] {
   return [...new Map(sources.map((source) => [source.url, source])).values()];
 }
 
-function getGroupedSources(comparison: PresentationComparisonData) {
+function getGroupedSources(comparison: AnyPresentationComparison) {
   const [results, outlook, topics] = comparison;
 
   return [
@@ -126,8 +124,13 @@ function ComparisonTerm({ entry, viewpointId }: ComparisonTermProps) {
   );
 }
 
+const comparisonUnionSchema = z.union([
+  presentationComparisonSchema,
+  rakutenPresentationComparisonSchema,
+]);
+
 export function PresentationComparison({ comparison, presentation }: PresentationComparisonProps) {
-  const validated = presentationComparisonSchema.parse(comparison);
+  const validated: AnyPresentationComparison = comparisonUnionSchema.parse(comparison);
   const groupedSources = getGroupedSources(validated);
 
   return (

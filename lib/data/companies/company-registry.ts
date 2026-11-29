@@ -1,0 +1,68 @@
+import { presentationComparison, type AnyPresentationComparison } from "@/lib/data/presentation-comparison";
+import type { QuarterlySeries, FcfSeries } from "@/lib/data/quarterly";
+import type { SegmentCompositionView } from "@/lib/data/segment-composition";
+import { nttCompany, nttEarningsSummary, nttPresentation } from "./ntt";
+import { nttQuarterlySeries, getFreeCashFlowSeries } from "./ntt-quarterly";
+import { nttSegmentCompositionView } from "./ntt-segments";
+
+import { rakutenCompany, rakutenEarningsSummary, rakutenPresentation } from "./rakuten";
+import { rakutenQuarterlySeries, getRakutenFreeCashFlowSeries } from "./rakuten-quarterly";
+import { rakutenSegmentCompositionView } from "./rakuten-segments";
+import { rakutenPresentationComparison } from "./rakuten-presentation-comparison";
+
+export type CompanyPageEntry = {
+  slug: string;
+  company: typeof nttCompany;
+  period: typeof nttEarningsSummary.period;
+  summary: typeof nttEarningsSummary;
+  presentation: typeof nttPresentation;
+  comparison: AnyPresentationComparison;
+  earnings: {
+    quarterlySeries: readonly QuarterlySeries<string>[];
+    fcfSeries: FcfSeries<string>;
+    segmentComposition: SegmentCompositionView;
+    description: {
+      periodRange: string;
+      latestNote: string;
+    };
+  };
+};
+
+export const companyPageEntries: readonly CompanyPageEntry[] = [
+  {
+    slug: nttCompany.slug,
+    company: nttCompany,
+    period: nttEarningsSummary.period,
+    summary: nttEarningsSummary,
+    presentation: nttPresentation,
+    comparison: presentationComparison,
+    earnings: {
+      quarterlySeries: nttQuarterlySeries,
+      fcfSeries: getFreeCashFlowSeries(),
+      segmentComposition: nttSegmentCompositionView,
+      description: {
+        periodRange:
+          "主要4指標の2024年度Q1〜2026年度Q2までの四半期単独値と、2025年度 第2四半期と2026年度 第2四半期のセグメント構成前年同期比比較を表示しています。",
+        latestNote: "2026年度はQ2まで公表済みです。",
+      },
+    },
+  },
+  {
+    slug: rakutenCompany.slug,
+    company: rakutenCompany,
+    period: rakutenEarningsSummary.period,
+    summary: rakutenEarningsSummary,
+    presentation: rakutenPresentation,
+    comparison: rakutenPresentationComparison,
+    earnings: {
+      quarterlySeries: rakutenQuarterlySeries,
+      fcfSeries: getRakutenFreeCashFlowSeries(),
+      segmentComposition: rakutenSegmentCompositionView,
+      description: {
+        periodRange:
+          "主要4指標の2024年12月期Q1〜2026年12月期Q3までの四半期単独値と、2025年12月期第3四半期と2026年12月期第3四半期のセグメント構成前年同期比比較を表示しています。",
+        latestNote: "2026年12月期はQ3まで公表済みです。",
+      },
+    },
+  },
+];

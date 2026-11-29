@@ -2,11 +2,22 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { EarningsSummaryView } from "@/components/earnings-summary/earnings-summary";
 import { nttEarningsSummary, nttKessanSource } from "@/lib/data/companies/ntt";
+import { companyPageEntries } from "@/lib/data/companies/company-registry";
 import { QUARTER_LABELS } from "../fixtures/quarterly";
+
+const nttEntry = companyPageEntries.find((e) => e.slug === "ntt")!;
 
 describe("EarningsSummaryView", () => {
   it("3指標×10四半期のグラフと前年同期比較を表示し、旧数値リストを残さない", () => {
-    render(<EarningsSummaryView summary={nttEarningsSummary} />);
+    render(
+      <EarningsSummaryView
+        summary={nttEarningsSummary}
+        quarterlySeries={nttEntry.earnings.quarterlySeries}
+        fcfSeries={nttEntry.earnings.fcfSeries}
+        segmentComposition={nttEntry.earnings.segmentComposition}
+        description={nttEntry.earnings.description}
+      />,
+    );
 
     expect(
       screen.getByRole("heading", { name: "決算概要", level: 2 }),
@@ -30,7 +41,13 @@ describe("EarningsSummaryView", () => {
 
   it("グラフ対象外の指標を表示せず、出典をセクション末尾に1回だけまとめる", () => {
     const { container } = render(
-      <EarningsSummaryView summary={nttEarningsSummary} />,
+      <EarningsSummaryView
+        summary={nttEarningsSummary}
+        quarterlySeries={nttEntry.earnings.quarterlySeries}
+        fcfSeries={nttEntry.earnings.fcfSeries}
+        segmentComposition={nttEntry.earnings.segmentComposition}
+        description={nttEntry.earnings.description}
+      />,
     );
 
     expect(screen.queryByText("48,733,315百万円")).toBeNull();
@@ -99,7 +116,13 @@ describe("EarningsSummaryView", () => {
 
   it("セグメント前年同期比較がFCFの直後に置かれ、説明文にも含まれる", () => {
     const { container } = render(
-      <EarningsSummaryView summary={nttEarningsSummary} />,
+      <EarningsSummaryView
+        summary={nttEarningsSummary}
+        quarterlySeries={nttEntry.earnings.quarterlySeries}
+        fcfSeries={nttEntry.earnings.fcfSeries}
+        segmentComposition={nttEntry.earnings.segmentComposition}
+        description={nttEntry.earnings.description}
+      />,
     );
 
     const figures = Array.from(container.querySelectorAll("figure"));

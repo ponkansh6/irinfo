@@ -1,9 +1,11 @@
 import type { SourceRef } from "@/lib/data/schema";
 import {
   cumulativeRecordSchema,
+  buildFcfSeries,
   type CumulativePeriodId,
   type CumulativeRecord,
-  type DerivedQuarterValue,
+  type FcfPoint,
+  type FcfSeries,
   type QuarterlyMetricKey,
 } from "@/lib/data/quarterly";
 
@@ -127,7 +129,7 @@ export const nttCumulativeRecords: readonly CumulativeRecord[] = (
       metricKey,
       cumulativeValue: CUMULATIVE_VALUES[periodId][metricKey],
       unit: "百万円",
-      source: SOURCES[periodId],
+      source: SOURCES[periodId as keyof typeof SOURCES],
     }),
   ),
 );
@@ -147,32 +149,6 @@ export const CASH_FLOW_VALUES = {
   "fy2026-q2": { operatingCashFlow: 46_362, investingCashFlow: -1_410_334, capitalExpenditures: 1_218_161 },
 } as const;
 
-export type FcfPoint = {
-  periodId: CumulativePeriodId;
-  label: string;
-  fiscalYear: number;
-  quarter: 1 | 2 | 3 | 4;
-  metricKey: "freeCashFlow";
-  value: number;
-  operatingCashFlow: number;
-  investingCashFlow: number;
-  capitalExpenditures: number;
-  unit: "百万円";
-  note: string;
-  derivedFrom: readonly string[];
-  sources: readonly SourceRef[];
-};
-
-export type FcfSeries = {
-  key: "freeCashFlow";
-  label: string;
-  unit: "百万円";
-  points: readonly FcfPoint[];
-  sources: readonly SourceRef[];
-  note: string;
-  cumulativeFcf: readonly number[];
-};
-
 export function getFreeCashFlowSeries(): FcfSeries {
   const periodIds = [
     "fy2024-q1", "fy2024-q2", "fy2024-q3", "fy2024-q4",
@@ -180,70 +156,31 @@ export function getFreeCashFlowSeries(): FcfSeries {
     "fy2026-q1", "fy2026-q2",
   ] as const;
 
-  const cumulativeFcf = periodIds.map((periodId) => {
-    const cf = CASH_FLOW_VALUES[periodId];
-    return cf.operatingCashFlow - cf.capitalExpenditures;
-  });
-
-  const points = periodIds.map((periodId, index) => {
-    const [fiscalYearText, quarterText] = periodId.split("-");
-    const fiscalYear = Number(fiscalYearText.replace("fy", ""));
-    const quarter = Number(quarterText.replace("q", "")) as 1 | 2 | 3 | 4;
-    const cf = CASH_FLOW_VALUES[periodId];
-
-    let previousCumulative = 0;
-    let prevOperatingCumulative = 0;
-    let prevInvestingCumulative = 0;
-    let prevCapExCumulative = 0;
-    let derivedFrom: readonly string[] = [periodId];
-    let sources: readonly SourceRef[] = [SOURCES[periodId]];
-
-    if (quarter > 1) {
-      const prevQuarterId = `fy${fiscalYear}-q${quarter - 1}` as keyof typeof CASH_FLOW_VALUES;
-      const prevCf = CASH_FLOW_VALUES[prevQuarterId];
-      previousCumulative = prevCf.operatingCashFlow - prevCf.capitalExpenditures;
-      prevOperatingCumulative = prevCf.operatingCashFlow;
-      prevInvestingCumulative = prevCf.investingCashFlow;
-      prevCapExCumulative = prevCf.capitalExpenditures;
-      derivedFrom = [periodId, prevQuarterId];
-      sources = [SOURCES[periodId], SOURCES[prevQuarterId]];
-    }
-
-    const value = cumulativeFcf[index] - previousCumulative;
-    const operatingCashFlow = cf.operatingCashFlow - prevOperatingCumulative;
-    const investingCashFlow = cf.investingCashFlow - prevInvestingCumulative;
-    const capitalExpenditures = cf.capitalExpenditures - prevCapExCumulative;
-
-    return {
-      periodId,
-      label: `${fiscalYear}年度Q${quarter}`,
-      fiscalYear,
-      quarter,
-      metricKey: "freeCashFlow" as const,
-      value,
-      operatingCashFlow,
-      investingCashFlow,
-      capitalExpenditures,
-      unit: "百万円" as const,
-      note: "累計値の差し引きで算出",
-      derivedFrom,
-      sources,
-    };
-  });
-
-  const sources = [...new Map(points.flatMap((point) => point.sources).map((source) => [source.url, source])).values()];
-
-  return {
-    key: "freeCashFlow" as const,
-    label: "フリーキャッシュフロー",
-    unit: "百万円" as const,
-    points,
-    sources,
+  return buildFcfSeries({
+    periodIds,
+    cashFlowValues: CASH_FLOW_VALUES,
+    sources: SOURCES,
+    labelFor: (periodId) => {
+      const [fiscalYearText, quarterText] = periodId.split("-");
+      const fiscalYear = Number(fiscalYearText.replace("fy", ""));
+      const quarter = Number(quarterText.replace("q", "")) as 1 | 2 | 3 | 4;
+      return `${fiscalYear}年度Q${quarter}`;
+    },
     note: "営業活動によるCF − 設備投資（有形・無形・投資不動産の取得）",
-    cumulativeFcf,
-  };
+    chart: {
+      yearGroups: [
+        { label: "2024", suffix: "年度", startIndex: 0, endIndex: 4 },
+        { label: "2025", suffix: "年度", startIndex: 4, endIndex: 8 },
+        { label: "2026", suffix: "年度", startIndex: 8, endIndex: 10 },
+      ],
+      rangeLabel: "2024年度Q1〜2026年度Q2",
+      latestNote: "2026年度はQ2まで公表済み",
+    },
+    latestNote: "2026年度はQ2まで公表済み",
+  });
 }
 
+export type { FcfPoint, FcfSeries };
 export { getQuarterlySeries } from "@/lib/data/quarterly";
 
 import { getQuarterlySeries as buildQuarterlySeries } from "@/lib/data/quarterly";

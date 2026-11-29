@@ -150,3 +150,26 @@ WHEN `prefers-reduced-motion: reduce` の場合、THEN 追加したアニメー�
 WHEN `FcfChart` を `forced-colors: active` で表示すると、THEN 営業CF棒・設備投資棒・FCF折れ線とマーカー・0線を色だけに依存せず識別できる。
 WHEN `SegmentBandChart` を `forced-colors: active` で表示すると、THEN 4セグメント、前年同期・今期、正負の棒と0線が塗り・輪郭・線種・テキストラベルから識別できる。
 WHEN `FcfChart` にアニメーションがあり `prefers-reduced-motion: reduce` が有効な場合、THEN そのアニメーションは無効化または抑制される。
+
+## 楽天グループ（4755）の追加仕様
+
+### Data Sources（楽天）
+
+- `lib/data/companies/rakuten.ts`: 楽天グループ企業情報、決算概要の期間・出典、決算説明資料（取得日 2026-11-29、URL: `https://corp.rakuten.co.jp/investors/assets/doc/documents/26Q3PPT_J.pdf`）。
+- `lib/data/companies/rakuten-quarterly.ts`: 楽天の四半期累計PL値・CF値、出典、そこから導出した QuarterlySeries および FcfSeries。楽天短信URLパターンは `https://corp.rakuten.co.jp/investors/assets/doc/documents/{24Q1..26Q3}tanshin_J.pdf`（11期間、取得日 2026-11-29）。設備投資は有形固定資産の取得＋無形資産の取得。
+- `lib/data/companies/rakuten-segments.ts`: 楽天のセグメント比較値。インターネットサービス、フィンテック、モバイルの3セグメント、2段照合（内部取引等で Non-GAAP営業利益、Non-GAAP調整で IFRS営業利益）をスキーマで検証する。
+- `lib/data/companies/rakuten-presentation-comparison.ts`: 楽天の見解データ。主出典は決算説明資料（26Q2PPT_J.pdf / 26Q3PPT_J.pdf）、追加出典は決算説明会トランスクリプト（26Q2transcript_J.pdf / 26Q3transcript_J.pdf）、取得日は全て 2026-11-29。注目トピックはトランスクリプトを主出典とする。
+
+### Data Flow（楽天）
+
+- `companyPageEntries`（`lib/data/companies/company-registry.ts`）を起点に、各企業の `summary` + `earnings` + `comparison` を共通コンポーネント群へ渡す。
+- NTT wrapper と楽天 builder の両方が共通の generic helper（`getQuarterlySeries`, `buildFcfSeries`, `buildSegmentComposition`）を使用する。
+
+### Requirements（楽天）
+
+- WHEN `/companies/rakuten` を開く THEN 2026年12月期 第3四半期（累計）の概要と楽天の出典が表示される。
+- WHEN 四半期値を導出する THEN 累計差から単独値を算出し、11期間のラベルと最新期注記が楽天表記になる。
+- WHEN FCFを算出する THEN 営業CFから有形+無形の設備投資を差し引き、累計投資CFを保持する。
+- WHEN セグメント構成を描画する THEN 3セグメント、負のモバイル損益、2段照合、楽天用ラベルと注記が表示される。
+- WHEN 見解セクションを描画する THEN 楽天の3観点6記述とPPT/transcript出典が表示され、NTT出典は混ざらない。
+- WHEN `/companies/ntt` を開く THEN 既存の文言・数値・出典・型契約が変わらない。

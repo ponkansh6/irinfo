@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { httpUrlSchema } from "./schema";
 
 export const PRESENTATION_COMPARISON_SOURCE_URLS = {
   previous: "https://group.ntt/jp/ir/library/presentation/2026/260806.pdf",
@@ -12,11 +13,12 @@ export const PRESENTATION_COMPARISON_SOURCE_URLS = {
     "https://group.ntt/jp/corporate/press_conference/2026/11/261104.html",
 } as const;
 
-const sourceRefSchema = z.object({
-  label: z.string().min(1),
-  url: z.url(),
-  retrievedAt: z.literal("2026-11-26"),
-});
+export const RAKUTEN_PRESENTATION_COMPARISON_SOURCE_URLS = {
+  previous: "https://corp.rakuten.co.jp/investors/assets/doc/documents/26Q2PPT_J.pdf",
+  current: "https://corp.rakuten.co.jp/investors/assets/doc/documents/26Q3PPT_J.pdf",
+  previousTranscript: "https://corp.rakuten.co.jp/investors/assets/doc/documents/26Q2transcript_J.pdf",
+  currentTranscript: "https://corp.rakuten.co.jp/investors/assets/doc/documents/26Q3transcript_J.pdf",
+} as const;
 
 const inlineSegmentSchema = z.object({
   text: z.string().min(1),
@@ -48,115 +50,139 @@ export function structuredStatement(entry: StructuredStatementShape): string {
   return segments.map((segment) => segment.text).join("");
 }
 
-const comparisonEntrySchema = z
-  .object({
-    term: z.enum(["previous", "current"]),
-    termLabel: z.string().min(1),
-    periodLabel: z.string().min(1),
-    statement: z.string().min(1),
-    visualStatement: z.string().min(1).optional(),
-    lead: z.array(inlineSegmentSchema),
-    blocks: z.array(statementBlockSchema),
-    source: sourceRefSchema,
-    note: z.string().min(1).optional(),
-    additionalSources: z.array(sourceRefSchema).optional(),
-  })
-  .superRefine((entry, ctx) => {
-    if (structuredStatement(entry) !== entry.statement) {
-      ctx.addIssue({
-        code: "custom",
-        message: "構造化本文が確定稿の本文と一致しません",
-        path: ["blocks"],
-      });
-    }
+export function createPresentationComparisonSchema<TSource extends string = "2026-11-26">(
+  retrievedAtLiteral: TSource = "2026-11-26" as TSource,
+) {
+  const sourceRefSchema = z.object({
+    label: z.string().min(1),
+    url: httpUrlSchema,
+    retrievedAt: z.literal(retrievedAtLiteral),
+    docType: z.enum(["決算短信", "決算説明資料", "その他"]).optional(),
   });
 
-const viewpointIdSchema = z.enum([
-  "stanceOnResults",
-  "futureOutlook",
-  "topics",
-]);
-
-const comparisonViewpointSchema = z.object({
-  id: viewpointIdSchema,
-  label: z.string().min(1),
-  previous: comparisonEntrySchema,
-  current: comparisonEntrySchema,
-});
-
-export const presentationComparisonSchema = z
-  .tuple([
-    comparisonViewpointSchema,
-    comparisonViewpointSchema,
-    comparisonViewpointSchema,
-  ])
-  .superRefine((viewpoints, ctx) => {
-    const expectedIds = ["stanceOnResults", "futureOutlook", "topics"] as const;
-    viewpoints.forEach((viewpoint, index) => {
-      if (viewpoint.id !== expectedIds[index]) {
+  const comparisonEntrySchema = z
+    .object({
+      term: z.enum(["previous", "current"]),
+      termLabel: z.string().min(1),
+      periodLabel: z.string().min(1),
+      statement: z.string().min(1),
+      visualStatement: z.string().min(1).optional(),
+      lead: z.array(inlineSegmentSchema),
+      blocks: z.array(statementBlockSchema),
+      source: sourceRefSchema,
+      note: z.string().min(1).optional(),
+      additionalSources: z.array(sourceRefSchema).optional(),
+    })
+    .superRefine((entry, ctx) => {
+      if (structuredStatement(entry) !== entry.statement) {
         ctx.addIssue({
           code: "custom",
-          message: "観点の順序が不正です",
-          path: [index, "id"],
+          message: "構造化本文が確定稿の本文と一致しません",
+          path: ["blocks"],
         });
       }
     });
 
-    const noted = viewpoints
-      .flatMap((viewpoint, index) => [
-        { viewpoint, index, entry: viewpoint.previous, term: "previous" as const },
-        { viewpoint, index, entry: viewpoint.current, term: "current" as const },
-      ])
-      .filter(({ entry }) => entry.note !== undefined);
+  const viewpointIdSchema = z.enum([
+    "stanceOnResults",
+    "futureOutlook",
+    "topics",
+  ]);
 
-    if (
-      noted.length !== 1 ||
-      noted[0].viewpoint.id !== "futureOutlook" ||
-      noted[0].term !== "previous"
-    ) {
-      ctx.addIssue({
-        code: "custom",
-        message: "注記は今後の予想スタンスの前期側にのみ付与できます",
-      });
-    }
-
-    const additional = viewpoints
-      .flatMap((viewpoint) => [
-        { id: viewpoint.id, term: "previous" as const, entry: viewpoint.previous },
-        { id: viewpoint.id, term: "current" as const, entry: viewpoint.current },
-      ])
-      .filter(({ entry }) => entry.additionalSources !== undefined);
-
-    const allowed = [
-      { id: "stanceOnResults", term: "previous" },
-      { id: "stanceOnResults", term: "current" },
-      { id: "futureOutlook", term: "previous" },
-      { id: "futureOutlook", term: "current" },
-    ];
-    if (
-      additional.length !== allowed.length ||
-      !allowed.every(({ id, term }) =>
-        additional.some(
-          (item) =>
-            item.id === id &&
-            item.term === term &&
-            item.entry.additionalSources?.length === 1,
-        ),
-      )
-    ) {
-      ctx.addIssue({
-        code: "custom",
-        message: "追加出典は決算スタンスと予想スタンスの前期/当期にのみ1件付与できます",
-      });
-    }
+  const comparisonViewpointSchema = z.object({
+    id: viewpointIdSchema,
+    label: z.string().min(1),
+    previous: comparisonEntrySchema,
+    current: comparisonEntrySchema,
   });
 
-export type SourceRef = z.infer<typeof sourceRefSchema>;
+  return z
+    .tuple([
+      comparisonViewpointSchema,
+      comparisonViewpointSchema,
+      comparisonViewpointSchema,
+    ])
+    .superRefine((viewpoints, ctx) => {
+      const expectedIds = ["stanceOnResults", "futureOutlook", "topics"] as const;
+      viewpoints.forEach((viewpoint, index) => {
+        if (viewpoint.id !== expectedIds[index]) {
+          ctx.addIssue({
+            code: "custom",
+            message: "観点の順序が不正です",
+            path: [index, "id"],
+          });
+        }
+      });
+
+      const noted = viewpoints
+        .flatMap((viewpoint, index) => [
+          { viewpoint, index, entry: viewpoint.previous, term: "previous" as const },
+          { viewpoint, index, entry: viewpoint.current, term: "current" as const },
+        ])
+        .filter(({ entry }) => entry.note !== undefined);
+
+      if (
+        noted.length !== 1 ||
+        noted[0].viewpoint.id !== "futureOutlook" ||
+        noted[0].term !== "previous"
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          message: "注記は今後の予想スタンスの前期側にのみ付与できます",
+        });
+      }
+
+      const additional = viewpoints
+        .flatMap((viewpoint) => [
+          { id: viewpoint.id, term: "previous" as const, entry: viewpoint.previous },
+          { id: viewpoint.id, term: "current" as const, entry: viewpoint.current },
+        ])
+        .filter(({ entry }) => entry.additionalSources !== undefined);
+
+      const allowed = [
+        { id: "stanceOnResults", term: "previous" },
+        { id: "stanceOnResults", term: "current" },
+        { id: "futureOutlook", term: "previous" },
+        { id: "futureOutlook", term: "current" },
+      ];
+      if (
+        additional.length !== allowed.length ||
+        !allowed.every(({ id, term }) =>
+          additional.some(
+            (item) =>
+              item.id === id &&
+              item.term === term &&
+              item.entry.additionalSources?.length === 1,
+          ),
+        )
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          message: "追加出典は決算スタンスと予想スタンスの前期/当期にのみ1件付与できます",
+        });
+      }
+    });
+}
+
+export const presentationComparisonSchema = createPresentationComparisonSchema("2026-11-26");
+export const rakutenPresentationComparisonSchema = createPresentationComparisonSchema("2026-11-29");
+
+export type SourceRef<TSource extends string = "2026-11-26"> = {
+  label: string;
+  url: string;
+  retrievedAt: TSource;
+  docType?: "決算短信" | "決算説明資料" | "その他";
+};
 export type InlineSegment = z.infer<typeof inlineSegmentSchema>;
 export type StatementBlock = z.infer<typeof statementBlockSchema>;
-export type ComparisonEntry = z.infer<typeof comparisonEntrySchema>;
-export type ComparisonViewpoint = z.infer<typeof comparisonViewpointSchema>;
-export type PresentationComparison = z.infer<typeof presentationComparisonSchema>;
+type ComparisonTuple<TSource extends string = "2026-11-26"> = z.infer<
+  ReturnType<typeof createPresentationComparisonSchema<TSource>>
+>;
+export type ComparisonViewpoint<TSource extends string = "2026-11-26"> = ComparisonTuple<TSource>[number];
+export type ComparisonEntry<TSource extends string = "2026-11-26"> = ComparisonViewpoint<TSource>["previous"];
+export type PresentationComparison<TSource extends string = "2026-11-26"> = ComparisonTuple<TSource>;
+export type AnyPresentationComparison = PresentationComparison<string>;
+export type AnyComparisonEntry = ComparisonEntry<string>;
 
 const text = (value: string): InlineSegment => ({ text: value });
 const metric = (value: string): InlineSegment => ({ text: value, emphasis: "metric" });

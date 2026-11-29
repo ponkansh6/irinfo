@@ -115,6 +115,18 @@
   fill: var(--segment-other);
 }
 
+.segmentInternetService {
+  fill: var(--segment-internet-service);
+}
+
+.segmentFintech {
+  fill: var(--segment-fintech);
+}
+
+.segmentMobile {
+  fill: var(--segment-mobile);
+}
+
 .legend {
   display: flex;
   flex-wrap: wrap;
@@ -155,6 +167,18 @@
 
 .swatchOther {
   background: var(--segment-other);
+}
+
+.swatchInternetService {
+  background: var(--segment-internet-service);
+}
+
+.swatchFintech {
+  background: var(--segment-fintech);
+}
+
+.swatchMobile {
+  background: var(--segment-mobile);
 }
 
 .caption {

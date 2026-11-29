@@ -90,50 +90,173 @@ export const segmentCompositionSchema = z
     }
   });
 
+export const rakutenSegmentKeys = ["internetService", "fintech", "mobile"] as const;
+export type RakutenSegmentKey = (typeof rakutenSegmentKeys)[number];
+
+export const rakutenSegmentEntrySchema = z.object({
+  key: z.enum(rakutenSegmentKeys),
+  label: z.string().min(1),
+  revenue: z.number().int().nonnegative(),
+  operatingIncome: z.number().int(),
+});
+
+export const rakutenSegmentPeriodIdSchema = z.enum(["fy2025-q3", "fy2026-q3"]);
+
+export const rakutenSegmentCompositionPeriodSchema = z
+  .object({
+    periodId: rakutenSegmentPeriodIdSchema,
+    periodLabel: z.string().min(1),
+    segments: z.array(rakutenSegmentEntrySchema).length(rakutenSegmentKeys.length),
+    totals: z.object({
+      revenue: z.number().int().nonnegative(),
+      internalRevenueAdjustment: z.number().int(),
+      consolidatedRevenue: z.number().int().nonnegative(),
+      segmentProfit: z.number().int(),
+      internalProfitAdjustment: z.number().int(),
+      nonGaapOperatingIncome: z.number().int(),
+      nonGaapAdjustments: z.number().int(),
+      operatingIncome: z.number().int(),
+    }),
+    source: sourceRefSchema,
+    note: z.string().min(1),
+  })
+  .superRefine((period, ctx) => {
+    const keys = period.segments.map((segment) => segment.key);
+    if (keys.some((key, index) => key !== rakutenSegmentKeys[index])) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Segments must match the fixed order: internetService, fintech, mobile",
+        path: ["segments"],
+      });
+    }
+
+    const revenue = period.segments.reduce((sum, segment) => sum + segment.revenue, 0);
+    if (revenue !== period.totals.revenue) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `Sum of segment revenues (${revenue}) must equal revenue total (${period.totals.revenue})`,
+        path: ["totals", "revenue"],
+      });
+    }
+
+    if (period.totals.revenue + period.totals.internalRevenueAdjustment !== period.totals.consolidatedRevenue) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "revenue + internalRevenueAdjustment must equal consolidatedRevenue",
+        path: ["totals", "consolidatedRevenue"],
+      });
+    }
+
+    const segmentProfit = period.segments.reduce((sum, segment) => sum + segment.operatingIncome, 0);
+    if (segmentProfit !== period.totals.segmentProfit) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `Sum of segment profits (${segmentProfit}) must equal segment profit total (${period.totals.segmentProfit})`,
+        path: ["totals", "segmentProfit"],
+      });
+    }
+
+    if (period.totals.segmentProfit + period.totals.internalProfitAdjustment !== period.totals.nonGaapOperatingIncome) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "segmentProfit + internalProfitAdjustment must equal nonGaapOperatingIncome",
+        path: ["totals", "nonGaapOperatingIncome"],
+      });
+    }
+
+    if (period.totals.nonGaapOperatingIncome + period.totals.nonGaapAdjustments !== period.totals.operatingIncome) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "nonGaapOperatingIncome + nonGaapAdjustments must equal operatingIncome",
+        path: ["totals", "operatingIncome"],
+      });
+    }
+  });
+
+export const rakutenSegmentCompositionSchema = z
+  .object({
+    unit: z.literal("百万円"),
+    periods: z.tuple([rakutenSegmentCompositionPeriodSchema, rakutenSegmentCompositionPeriodSchema]),
+  })
+  .superRefine((comparison, ctx) => {
+    const [prior, current] = comparison.periods;
+    if (prior.periodId !== "fy2025-q3" || current.periodId !== "fy2026-q3") {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Periods must be ordered as fy2025-q3 followed by fy2026-q3",
+        path: ["periods"],
+      });
+    }
+  });
+
 export type SegmentComposition = z.infer<typeof segmentCompositionSchema>;
 export type SegmentCompositionPeriod = z.infer<typeof segmentCompositionPeriodSchema>;
 export type SegmentEntry = z.infer<typeof segmentEntrySchema>;
+export type RakutenSegmentComposition = z.infer<typeof rakutenSegmentCompositionSchema>;
+export type RakutenSegmentCompositionPeriod = z.infer<typeof rakutenSegmentCompositionPeriodSchema>;
+export type RakutenSegmentEntry = z.infer<typeof rakutenSegmentEntrySchema>;
 
 export type SegmentMetricKey = "revenue" | "operatingIncome";
-export type SegmentBandLabel = "営業収益" | "営業利益";
+export type SegmentBandLabel = string;
 
-export type SignedSegmentStackEntry = {
-  key: SegmentKey;
+export type SignedSegmentStackEntry<K extends string = string> = {
+  key: K;
   label: string;
   value: number;
   start: number;
   end: number;
 };
 
-export type SignedSegmentStack = {
+export type SignedSegmentStack<K extends string = string> = {
   key: SegmentMetricKey;
   label: SegmentBandLabel;
-  segments: readonly SignedSegmentStackEntry[];
+  segments: readonly SignedSegmentStackEntry<K>[];
   positiveTotal: number;
   negativeTotal: number;
   netTotal: number;
 };
 
-export type SegmentCompositionPeriodView = SegmentCompositionPeriod & {
-  bands: readonly [SignedSegmentStack, SignedSegmentStack];
-};
-
-export type SegmentCompositionView = {
-  unit: "百万円";
-  periods: readonly [SegmentCompositionPeriodView, SegmentCompositionPeriodView];
+export type SegmentCompositionPeriodView<K extends string = SegmentKey> = {
+  periodId: string;
+  periodLabel: string;
+  segments: readonly { key: K; label: string; revenue: number; operatingIncome: number }[];
+  totals: Record<string, number>;
   source: SourceRef;
+  note: string;
+  bands: readonly [SignedSegmentStack<K>, SignedSegmentStack<K>];
 };
 
-export function buildSignedSegmentStack(
-  segments: readonly SegmentEntry[],
+export type SegmentCompositionView<K extends string = SegmentKey> = {
+  unit: "百万円";
+  periods: readonly [SegmentCompositionPeriodView<K>, SegmentCompositionPeriodView<K>];
+  source: SourceRef;
+  note?: string;
+  display?: {
+    labels?: {
+      revenue?: string;
+      profit?: string;
+      revenueTotal?: string;
+      profitTotal?: string;
+      comparisonPhrase?: string;
+      captionRevenue?: string;
+      captionProfit?: string;
+    };
+    notes?: {
+      revenueNote?: string;
+    };
+  };
+};
+
+export function buildSignedSegmentStack<K extends string>(
+  segments: readonly { key: K; label: string; revenue?: number; operatingIncome?: number; [k: string]: any }[],
   key: SegmentMetricKey,
-): SignedSegmentStack {
-  const label = key === "revenue" ? "営業収益" : "営業利益";
+  bandLabel = key === "revenue" ? "営業収益" : "営業利益",
+): SignedSegmentStack<K> {
   let positiveTotal = 0;
   let negativeTotal = 0;
 
   const stack = segments.map((segment) => {
-    const value = segment[key];
+    const value = Number(segment[key] ?? 0);
     if (value >= 0) {
       const start = positiveTotal;
       positiveTotal += value;
@@ -147,7 +270,7 @@ export function buildSignedSegmentStack(
 
   return {
     key,
-    label,
+    label: bandLabel,
     segments: stack,
     positiveTotal,
     negativeTotal,
@@ -155,19 +278,26 @@ export function buildSignedSegmentStack(
   };
 }
 
-export function buildSegmentComposition(composition: SegmentComposition): SegmentCompositionView {
-  const parsed = segmentCompositionSchema.parse(composition);
-  const periods = parsed.periods.map((period) => ({
+export function buildSegmentComposition<K extends string = SegmentKey>(
+  composition: { unit: "百万円"; periods: readonly any[] },
+  revenueBandLabel = "営業収益",
+  profitBandLabel = "営業利益",
+  display?: SegmentCompositionView<K>["display"],
+  note?: string,
+): SegmentCompositionView<K> {
+  const periods = composition.periods.map((period) => ({
     ...period,
     bands: [
-      buildSignedSegmentStack(period.segments, "revenue"),
-      buildSignedSegmentStack(period.segments, "operatingIncome"),
+      buildSignedSegmentStack(period.segments, "revenue", revenueBandLabel),
+      buildSignedSegmentStack(period.segments, "operatingIncome", profitBandLabel),
     ] as const,
-  })) as unknown as SegmentCompositionView["periods"];
+  })) as unknown as SegmentCompositionView<K>["periods"];
 
   return {
-    unit: parsed.unit,
+    unit: composition.unit,
     periods,
-    source: parsed.periods[1].source,
+    source: composition.periods[composition.periods.length - 1].source,
+    note,
+    display,
   };
 }

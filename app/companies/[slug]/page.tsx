@@ -1,34 +1,19 @@
-import { presentationComparison } from "@/lib/data/presentation-comparison";
 import { PresentationComparison } from "@/components/presentation-comparison/presentation-comparison";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { EarningsSummaryView } from "@/components/earnings-summary/earnings-summary";
-import {
-  nttCompany,
-  nttEarningsSummary,
-  nttPresentation,
-} from "@/lib/data/companies/ntt";
+import { companyPageEntries } from "@/lib/data/companies/company-registry";
 
 type CompanyPageProps = {
   params: Promise<{ slug: string }>;
 };
 
-const companies = [
-  {
-    slug: nttCompany.slug,
-    company: nttCompany,
-    period: nttEarningsSummary.period,
-    summary: nttEarningsSummary,
-    presentation: nttPresentation,
-  },
-];
-
 function findCompany(slug: string) {
-  return companies.find((entry) => entry.slug === slug);
+  return companyPageEntries.find((entry) => entry.slug === slug);
 }
 
 export function generateStaticParams() {
-  return companies.map(({ slug }) => ({ slug }));
+  return companyPageEntries.map(({ slug }) => ({ slug }));
 }
 
 export async function generateMetadata({
@@ -86,9 +71,15 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
           </li>
         </ul>
       </nav>
-      <EarningsSummaryView summary={entry.summary} />
+      <EarningsSummaryView
+        summary={entry.summary}
+        quarterlySeries={entry.earnings.quarterlySeries}
+        fcfSeries={entry.earnings.fcfSeries}
+        segmentComposition={entry.earnings.segmentComposition}
+        description={entry.earnings.description}
+      />
       <PresentationComparison
-        comparison={presentationComparison}
+        comparison={entry.comparison}
         presentation={entry.presentation}
       />
     </main>

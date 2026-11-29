@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { FcfSeries } from "@/lib/data/companies/ntt-quarterly";
+import type { FcfSeries } from "@/lib/data/quarterly";
 import { formatAmount } from "@/lib/format/number";
 import {
   formatCompactTick,
@@ -11,7 +11,7 @@ import {
 import styles from "./fcf-chart.module.css";
 
 type FcfChartProps = {
-  series: FcfSeries;
+  series: FcfSeries<string>;
 };
 
 const VIEW_WIDTH = 720;
@@ -23,12 +23,6 @@ const PLOT_BOTTOM = 276;
 const BAR_WIDTH = 13;
 const BAR_GAP = 2;
 const GROUP_GAP = 18;
-const SLOT_WIDTH = (PLOT_RIGHT - PLOT_LEFT - 2 * GROUP_GAP) / 10;
-const YEAR_GROUPS = [
-  { label: "2024", startIndex: 0, endIndex: 4 },
-  { label: "2025", startIndex: 4, endIndex: 8 },
-  { label: "2026", startIndex: 8, endIndex: 10 },
-] as const;
 const QUARTER_LABELS = ["Q1", "Q2", "Q3", "Q4"] as const;
 
 export function FcfChart({ series }: FcfChartProps) {
@@ -47,6 +41,16 @@ export function FcfChart({ series }: FcfChartProps) {
   const zeroY = yOf(0);
   const formatValue = (value: number) => formatAmount(value, series.unit);
 
+  const yearGroups = series.chart?.yearGroups ?? [
+    { label: "2024", suffix: "年度", startIndex: 0, endIndex: 4 },
+    { label: "2025", suffix: "年度", startIndex: 4, endIndex: 8 },
+    { label: "2026", suffix: "年度", startIndex: 8, endIndex: series.points.length },
+  ];
+  const latestNote = series.latestNote ?? series.chart?.latestNote ?? "2026年度はQ2まで公表済み";
+  const rangeLabel = series.chart?.rangeLabel ?? "2024年度Q1〜2026年度Q2";
+  const slotWidth =
+    (PLOT_RIGHT - PLOT_LEFT - GROUP_GAP * (yearGroups.length - 1)) / series.points.length;
+
   const description = [
     `営業CFと設備投資額を棒で、FCFを線と点で表示。設備投資額は元の正負を保ち、図では算出に使う額の符号を反転しています`,
     `単位は${series.unit}。${series.note}は累計値の差し引きで算出しています`,
@@ -55,14 +59,14 @@ export function FcfChart({ series }: FcfChartProps) {
 
   const polylinePoints = series.points
     .map((point, index) => {
-      const groupIndex = YEAR_GROUPS.findIndex(
+      const groupIndex = yearGroups.findIndex(
         (group) => index >= group.startIndex && index < group.endIndex,
       );
       const x =
         PLOT_LEFT +
-        SLOT_WIDTH * index +
+        slotWidth * index +
         GROUP_GAP * groupIndex +
-        SLOT_WIDTH / 2;
+        slotWidth / 2;
       const y = yOf(point.value);
       return `${x},${y}`;
     })
@@ -100,7 +104,7 @@ export function FcfChart({ series }: FcfChartProps) {
   return (
     <figure className={styles.figure}>
       <h3 className={styles.title}>{series.label}</h3>
-      <p className={styles.latestPeriodNote}>2026年度はQ2まで公表済み</p>
+      <p className={styles.latestPeriodNote}>{latestNote}</p>
       <div
         ref={viewportRef}
         className={styles.chartViewport}
@@ -118,7 +122,7 @@ export function FcfChart({ series }: FcfChartProps) {
           role="img"
           focusable="false"
         >
-          <title>{`${series.label}の2024年度Q1〜2026年度Q2四半期別推移`}</title>
+          <title>{`${series.label}の${rangeLabel}四半期別推移`}</title>
           <desc>{description}</desc>
 
           {/* 凡例 */}
@@ -141,12 +145,13 @@ export function FcfChart({ series }: FcfChartProps) {
           <text className={styles.unitLabel} x={PLOT_LEFT} y={VIEW_HEIGHT - 2}>
             （{series.unit}）
           </text>
-          {YEAR_GROUPS.map((group, groupIndex) => {
+          {yearGroups.map((group, groupIndex) => {
             const count = group.endIndex - group.startIndex;
             const center =
               PLOT_LEFT +
-              SLOT_WIDTH * (group.startIndex + (count - 1) / 2) +
+              slotWidth * (group.startIndex + (count - 1) / 2) +
               GROUP_GAP * groupIndex;
+            const suffix = group.suffix ?? "年度";
             return (
               <text
                 key={group.label}
@@ -155,7 +160,7 @@ export function FcfChart({ series }: FcfChartProps) {
                 y={52}
                 textAnchor="middle"
               >
-                {group.label}年度
+                {group.label}{suffix}
               </text>
             );
           })}
@@ -189,10 +194,10 @@ export function FcfChart({ series }: FcfChartProps) {
               </g>
             );
           })}
-          {YEAR_GROUPS.slice(0, -1).map((group, index) => {
+          {yearGroups.slice(0, -1).map((group, index) => {
             const x =
               PLOT_LEFT +
-              SLOT_WIDTH * group.endIndex +
+              slotWidth * group.endIndex +
               GROUP_GAP * (index + 1) -
               GROUP_GAP / 2;
             return (
@@ -207,18 +212,18 @@ export function FcfChart({ series }: FcfChartProps) {
             );
           })}
           {series.points.map((point, index) => {
-            const groupIndex = YEAR_GROUPS.findIndex(
+            const groupIndex = yearGroups.findIndex(
               (group) => index >= group.startIndex && index < group.endIndex,
             );
-            const yearGroup = YEAR_GROUPS[groupIndex];
+            const yearGroup = yearGroups[groupIndex];
             const quarterIndex = index - yearGroup.startIndex;
             const slotX =
               PLOT_LEFT +
-              SLOT_WIDTH * index +
+              slotWidth * index +
               GROUP_GAP * groupIndex;
 
             const totalGroupWidth = BAR_WIDTH * 2 + BAR_GAP;
-            const opX = slotX + (SLOT_WIDTH - totalGroupWidth) / 2;
+            const opX = slotX + (slotWidth - totalGroupWidth) / 2;
             const invX = opX + BAR_WIDTH + BAR_GAP;
 
             const opY = yOf(point.operatingCashFlow);
@@ -251,7 +256,7 @@ export function FcfChart({ series }: FcfChartProps) {
                 />
                 <text
                   className={styles.yearTickLabel}
-                  x={slotX + SLOT_WIDTH / 2}
+                  x={slotX + slotWidth / 2}
                   y={PLOT_BOTTOM + 18}
                   textAnchor="middle"
                 >
@@ -259,7 +264,7 @@ export function FcfChart({ series }: FcfChartProps) {
                 </text>
                 <text
                   className={styles.quarterLabel}
-                  x={slotX + SLOT_WIDTH / 2}
+                  x={slotX + slotWidth / 2}
                   y={PLOT_BOTTOM + 34}
                   textAnchor="middle"
                 >
@@ -267,7 +272,7 @@ export function FcfChart({ series }: FcfChartProps) {
                 </text>
                 <text
                   className={styles.shortLabel}
-                  x={slotX + SLOT_WIDTH / 2}
+                  x={slotX + slotWidth / 2}
                   y={PLOT_BOTTOM + 26}
                   textAnchor="middle"
                 >
@@ -278,14 +283,14 @@ export function FcfChart({ series }: FcfChartProps) {
           })}
           <polyline className={styles.line} points={polylinePoints} />
           {series.points.map((point, index) => {
-            const groupIndex = YEAR_GROUPS.findIndex(
+            const groupIndex = yearGroups.findIndex(
               (group) => index >= group.startIndex && index < group.endIndex,
             );
             const x =
               PLOT_LEFT +
-              SLOT_WIDTH * index +
+              slotWidth * index +
               GROUP_GAP * groupIndex +
-              SLOT_WIDTH / 2;
+              slotWidth / 2;
             const y = yOf(point.value);
             return (
               <circle
@@ -305,7 +310,7 @@ export function FcfChart({ series }: FcfChartProps) {
       <div className={styles.visuallyHidden}>
         <table>
           <caption>
-            {series.label}の四半期別推移（2024年度Q1〜2026年度Q2、単位: {series.unit}）。
+            {series.label}の四半期別推移（{rangeLabel}、単位: {series.unit}）。
             {series.note}（累計値の差し引きで算出）
           </caption>
           <thead>

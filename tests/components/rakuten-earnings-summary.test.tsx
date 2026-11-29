@@ -1,0 +1,87 @@
+import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { EarningsSummaryView } from "@/components/earnings-summary/earnings-summary";
+import { companyPageEntries } from "@/lib/data/companies/company-registry";
+
+const rakuten = companyPageEntries.find((entry) => entry.slug === "rakuten")!;
+
+function renderRakuten() {
+  return render(
+    <EarningsSummaryView
+      summary={rakuten.summary}
+      quarterlySeries={rakuten.earnings.quarterlySeries}
+      fcfSeries={rakuten.earnings.fcfSeries}
+      segmentComposition={rakuten.earnings.segmentComposition}
+      description={rakuten.earnings.description}
+    />,
+  );
+}
+
+describe("EarningsSummaryView（楽天）", () => {
+  it("3指標×11四半期のグラフとセグメント比較を表示する", () => {
+    renderRakuten();
+
+    expect(
+      screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
+    ).toEqual([
+      "売上収益",
+      "営業利益",
+      "親会社の所有者に帰属する四半期利益",
+      "フリーキャッシュフロー",
+      "セグメント構成前年同期比比較",
+    ]);
+    expect(screen.getAllByRole("table")).toHaveLength(5);
+    expect(screen.getAllByText("2026年12月期 第3四半期（累計）").length).toBeGreaterThanOrEqual(1);
+
+    const revenueTable = screen.getByRole("table", { name: /売上収益/ });
+    expect(within(revenueTable).getAllByRole("row")).toHaveLength(13);
+    expect(
+      within(revenueTable).getByRole("rowheader", { name: "2026年12月期Q3" }),
+    ).toBeInTheDocument();
+    expect(within(revenueTable).getByText("697,066百万円")).toBeInTheDocument();
+  });
+
+  it("説明文と図表注記が12月期・Q3までの楽天表記になる", () => {
+    const { container } = renderRakuten();
+    expect(container.textContent).toContain("2024年12月期Q1〜2026年12月期Q3");
+    expect(container.textContent).toContain("2026年12月期はQ3まで公表済み");
+    expect(container.textContent).toContain(
+      "売上収益の2024年12月期Q1〜2026年12月期Q3四半期別推移",
+    );
+    expect(container.textContent).not.toContain("2026年度はQ2まで公表済み");
+    expect(container.textContent).not.toContain("NTT");
+  });
+
+  it("セグメント帯は3区分・負のモバイル・2段照合を表示する", () => {
+    const { container } = renderRakuten();
+    const legend = screen.getByRole("list", { name: "セグメント凡例" });
+    expect(within(legend).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      "インターネットサービス",
+      "フィンテック",
+      "モバイル",
+    ]);
+    expect(container.textContent).toContain("セグメント損益");
+    expect(container.textContent).toContain("内部取引等");
+    expect(container.textContent).toContain("2,272,728");
+    expect(container.textContent).toContain("Non-GAAP営業利益");
+    expect(container.textContent).toContain("126,942");
+    expect(container.textContent).toContain("Non-GAAP調整");
+    expect(container.textContent).toContain("IFRS営業利益");
+    expect(container.textContent).toContain("89,924");
+    expect(container.textContent).toContain("99,738");
+    expect(container.textContent).toContain("外部顧客別のセグメント収益を開示していない");
+    expect(container.textContent).not.toContain("外部顧客合計");
+  });
+
+  it("出典は楽天の短信11件に dedup され、取得日が表示される", () => {
+    const { container } = renderRakuten();
+    const sourceLists = screen.getAllByRole("list", { name: "出典" });
+    expect(sourceLists).toHaveLength(1);
+    const links = within(sourceLists[0]!).getAllByRole("link");
+    expect(links).toHaveLength(11);
+    for (const link of links) {
+      expect(link.getAttribute("href")).toContain("corp.rakuten.co.jp");
+    }
+    expect(container.textContent).toContain("取得日: 2026-11-29");
+  });
+});
