@@ -4,15 +4,16 @@ export default function Home() {
   return (
     <main className="page">
       <div className="pageHeader">
-        <h1 className="pageTitle">IR情報</h1>
+        <h1 className="pageTitle">企業の決算を読む</h1>
         <p className="pageLead">
-          上場企業の四半期決算概要と、公式の決算説明資料へのリンクを掲載しています。
+          企業ごとの最新四半期決算の要点を確認し、公式IRページから決算説明資料へ進めます。
         </p>
       </div>
       <section className="section" aria-labelledby="companies-heading">
-        <h2 id="companies-heading" className="sectionTitle">
-          企業一覧
-        </h2>
+        <div className="companyListHeading">
+          <h2 id="companies-heading" className="sectionTitle">企業一覧</h2>
+          <p>{companyPageEntries.length}社</p>
+        </div>
         <ul className="companyList">
           {companyPageEntries.map(({ company, period }) => (
             <li key={company.slug} className="companyItem">

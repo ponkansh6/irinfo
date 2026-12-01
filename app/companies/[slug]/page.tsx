@@ -47,8 +47,9 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
         企業一覧に戻る
       </a>
       <div className="pageHeader">
-        <h1 className="pageTitle">
-          {entry.company.name} {entry.period.label} 決算概要
+        <h1 className="pageTitle companyPageTitle">
+          <span>{entry.company.name}</span>
+          <span className="companyTitleSuffix">{entry.period.label} 決算概要</span>
         </h1>
         <p className="metaRow">
           <span>証券コード: {entry.company.ticker}</span>
@@ -56,6 +57,7 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
             href={entry.company.officialIrUrl}
             target="_blank"
             rel="noopener noreferrer"
+            aria-label="公式IRページ（新しいタブで開く）"
           >
             公式IRページ
           </a>
