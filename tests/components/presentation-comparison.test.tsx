@@ -139,11 +139,12 @@ describe("PresentationComparison", () => {
     });
     const resultsArticle = currentResults.closest("article");
     expect(resultsArticle).not.toBeNull();
-    expect(
-      within(resultsArticle as HTMLElement).getByText(
-        "売上収益は第3四半期として過去最高、Non-GAAP営業利益はMNO開始後の過去最高",
-      ),
-    ).toBeInTheDocument();
+    expect(resultsArticle).toHaveTextContent(
+      "売上収益とEBITDAはいずれも第3四半期として過去最高となった。",
+    );
+    expect(resultsArticle).toHaveTextContent(
+      "Non-GAAP営業利益はMNO開始後の過去最高を記録した。",
+    );
 
     expect(
       screen.getByRole("link", { name: "2026年12月期 第3四半期決算説明資料" }),
