@@ -162,16 +162,29 @@ a:active {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: var(--space-4);
+  gap: 0;
+  border-top: 1px solid var(--color-border);
 }
 
 .companyItem {
+  align-items: center;
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  padding: var(--space-5);
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 15rem);
+  padding: var(--space-5) var(--space-4);
+  transition: background-color 140ms ease;
+}
+
+.companyItem:hover {
+  background: var(--color-accent-soft);
 }
 
 .companyName {
+  grid-column: 1;
+  grid-row: 1;
   margin: 0 0 var(--space-2);
   font-family: var(--font-display);
   font-size: 1.25rem;
@@ -179,10 +192,35 @@ a:active {
   line-height: 1.4;
 }
 
+.companyItem > .metaRow {
+  grid-column: 1;
+  grid-row: 2;
+  margin: 0;
+}
+
 .companyLink {
+  align-items: center;
+  border: 1px solid var(--color-accent);
   display: inline-flex;
-  margin-top: var(--space-3);
+  justify-content: space-between;
+  min-height: 44px;
+  min-width: 0;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  padding: var(--space-2) var(--space-3);
   font-weight: 600;
+  text-decoration: none;
+}
+
+.companyLink::after {
+  content: "→";
+  font-family: var(--font-mono);
+  margin-left: var(--space-4);
+}
+
+.companyLink:hover {
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
 }
 
 .surface {
@@ -389,6 +427,26 @@ a:active {
   .surface,
   .irDetail section[aria-labelledby="presentation-heading"] .surface {
     padding: var(--space-4);
+  }
+}
+
+@media (max-width: 560px) {
+  .companyItem {
+    align-items: stretch;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    padding-inline: 0;
+  }
+
+  .companyName,
+  .companyItem > .metaRow,
+  .companyLink {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .companyLink {
+    width: 100%;
   }
 }
 

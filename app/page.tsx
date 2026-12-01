@@ -21,8 +21,12 @@ export default function Home() {
                 <span>証券コード: {company.ticker}</span>
                 <span>最新四半期: {period.label}</span>
               </p>
-              <a className="companyLink" href={`/companies/${company.slug}`}>
-                {period.label} の決算概要
+              <a
+                className="companyLink"
+                href={`/companies/${company.slug}`}
+                aria-label={`${company.name} ${period.label}の決算概要を見る`}
+              >
+                決算概要を見る
               </a>
             </li>
           ))}

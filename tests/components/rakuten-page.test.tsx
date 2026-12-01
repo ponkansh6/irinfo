@@ -44,7 +44,9 @@ describe("Home（企業一覧）", () => {
     expect(screen.getByText("楽天グループ株式会社")).toBeInTheDocument();
     expect(screen.getByText("NTT株式会社")).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: /2026年12月期 第3四半期 の決算概要/ }),
+      screen.getByRole("link", {
+        name: "楽天グループ株式会社 2026年12月期 第3四半期の決算概要を見る",
+      }),
     ).toHaveAttribute("href", "/companies/rakuten");
   });
 });
