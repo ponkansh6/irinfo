@@ -42,7 +42,7 @@ describe("PresentationComparison", () => {
       comparison: presentationComparison,
       presentation: nttPresentation,
       termHeading: "前期（2026年度第1四半期）",
-      profitHeadings: ["営業増益要因", "帰属利益増益要因"],
+      profitHeadings: ["営業増益要因", "帰属利益の内訳"],
       operatingBasis: "増減の基準: IFRS営業利益・四半期比較",
     },
     {
@@ -50,7 +50,7 @@ describe("PresentationComparison", () => {
       comparison: presentationComparison,
       presentation: nttPresentation,
       termHeading: "当期（2026年度第2四半期）",
-      profitHeadings: ["営業減益要因", "帰属利益減益要因"],
+      profitHeadings: ["営業減益要因", "帰属利益の内訳"],
       operatingBasis: "増減の基準: IFRS営業利益・累計比較",
     },
     {
@@ -187,16 +187,22 @@ describe("PresentationComparison", () => {
         {
           heading: "前期（2026年度第1四半期）",
           source: PREVIOUS_CONFERENCE_URL,
-          headlinePrefix: "営業増益・持分法：",
-          insights: [/営業利益.*持分法投資損益/, /金融収益.*金融費用.*相殺/, /税負担.*伸びを抑え/],
-          absentInsights: [],
+          headlinePrefix: "税引前利益は",
+          insights: [
+            /421,411百万円.*法人所得税費用137,241百万円.*四半期利益は284,170百万円/,
+            /非支配持分9,340百万円.*当社に帰属する四半期利益は274,830百万円/,
+          ],
+          absentInsights: [/営業利益/, /前年比/, /前年同期/, /前年差/],
         },
         {
           heading: "当期（2026年度第2四半期）",
           source: CURRENT_CONFERENCE_URL,
-          headlinePrefix: "営業減益：",
-          insights: [/営業利益.*約1,150億円減少.*減少の主因/, /税負担.*減益を一部和らげ/, /非支配持分.*減益を一部和らげ/],
-          absentInsights: [],
+          headlinePrefix: "税引前利益は",
+          insights: [
+            /766,381百万円.*法人所得税費用251,907百万円.*中間利益は514,474百万円/,
+            /非支配持分14,281百万円.*当社に帰属する中間利益は500,193百万円/,
+          ],
+          absentInsights: [/営業利益/, /前年比/, /前年同期/, /前年差/],
         },
       ],
     },
@@ -257,7 +263,7 @@ describe("PresentationComparison", () => {
 
       const attributableHeading = within(article as HTMLElement).getByRole("heading", {
         level: 5,
-        name: /帰属利益(?:増益|減益)要因/,
+        name: /帰属利益(?:増益|減益)要因|帰属利益の内訳/,
       });
       const attributableBlock = attributableHeading.parentElement;
       expect(attributableBlock).not.toBeNull();
