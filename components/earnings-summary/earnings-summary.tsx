@@ -2,6 +2,7 @@ import { SourceList } from "@/components/source-citation/source-list";
 import { QuarterlyChart } from "@/components/metric-chart/quarterly-chart";
 import { FcfChart } from "@/components/metric-chart/fcf-chart";
 import { SegmentBandChart } from "@/components/metric-chart/segment-band-chart";
+import { ProfitWaterfallChart } from "@/components/earnings-summary/profit-waterfall-chart";
 import type { EarningsSummary } from "@/lib/data/schema";
 import type { QuarterlySeries, FcfSeries } from "@/lib/data/quarterly";
 import type { SegmentCompositionView } from "@/lib/data/segment-composition";
@@ -43,6 +44,7 @@ export function EarningsSummaryView({
         ))}
         <FcfChart series={fcfSeries} />
         <SegmentBandChart composition={segmentComposition} />
+        <ProfitWaterfallChart summary={summary} />
       </div>
       <div className="sourceList">
         <SourceList

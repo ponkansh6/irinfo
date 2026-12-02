@@ -29,8 +29,13 @@ describe("EarningsSummaryView（楽天）", () => {
       "親会社の所有者に帰属する四半期利益",
       "フリーキャッシュフロー",
       "セグメント構成前年同期比比較",
+      "当期の売上から帰属利益まで",
     ]);
-    expect(screen.getAllByRole("table")).toHaveLength(5);
+    expect(screen.getAllByRole("table")).toHaveLength(6);
+    const waterfallTable = screen.getByRole("table", { name: /当期ウォーターフォール/ });
+    expect(within(waterfallTable).getAllByRole("row")).toHaveLength(6);
+    expect(within(waterfallTable).getByText("売上収益 → 営業利益")).toBeInTheDocument();
+    expect(within(waterfallTable).getByText("-73,638百万円")).toBeInTheDocument();
     expect(screen.getAllByText("2026年12月期 第3四半期（累計）").length).toBeGreaterThanOrEqual(1);
 
     const revenueTable = screen.getByRole("table", { name: /売上収益/ });

@@ -1,0 +1,289 @@
+.figure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0 auto;
+  min-width: 0;
+  width: min(100%, 772px);
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.period,
+.caption,
+.empty {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.period {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.mobileChart {
+  display: none;
+}
+
+.gridLine {
+  stroke: color-mix(in srgb, var(--color-ink) 28%, var(--color-surface));
+  stroke-width: 1;
+}
+
+.zeroLine {
+  stroke: var(--color-ink);
+  stroke-width: 2;
+}
+
+.connector {
+  stroke: var(--color-muted);
+  stroke-dasharray: 3 3;
+  stroke-width: 1;
+}
+
+.tickLabel,
+.tickLabelCompact,
+.valueLabel,
+.categoryLabel,
+.unitLabel {
+  fill: var(--color-muted);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tickLabelCompact {
+  display: none;
+}
+
+.valueLabel {
+  fill: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.categoryLabel {
+  fill: var(--color-ink);
+  font-size: 11px;
+}
+
+.bar {
+  stroke: var(--color-surface);
+  stroke-width: 1.5;
+}
+
+.total {
+  fill: var(--color-accent);
+}
+
+.increase {
+  fill: var(--color-accent-2);
+}
+
+.decrease {
+  fill: var(--color-muted);
+  stroke-dasharray: 4 2;
+}
+
+.unitLabel {
+  font-size: 12px;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 480px) {
+  .figure {
+    padding: var(--space-4);
+  }
+
+  .desktopChart {
+    display: none;
+  }
+
+  .mobileChart {
+    display: block;
+    min-width: 0;
+    padding: 0 2px;
+  }
+
+  .mobileAxisHeading {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: var(--space-2);
+    color: var(--color-muted);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.4;
+  }
+
+  .mobileSteps {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .mobileStep {
+    min-width: 0;
+  }
+
+  .mobileStepHeading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-width: 0;
+    margin-bottom: 6px;
+  }
+
+  .mobileStepLabel {
+    min-width: 0;
+    color: var(--color-ink);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  .mobileStepValue {
+    flex: 0 0 auto;
+    color: var(--color-ink);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    line-height: 1.45;
+    white-space: nowrap;
+  }
+
+  .mobileTrack {
+    position: relative;
+    height: 14px;
+    margin: 0 1px;
+  }
+
+  .mobileZeroLine {
+    position: absolute;
+    top: -2px;
+    bottom: -2px;
+    width: 2px;
+    background: var(--color-ink);
+    transform: translateX(-50%);
+  }
+
+  .mobileBar {
+    position: absolute;
+    top: 2px;
+    height: 10px;
+    border: 1px solid var(--color-surface);
+  }
+
+  .mobileBar.total {
+    background: var(--color-accent);
+  }
+
+  .mobileBar.increase {
+    background: var(--color-accent-2);
+  }
+
+  .mobileBar.decrease {
+    background: var(--color-muted);
+    border-style: dashed;
+  }
+
+  .mobileConnector {
+    position: absolute;
+    z-index: 1;
+    top: 12px;
+    height: var(--space-3);
+    border-left: 1px dashed var(--color-muted);
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .bar {
+    fill: Canvas;
+    stroke: CanvasText;
+    stroke-width: 2;
+  }
+
+  .increase {
+    stroke-dasharray: 5 2;
+  }
+
+  .decrease {
+    stroke-dasharray: 1 2;
+  }
+
+  .zeroLine,
+  .gridLine,
+  .connector {
+    stroke: CanvasText;
+  }
+
+  .mobileZeroLine {
+    background: CanvasText;
+  }
+
+  .mobileConnector {
+    border-color: CanvasText;
+  }
+
+  .mobileBar {
+    background: Canvas;
+    border-color: CanvasText;
+  }
+
+  .mobileBar.increase {
+    border-style: dashed;
+  }
+
+  .mobileBar.decrease {
+    border-style: dotted;
+  }
+
+  .tickLabel,
+  .tickLabelCompact,
+  .valueLabel,
+  .categoryLabel,
+  .unitLabel,
+  .mobileAxisHeading,
+  .mobileStepLabel,
+  .mobileStepValue {
+    fill: CanvasText;
+    color: CanvasText;
+  }
+}
