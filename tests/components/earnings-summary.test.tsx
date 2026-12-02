@@ -24,8 +24,8 @@ describe("EarningsSummaryView", () => {
     ).toBeInTheDocument();
     expect(
       screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent),
-    ).toEqual(["営業収益", "営業利益", "当社に帰属する四半期利益", "フリーキャッシュフロー", "セグメント構成前年同期比比較", "当期の売上から帰属利益まで"]);
-    expect(screen.getAllByRole("table")).toHaveLength(6);
+    ).toEqual(["営業収益", "営業利益", "当社に帰属する四半期利益", "フリーキャッシュフロー", "セグメント構成前年同期比比較", "当期の収益から営業利益まで", "当期の営業利益から帰属利益まで"]);
+    expect(screen.getAllByRole("table")).toHaveLength(7);
     expect(screen.getAllByText(/2026年度はQ2まで公表済み/).length).toBeGreaterThan(0);
     expect(screen.getByText("2025年度 第2四半期（中間期累計）")).toBeInTheDocument();
     expect(screen.getByText("2026年度 第2四半期（中間期累計）")).toBeInTheDocument();
@@ -72,7 +72,7 @@ describe("EarningsSummaryView", () => {
     expect(container.textContent).not.toContain("https://");
 
     const figures = Array.from(container.querySelectorAll("figure"));
-    expect(figures).toHaveLength(6);
+    expect(figures).toHaveLength(7);
     const captions = figures.map((figure) => ({
       heading: figure.querySelector("h3")?.textContent,
       text: figure.querySelector("figcaption")?.textContent ?? "",
@@ -81,7 +81,8 @@ describe("EarningsSummaryView", () => {
       ({ heading }) =>
         heading !== "フリーキャッシュフロー" &&
         heading !== "セグメント構成前年同期比比較" &&
-        heading !== "当期の売上から帰属利益まで",
+        heading !== "当期の収益から営業利益まで" &&
+        heading !== "当期の営業利益から帰属利益まで",
     );
     expect(quarterlyCaptions).toHaveLength(3);
     for (const { text: caption } of quarterlyCaptions) {
@@ -115,44 +116,46 @@ describe("EarningsSummaryView", () => {
     expect(segmentFigure.querySelector("figcaption > p")?.textContent).not.toContain("決算短信");
     expect(segmentFigure.querySelector("figcaption details")?.textContent).toContain("決算短信");
 
-    const waterfallFigure = figures[5]!;
-    expect(waterfallFigure.querySelector("h3")?.textContent).toBe("当期の売上から帰属利益まで");
-    expect(waterfallFigure.querySelector('svg[role="img"] title')?.textContent).toBe(
-      "当期の売上から帰属利益まで",
-    );
-    const waterfallTable = within(waterfallFigure).getByRole("table", {
-      name: /当期ウォーターフォール/,
-    });
-    expect(within(waterfallTable).getAllByRole("row")).toHaveLength(11);
-    const waterfallRows = Array.from(
-      waterfallTable.querySelectorAll<HTMLTableRowElement>("tbody tr"),
-    );
-    expect(waterfallRows.map((row) => row.cells[1]?.textContent)).toEqual([
+    const operatingFigure = figures[5]!;
+    const attributableFigure = figures[6]!;
+    expect(operatingFigure.querySelector("h3")?.textContent).toBe("当期の収益から営業利益まで");
+    expect(attributableFigure.querySelector("h3")?.textContent).toBe("当期の営業利益から帰属利益まで");
+    const operatingTable = within(operatingFigure).getByRole("table");
+    const attributableTable = within(attributableFigure).getByRole("table");
+    const operatingRows = Array.from(operatingTable.querySelectorAll<HTMLTableRowElement>("tbody tr"));
+    const attributableRows = Array.from(attributableTable.querySelectorAll<HTMLTableRowElement>("tbody tr"));
+    expect(operatingRows.map((row) => row.cells[1]?.textContent)).toEqual([
       "営業収益",
       "人件費",
       "減価償却費・除却費",
       "経費",
       "その他",
       "営業利益",
+    ]);
+    expect(attributableRows.map((row) => row.cells[1]?.textContent)).toEqual([
+      "営業利益",
       "金融収益・費用",
       "法人税等",
       "持分関連",
       "当社に帰属する中間利益",
     ]);
-    expect(waterfallRows.map((row) => row.cells[0]?.textContent)).toEqual([
+    expect(operatingRows.map((row) => row.cells[0]?.textContent)).toEqual([
       "合計",
       ...Array(4).fill("収益→営業利益"),
+      "合計",
+    ]);
+    expect(attributableRows.map((row) => row.cells[0]?.textContent)).toEqual([
       "合計",
       ...Array(3).fill("営業利益→帰属利益"),
       "合計",
     ]);
-    expect(waterfallRows.slice(1, 5).map((row) => row.cells[2]?.textContent)).toEqual([
+    expect(operatingRows.slice(1, 5).map((row) => row.cells[2]?.textContent)).toEqual([
       "-1,720,337百万円",
       "-959,602百万円",
       "-3,762,494百万円",
       "-89,648百万円",
     ]);
-    expect(waterfallRows.slice(6, 9).map((row) => row.cells[2]?.textContent)).toEqual([
+    expect(attributableRows.slice(1, 4).map((row) => row.cells[2]?.textContent)).toEqual([
       "-98,377百万円",
       "-251,907百万円",
       "+20,404百万円",
@@ -170,7 +173,7 @@ describe("EarningsSummaryView", () => {
         ),
       },
     };
-    render(
+    const { container } = render(
       <EarningsSummaryView
         summary={summaryWithMismatchedOperatingItems}
         quarterlySeries={nttEntry.earnings.quarterlySeries}
@@ -180,18 +183,24 @@ describe("EarningsSummaryView", () => {
       />,
     );
 
-    const waterfallTable = screen.getByRole("table", { name: /当期ウォーターフォール/ });
-    const rows = Array.from(waterfallTable.querySelectorAll<HTMLTableRowElement>("tbody tr"));
-    expect(rows.map((row) => row.cells[1]?.textContent)).toEqual([
+    const figures = Array.from(container.querySelectorAll("figure"));
+    const operatingTable = within(figures[5]!).getByRole("table");
+    const attributableTable = within(figures[6]!).getByRole("table");
+    const operatingRows = Array.from(operatingTable.querySelectorAll<HTMLTableRowElement>("tbody tr"));
+    const attributableRows = Array.from(attributableTable.querySelectorAll<HTMLTableRowElement>("tbody tr"));
+    expect(operatingRows.map((row) => row.cells[1]?.textContent)).toEqual([
       "営業収益",
       "営業収益から営業利益への増減",
+      "営業利益",
+    ]);
+    expect(attributableRows.map((row) => row.cells[1]?.textContent)).toEqual([
       "営業利益",
       "金融収益・費用",
       "法人税等",
       "持分関連",
       "当社に帰属する中間利益",
     ]);
-    expect(rows[3]?.cells[2]?.textContent).toBe("-98,377百万円");
+    expect(attributableRows[1]?.cells[2]?.textContent).toBe("-98,377百万円");
   });
 
   it("セグメント前年同期比較がFCFの直後に置かれ、説明文にも含まれる", () => {
@@ -206,10 +215,11 @@ describe("EarningsSummaryView", () => {
     );
 
     const figures = Array.from(container.querySelectorAll("figure"));
-    expect(figures).toHaveLength(6);
+    expect(figures).toHaveLength(7);
     expect(figures[3]?.querySelector("h3")?.textContent).toBe("フリーキャッシュフロー");
     expect(figures[4]?.querySelector("h3")?.textContent).toBe("セグメント構成前年同期比比較");
-    expect(figures[5]?.querySelector("h3")?.textContent).toBe("当期の売上から帰属利益まで");
+    expect(figures[5]?.querySelector("h3")?.textContent).toBe("当期の収益から営業利益まで");
+    expect(figures[6]?.querySelector("h3")?.textContent).toBe("当期の営業利益から帰属利益まで");
 
     const description = Array.from(container.querySelectorAll("p")).find((p) =>
       (p.textContent ?? "").includes("主要4指標"),

@@ -19,7 +19,7 @@ function renderRakuten() {
 
 describe("EarningsSummaryView（楽天）", () => {
   it("3指標×11四半期のグラフとセグメント比較を表示する", () => {
-    renderRakuten();
+    const { container } = renderRakuten();
 
     expect(
       screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
@@ -29,43 +29,48 @@ describe("EarningsSummaryView（楽天）", () => {
       "親会社の所有者に帰属する四半期利益",
       "フリーキャッシュフロー",
       "セグメント構成前年同期比比較",
-      "当期の売上から帰属利益まで",
+      "当期の収益から営業利益まで",
+      "当期の営業利益から帰属利益まで",
     ]);
-    expect(screen.getAllByRole("table")).toHaveLength(6);
-    const waterfallTable = screen.getByRole("table", { name: /当期ウォーターフォール/ });
-    expect(within(waterfallTable).getAllByRole("row")).toHaveLength(10);
-    const waterfallRows = Array.from(
-      waterfallTable.querySelectorAll<HTMLTableRowElement>("tbody tr"),
-    );
-    expect(waterfallRows.map((row) => row.cells[1]?.textContent)).toEqual([
+    expect(screen.getAllByRole("table")).toHaveLength(7);
+    const figures = Array.from(container.querySelectorAll("figure"));
+    const operatingTable = within(figures[5]!).getByRole("table");
+    const attributableTable = within(figures[6]!).getByRole("table");
+    const operatingRows = Array.from(operatingTable.querySelectorAll<HTMLTableRowElement>("tbody tr"));
+    const attributableRows = Array.from(attributableTable.querySelectorAll<HTMLTableRowElement>("tbody tr"));
+    expect(operatingRows.map((row) => row.cells[1]?.textContent)).toEqual([
       "売上収益",
       "営業費用",
-      "その他の収益",
-      "その他の費用",
+      "その他",
+      "営業利益",
+    ]);
+    expect(attributableRows.map((row) => row.cells[1]?.textContent)).toEqual([
       "営業利益",
       "金融収益・費用",
       "法人税等",
       "持分関連",
       "親会社の所有者に帰属する四半期利益",
     ]);
-    expect(waterfallRows.map((row) => row.cells[0]?.textContent)).toEqual([
+    expect(operatingRows.map((row) => row.cells[0]?.textContent)).toEqual([
       "合計",
-      ...Array(3).fill("収益→営業利益"),
+      ...Array(2).fill("収益→営業利益"),
+      "合計",
+    ]);
+    expect(attributableRows.map((row) => row.cells[0]?.textContent)).toEqual([
       "合計",
       ...Array(3).fill("営業利益→帰属利益"),
       "合計",
     ]);
-    expect(waterfallRows.slice(1, 4).map((row) => row.cells[2]?.textContent)).toEqual([
+    expect(operatingRows.slice(1, 3).map((row) => row.cells[2]?.textContent)).toEqual([
       "-1,864,557百万円",
-      "+6,919百万円",
-      "-58,556百万円",
+      "-51,637百万円",
     ]);
-    expect(waterfallRows.slice(5, 8).map((row) => row.cells[2]?.textContent)).toEqual([
+    expect(attributableRows.slice(1, 4).map((row) => row.cells[2]?.textContent)).toEqual([
       "-69,099百万円",
       "-41,301百万円",
       "-53,162百万円",
     ]);
-    expect(waterfallRows[8]?.cells[2]?.textContent).toBe("-73,638百万円");
+    expect(attributableRows[4]?.cells[2]?.textContent).toBe("-73,638百万円");
     expect(screen.getAllByText("2026年12月期 第3四半期（累計）").length).toBeGreaterThanOrEqual(1);
 
     const revenueTable = screen.getByRole("table", { name: /売上収益/ });

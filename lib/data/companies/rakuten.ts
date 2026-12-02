@@ -123,8 +123,8 @@ export const rakutenEarningsSummary: EarningsSummary = {
     retrievedAt: RETRIEVED_AT,
     operating: [
       { label: "営業費用", value: -1_864_557 },
-      { label: "その他の収益", value: 6_919 },
-      { label: "その他の費用", value: -58_556 },
+      // その他の収益 6,919 とその他の費用 -58,556 の純額
+      { label: "その他", value: -51_637 },
     ],
     attributable: [
       { label: "金融収益・費用", value: -69_099 },

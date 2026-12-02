@@ -12,13 +12,7 @@ type ProfitWaterfallChartProps = {
   summary: EarningsSummary;
 };
 
-const VIEW_WIDTH = 720;
-const VIEW_HEIGHT = 332;
-const PLOT_LEFT = 74;
-const PLOT_RIGHT = 690;
-const PLOT_TOP = 38;
-const PLOT_BOTTOM = 222;
-const BAR_WIDTH = 52;
+type ProfitStage = "operating" | "attributable";
 
 type WaterfallStep = {
   key: string;
@@ -27,8 +21,16 @@ type WaterfallStep = {
   start: number;
   end: number;
   total: boolean;
-  group: "収益→営業利益" | "営業利益→帰属利益" | "合計";
+  group: "合計" | "収益→営業利益" | "営業利益→帰属利益";
 };
+
+const VIEW_WIDTH = 720;
+const VIEW_HEIGHT = 332;
+const PLOT_LEFT = 74;
+const PLOT_RIGHT = 690;
+const PLOT_TOP = 38;
+const PLOT_BOTTOM = 222;
+const BAR_WIDTH = 52;
 
 function findMetric(summary: EarningsSummary, key: string): FinancialMetric | undefined {
   return summary.metrics.find((metric) => metric.key === key);
@@ -45,19 +47,25 @@ function yOf(value: number, lowerBound: number, upperBound: number) {
 
 function buildBridgeSteps(
   items: Array<{ label: string; value: number }> | undefined,
-  fallback: { label: string; value: number },
-  startValue: number,
-  keyPrefix: string,
+  startMetric: FinancialMetric,
+  endMetric: FinancialMetric,
   group: WaterfallStep["group"],
 ): WaterfallStep[] {
-  let currentValue = startValue;
-  return (items ?? [fallback]).map((item, index) => {
+  const changes = items?.length
+    ? items
+    : [{
+        label: `${startMetric.label}から${endMetric.label}への増減`,
+        value: endMetric.value! - startMetric.value!,
+      }];
+  let currentValue = startMetric.value!;
+
+  return changes.map((change, index) => {
     const start = currentValue;
-    currentValue += item.value;
+    currentValue += change.value;
     return {
-      key: `${keyPrefix}-${index}`,
-      label: item.label,
-      value: item.value,
+      key: `change-${index}`,
+      label: change.label,
+      value: change.value,
       start,
       end: currentValue,
       total: false,
@@ -66,127 +74,85 @@ function buildBridgeSteps(
   });
 }
 
-export function ProfitWaterfallChart({ summary }: ProfitWaterfallChartProps) {
+function ProfitWaterfallFigure({
+  summary,
+  stage,
+}: ProfitWaterfallChartProps & { stage: ProfitStage }) {
   const id = useId();
-  const revenue = findMetric(summary, "operatingRevenue");
-  const operatingIncome = findMetric(summary, "operatingIncome");
-  const attributableIncome = findMetric(summary, "netIncomeAttributableToOwners");
-  const metrics = [revenue, operatingIncome, attributableIncome];
+  const startMetric = findMetric(
+    summary,
+    stage === "operating" ? "operatingRevenue" : "operatingIncome",
+  );
+  const endMetric = findMetric(
+    summary,
+    stage === "operating" ? "operatingIncome" : "netIncomeAttributableToOwners",
+  );
+  const title = stage === "operating"
+    ? "当期の収益から営業利益まで"
+    : "当期の営業利益から帰属利益まで";
 
   if (
-    metrics.some((metric) => !metric || metric.value === null) ||
-    new Set(metrics.map((metric) => metric?.unit)).size !== 1 ||
-    metrics.some((metric) => !Number.isFinite(metric?.value))
+    !startMetric || !endMetric ||
+    startMetric.value === null || endMetric.value === null ||
+    !Number.isFinite(startMetric.value) || !Number.isFinite(endMetric.value) ||
+    startMetric.unit !== endMetric.unit || startMetric.unit === "%"
   ) {
     return (
       <figure className={styles.figure}>
-        <h3 className={styles.title}>当期の売上から帰属利益まで</h3>
+        <h3 className={styles.title}>{title}</h3>
         <p className={styles.empty}>必要な当期の財務データが揃っていません。</p>
       </figure>
     );
   }
 
-  const [revenueMetric, operatingIncomeMetric, attributableIncomeMetric] = metrics as [
-    FinancialMetric,
-    FinancialMetric,
-    FinancialMetric,
-  ];
-  const revenueValue = revenueMetric.value!;
-  const operatingIncomeValue = operatingIncomeMetric.value!;
-  const attributableIncomeValue = attributableIncomeMetric.value!;
-  const unit = revenueMetric.unit;
-  if (unit === "%") {
-    return (
-      <figure className={styles.figure}>
-        <h3 className={styles.title}>当期の売上から帰属利益まで</h3>
-        <p className={styles.empty}>金額単位のデータが揃っていません。</p>
-      </figure>
-    );
-  }
-
+  const unit = startMetric.unit;
   const breakdown = summary.profitBreakdown;
-  const matchesDifference = (
-    items: Array<{ value: number }> | undefined,
-    difference: number,
-  ) => {
-    if (!items?.length || items.some((item) => !Number.isFinite(item.value))) return false;
-    return items.reduce((sum, item) => sum + item.value, 0) === difference;
-  };
-  const hasMatchingUnit = breakdown?.unit === unit;
-  const operatingItems = hasMatchingUnit && matchesDifference(
-    breakdown.operating,
-    operatingIncomeValue - revenueValue,
-  ) ? breakdown.operating : undefined;
-  const attributableItems = hasMatchingUnit && matchesDifference(
-    breakdown.attributable,
-    attributableIncomeValue - operatingIncomeValue,
-  ) ? breakdown.attributable : undefined;
+  const candidateItems = breakdown?.unit === unit
+    ? breakdown[stage]
+    : undefined;
+  const difference = endMetric.value - startMetric.value;
+  const itemsMatchDifference = Boolean(candidateItems?.length) &&
+    candidateItems!.every((item) => Number.isFinite(item.value)) &&
+    candidateItems!.reduce((sum, item) => sum + item.value, 0) === difference;
+  const items = itemsMatchDifference ? candidateItems : undefined;
+  const group = stage === "operating" ? "収益→営業利益" : "営業利益→帰属利益";
   const steps: WaterfallStep[] = [
     {
-      key: "revenue",
-      label: revenueMetric.label,
-      value: revenueValue,
+      key: "start-total",
+      label: startMetric.label,
+      value: startMetric.value,
       start: 0,
-      end: revenueValue,
+      end: startMetric.value,
       total: true,
       group: "合計",
     },
-    ...buildBridgeSteps(
-      operatingItems,
-      {
-        label: `${revenueMetric.label}から${operatingIncomeMetric.label}への増減`,
-        value: operatingIncomeValue - revenueValue,
-      },
-      revenueValue,
-      "operating-change",
-      "収益→営業利益",
-    ),
+    ...buildBridgeSteps(items, startMetric, endMetric, group),
     {
-      key: "operating-income",
-      label: operatingIncomeMetric.label,
-      value: operatingIncomeValue,
+      key: "end-total",
+      label: endMetric.label,
+      value: endMetric.value,
       start: 0,
-      end: operatingIncomeValue,
-      total: true,
-      group: "合計",
-    },
-    ...buildBridgeSteps(
-      attributableItems,
-      {
-        label: `${operatingIncomeMetric.label}から${attributableIncomeMetric.label}への増減`,
-        value: attributableIncomeValue - operatingIncomeValue,
-      },
-      operatingIncomeValue,
-      "attributable-change",
-      "営業利益→帰属利益",
-    ),
-    {
-      key: "attributable-income",
-      label: attributableIncomeMetric.label,
-      value: attributableIncomeValue,
-      start: 0,
-      end: attributableIncomeValue,
+      end: endMetric.value,
       total: true,
       group: "合計",
     },
   ];
   const { lowerBound, upperBound, ticks } = getQuarterlyAxisScale([
     0,
-    revenueValue,
-    operatingIncomeValue,
-    attributableIncomeValue,
     ...steps.flatMap((step) => [step.start, step.end]),
   ]);
   const y = (value: number) => yOf(value, lowerBound, upperBound);
   const zeroY = y(0);
   const unitName = unit;
-  const description = `${summary.period.label}の${revenueMetric.label}から${operatingIncomeMetric.label}までを${operatingItems ? operatingItems.map((item) => item.label).join("、") : "一括の増減"}、${operatingIncomeMetric.label}から${attributableIncomeMetric.label}までを${attributableItems ? attributableItems.map((item) => item.label).join("、") : "一括の増減"}で示すウォーターフォールです。3つの合計はゼロ起点です。単位は${unitName}です。`;
+  const description = `${summary.period.label}の${title}を表示します。${items
+    ? `中間の変動は${items.map((item) => item.label).join("、")}です。`
+    : "中間の変動は区間差額で表示しています。"}始点と終点はゼロ基準の合計棒です。単位は${unitName}です。`;
   const mobileScale = upperBound - lowerBound;
   const mobilePosition = (value: number) => ((value - lowerBound) / mobileScale) * 100;
 
   return (
     <figure className={styles.figure}>
-      <h3 className={styles.title}>当期の売上から帰属利益まで</h3>
+      <h3 className={styles.title}>{title}</h3>
       <p className={styles.period}>{summary.period.label}{summary.period.isCumulative ? "（累計）" : ""}</p>
       <svg
         className={`${styles.chart} ${styles.desktopChart}`}
@@ -194,7 +160,7 @@ export function ProfitWaterfallChart({ summary }: ProfitWaterfallChartProps) {
         role="img"
         aria-labelledby={`${id}-title ${id}-description`}
       >
-        <title id={`${id}-title`}>当期の売上から帰属利益まで</title>
+        <title id={`${id}-title`}>{title}</title>
         <desc id={`${id}-description`}>{description}</desc>
         {ticks.map((tick) => {
           const tickY = y(tick);
@@ -225,28 +191,25 @@ export function ProfitWaterfallChart({ summary }: ProfitWaterfallChartProps) {
           const height = Math.max(rawHeight, 2);
           const barY = rawHeight === 0 ? zeroY - 1 : upperY;
           const positive = step.value >= 0;
+          const priorStep = steps[index - 1];
+          const priorUpperY = priorStep
+            ? Math.min(y(priorStep.start), y(priorStep.end))
+            : undefined;
           const valueY = step.total && step.value < 0
             ? Math.min(PLOT_BOTTOM + 8, upperY + height + 15)
-            : Math.max(
-                12,
-                upperY - 7 - (
-                  index > 0 &&
-                  Math.abs(
-                    upperY - Math.min(y(steps[index - 1]!.start), y(steps[index - 1]!.end)),
-                  ) < 14
-                    ? 13
-                    : 0
-                ),
-              );
+            : Math.max(12, upperY - 7 - (
+                priorUpperY !== undefined && Math.abs(upperY - priorUpperY) < 14 ? 13 : 0
+              ));
           const labelLines = Array.from(step.label).reduce<string[]>((lines, character) => {
             const currentLine = lines[lines.length - 1];
-            if (!currentLine || Array.from(currentLine).length >= (steps.length > 7 ? 4 : 6)) {
+            if (!currentLine || Array.from(currentLine).length >= 6) {
               lines.push(character);
             } else {
               lines[lines.length - 1] = `${currentLine}${character}`;
             }
             return lines;
           }, []);
+
           return (
             <g key={step.key}>
               {index < steps.length - 1 ? (
@@ -278,11 +241,7 @@ export function ProfitWaterfallChart({ summary }: ProfitWaterfallChartProps) {
         })}
         <text className={styles.unitLabel} x={PLOT_LEFT} y={VIEW_HEIGHT - 4}>（{unitName}）</text>
       </svg>
-      <div
-        className={styles.mobileChart}
-        role="img"
-        aria-label={description}
-      >
+      <div className={styles.mobileChart} role="img" aria-label={description}>
         <div className={styles.mobileAxisHeading}>
           <span>金額（{unitName}）</span>
           <span>共通の0基準</span>
@@ -305,19 +264,13 @@ export function ProfitWaterfallChart({ summary }: ProfitWaterfallChartProps) {
                   </span>
                 </div>
                 <div className={styles.mobileTrack}>
-                  <span
-                    className={styles.mobileZeroLine}
-                    style={{ left: `${mobilePosition(0)}%` }}
-                  />
+                  <span className={styles.mobileZeroLine} style={{ left: `${mobilePosition(0)}%` }} />
                   <span
                     className={`${styles.mobileBar} ${step.total ? styles.total : positive ? styles.increase : styles.decrease}`}
                     style={{ left: `${left}%`, width: `${width}%` }}
                   />
                   {index < steps.length - 1 ? (
-                    <span
-                      className={styles.mobileConnector}
-                      style={{ left: `${endPosition}%` }}
-                    />
+                    <span className={styles.mobileConnector} style={{ left: `${endPosition}%` }} />
                   ) : null}
                 </div>
               </li>
@@ -326,11 +279,16 @@ export function ProfitWaterfallChart({ summary }: ProfitWaterfallChartProps) {
         </ol>
       </div>
       <figcaption className={styles.caption}>
-        棒の差額は決算短信の開示科目を区間別に示します。内訳が確認できない区間は差額をまとめて表示します。「持分関連」は持分法損益と非支配持分への利益配分をまとめています。
+        {items
+          ? "金額は決算短信の開示科目に基づいています。"
+          : "内訳が確認できないため、区間差額をまとめて表示しています。"}
+        {stage === "attributable" && items?.some((item) => item.label === "持分関連")
+          ? "「持分関連」は持分法損益と非支配持分への利益配分をまとめています。"
+          : null}
       </figcaption>
       <div className={styles.visuallyHidden}>
         <table>
-          <caption>{summary.period.label} 当期ウォーターフォール、単位: {unitName}</caption>
+          <caption>{summary.period.label} {title}、単位: {unitName}</caption>
           <thead>
             <tr><th scope="col">棒の種類</th><th scope="col">指標</th><th scope="col">金額</th></tr>
           </thead>
@@ -346,5 +304,14 @@ export function ProfitWaterfallChart({ summary }: ProfitWaterfallChartProps) {
         </table>
       </div>
     </figure>
+  );
+}
+
+export function ProfitWaterfallChart({ summary }: ProfitWaterfallChartProps) {
+  return (
+    <>
+      <ProfitWaterfallFigure summary={summary} stage="operating" />
+      <ProfitWaterfallFigure summary={summary} stage="attributable" />
+    </>
   );
 }
