@@ -138,6 +138,25 @@ export const nttMetrics: FinancialMetric[] = [
 export const nttEarningsSummary: EarningsSummary = {
   period: nttPeriod,
   metrics: nttMetrics,
+  profitBreakdown: {
+    unit: "百万円",
+    sourceUrl: KESSAN_URL,
+    retrievedAt: RETRIEVED_AT,
+    operating: [
+      { label: "人件費", value: -1_720_337 },
+      // 減価償却費 -910,187 と固定資産除却費 -49,415 の合算
+      { label: "減価償却費・除却費", value: -959_602 },
+      { label: "経費", value: -3_762_494 },
+      // 減損損失 -3,740 と租税公課 -85,908 の合算
+      { label: "その他", value: -89_648 },
+    ],
+    attributable: [
+      { label: "金融収益・費用", value: -98_377 },
+      { label: "法人税等", value: -251_907 },
+      // 持分法損益 34,685 から非支配持分帰属利益 14,281 を控除
+      { label: "持分関連", value: 20_404 },
+    ],
+  },
   sources: [nttKessanSource],
 };
 

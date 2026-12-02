@@ -9,7 +9,7 @@
 - 利益要因を持つ実績ブロックの任意属性 `profitAnalysis` は、対象指標（営業利益/親会社所有者帰属利益）、方向、IFRS基準、比較期間（四半期単独/累計）、前年値・当年値・差分、根拠種別（会社説明/決算数値からの計算）、算術ブリッジおよび直接参照する決算短信を保持する。NTT Q1/Q2は各四半期決算短信（https://group.ntt/jp/ir/library/results/2026/pdf/fy2026q1kessan0806.pdf、https://group.ntt/jp/ir/library/results/2026/pdf/fy2026q2kessan1104.pdf）、楽天 Q2/Q3は各四半期決算短信のIFRS連結損益計算書（https://corp.rakuten.co.jp/investors/assets/doc/documents/26Q2tanshin_J.pdf、https://corp.rakuten.co.jp/investors/assets/doc/documents/26Q3tanshin_J.pdf）を出典とする。取得日はNTTが 2026-11-26、楽天が 2026-11-29。
 
 - `lib/data/companies/ntt.ts`: 企業情報、決算概要の期間・出典、決算プレゼンテーション。取得日は `2026-11-26`。
-- `lib/data/companies/ntt.ts` と `lib/data/companies/rakuten.ts`: 当期の `operatingRevenue`、`operatingIncome`、`netIncomeAttributableToOwners` および各指標の単位・出典。ウォーターフォールチャートはこの既存値と出典を参照する。
+- `lib/data/companies/ntt.ts` と `lib/data/companies/rakuten.ts`: 当期の `operatingRevenue`、`operatingIncome`、`netIncomeAttributableToOwners` および各指標の単位・出典。任意の `profitBreakdown` は当期の二つの利益区間に属する符号付き科目、単位、決算短信URL、取得日を保持する。NTTの売上から営業利益は人件費・減価償却費と除却費・経費・その他（減損損失と租税公課の合算）、楽天は営業費用・その他の収益・その他の費用に分ける。両社の営業利益から帰属利益は金融収益・費用、法人税等、持分関連に分け、持分関連は持分法損益から非支配持分帰属利益を控除する。単位は百万円で、ウォーターフォールチャートはこのデータと指標値を使用する。
 - `lib/data/companies/ntt-quarterly.ts`: 10累計期間×3指標の累計値、出典、そこから導出した `nttQuarterlySeries` に加え、営業CF・投資CF・設備投資の累計値と出典を持つ。営業CFと設備投資の四半期単独値、および `営業CF − 設備投資額` から導出したFCFを `FcfSeries` として保持する。取得日はすべて `2026-11-26`。
 - `lib/data/segment-composition.ts`: Zodスキーマと、前年同期・今期のセグメント比較値および正負を分けたsigned stack view modelの生成ロジック。構成比の100%正規化は行わない。
 - `lib/data/companies/ntt-segments.ts`: NTTの2025年度・2026年度第2四半期中間期累計のセグメント比較実データと出典。収益は外部顧客向けで、各期の収益合計は6,772,713・7,362,154百万円。セグメント利益小計は966,150・843,968百万円、消去・調整は△21,121・△13,895百万円、連結営業利益は945,029・830,073百万円。
@@ -45,7 +45,7 @@
 4. 各単独値レコードは `derivedFrom`（Q1は1件、Q2〜Q4は2件）と参照元の `source` を保持する。`getQuarterlySeries` が3指標を固定順でまとめ、出典を URL で重複排除する。セグメント比較は期間順・4区分の固定順・金額合計・利益調整式を検証後、signed stack view modelをスキーマ検証して描画する。
 5. `app/companies/[slug]/page.tsx` は `summary` と `presentation` のみを保持し、SSG でページを生成する。
 6. `CompanyPage` は通常のアンカーを持つページ内目次を描画し、決算概要・前期/当期比較の各見出しIDへ移動できるようにする。
-7. `EarningsSummaryView` → `QuarterlyChart` ×3 + `FcfChart` + `SegmentBandChart`（見出し「セグメント構成前年同期比比較」） + `ProfitWaterfallChart` + `SourceList`（ネイティブ `<details>` アコーディオン）の順に描画する。`ProfitWaterfallChart` は当期の `operatingRevenue`、`operatingIncome`、`netIncomeAttributableToOwners` を使用する。`SourceList` は各種系列とセグメント比較の出典、`summary.sources` を URL で重複排除し、セクション末尾にネイティブ `<details>` アコーディオンとして描画する。
+7. `EarningsSummaryView` → `QuarterlyChart` ×3 + `FcfChart` + `SegmentBandChart`（見出し「セグメント構成前年同期比比較」） + `ProfitWaterfallChart` + `SourceList`（ネイティブ `<details>` アコーディオン）の順に描画する。`ProfitWaterfallChart` は当期の `operatingRevenue`、`operatingIncome`、`netIncomeAttributableToOwners` を合計棒として使用し、同じ当期 `summary` にある任意 `profitBreakdown` の科目別金額が単位・有限値・区間差額と一致することを確認してから浮動棒へ展開する。一致しない、欠損または無効な内訳はその区間を差額1本で表す。`SourceList` は各種系列とセグメント比較の出典、`summary.sources` を URL で重複排除し、セクション末尾にネイティブ `<details>` アコーディオンとして描画する。
 8. `QuarterlyChart` ×3 は同じ `points` 配列から棒・`<desc>`・キャプション・隠し表を生成し、数値を二重管理しない。481px以上719px以下で図を横スクロールさせる場合は、名前付きでキーボード操作できる viewport に SVG を置き、短い操作案内を表示する。480px以下ではSVGをカード幅にフィットさせて横スクロールを無効化し、x軸を `24Q1` 形式、y軸を兆・億表記に切り替える。出典の詳細は `SourceList` に集約し、グラフ側には短い注記だけを置く。
 9. `FcfChart` は `FcfSeries.points` から営業CF棒・符号反転した設備投資棒・FCF折れ線とマーカー、SVG説明、短いキャプション、支援技術から利用可能な10行の値表を生成する。最終公表期はfigure内の可視注記（SVG外）に表示する。元の設備投資値はデータ・計算・表で符号を変えず、描画座標の算出時だけ反転する。
 10. `QuarterlyChart` のy軸 step・上限・下限は各指標の10値から算出し、下限は `min(0, 最小値)`、上限は `max(0, 最大値)` を `1 / 2 / 2.5 / 5 × 10^n` の nice step で丸める。3指標でスケールを共有しない。`FcfChart` は10期の営業CF・FCF・描画用に符号を反転した設備投資値と0を含む共通domainを使う。
@@ -62,7 +62,7 @@ CompanyPage
 │   ├── QuarterlyChart ×3（figure / h3 / 横スクロール案内（必要な場合） / 名前付き・focusable region / role=img の inline SVG / figcaption / 視覚的に隠した table）
 │   ├── FcfChart ×1（figure / h3 / 内容幅超過時の横スクロール案内 / 名前付き・focusable region / role=img のinline SVG（営業CF・設備投資の棒、FCF線・点、0線） / figure内の可視最新期注記（SVG外） / 短いfigcaption / 支援技術から利用可能な視覚的に隠した10行の値table）
 │   ├── SegmentBandChart ×1（figure / h3「セグメント構成前年同期比比較」 / 2025年度・2026年度中間期表示 / 営業収益・営業利益の名前付きrole=img SVGパネル / 各パネルに前年同期・今期のsigned stacked bar / 0線・凡例 / 比較table / 「詳細と注釈」アコーディオン内に利益調整と出典説明）
-│   ├── ProfitWaterfallChart ×1（figure / h3 / 当期売上・営業利益・帰属利益の合計棒と、隣り合う値の差額を示す正負対応のフローティング棒 / role=img のSVG / 値のtable / 欠損または単位不一致時のデータ不足表示）
+│   ├── ProfitWaterfallChart ×1（figure / h3 / 当期売上・営業利益・帰属利益の合計棒と、利益区間内訳が有効な場合の科目別正負フローティング棒、無効または欠損時の区間差額棒 / role=img のSVG / 全段階を示す値のtable / 基本指標欠損または単位不一致時のデータ不足表示）
 │   └── SourceList ×1（ネイティブ <details> アコーディオン / 出典ラベルのリンク一覧・取得日）
 └── PresentationComparison（観点 ×3、前期/当期 ×2、カード見出しバッジ + 内容別ブロック + 列挙リスト、利益分析根拠ラベル（任意）と利益指標別出典、変更フロー、参考資料 <details> アコーディオン（当期プレゼンテーション内容 ＋ URL重複排除・期間別に集約された出典一覧））
 ```
@@ -134,7 +134,8 @@ WHEN セグメント比較を表示すると、THEN 前年同期・今期の棒�
 WHEN `SegmentBandChart` を表示すると、THEN 図と比較表に各期・指標・区分の金額、単位百万円、今期−前年同期の前年差が示され、「詳細と注釈」アコーディオン（初期状態は閉）に区分定義・利益調整・合計照合が表示される。
 WHEN 利益調整を表示すると、THEN 連結上の消去・調整は棒・セグメント凡例に含まれず、`966,150 + (-21,121) = 945,029` および `843,968 + (-13,895) = 830,073` の式で連結営業利益と照合される。
 WHEN `SegmentBandChart` を表示すると、THEN 比較資料への参照が出典一覧に含まれ、グラフのキャプションには生URL・取得日を表示しない。
-WHEN `ProfitWaterfallChart` を描画すると、THEN 当期の売上、営業利益、帰属利益をゼロ基準の合計棒で示し、売上から営業利益、営業利益から帰属利益への各差額を前段の値からつながる正負対応のフローティング棒で表示する。各値の名称・金額・単位「百万円」を示し、差額を特定の費用項目とは表現しない。
+WHEN `ProfitWaterfallChart` に当期 `summary` の単位・有限値・区間差額が一致する `profitBreakdown` があると、THEN 売上、営業利益、帰属利益の3つをゼロ基準の合計棒で示し、売上から営業利益、営業利益から帰属利益の間を科目別に展開した正負対応の累積フローティング棒で接続する。NTTの売上から営業利益は「人件費」「減価償却費・除却費」「経費」「その他」、楽天は「営業費用」「その他の収益」「その他の費用」とする。両社の営業利益から帰属利益は「金融収益・費用」「法人税等」「持分関連」とする。各値の名称・符号付き金額・単位「百万円」を示す。
+WHEN `ProfitWaterfallChart` の内訳が欠損、無効、単位不一致、または区間差額に一致しないと、THEN 該当区間は科目別に見せず、前段の値から次段の値へつながる正負対応の差額棒1本で示す。基本指標が欠損または単位不一致の場合は従来のデータ不足表示を行う。
 WHEN 当期3指標のいずれかが欠損、有限数でない、または単位が一致しないと、THEN 誤った差額のグラフを描画せず、データ不足を表示する。
 WHEN グラフ対象外の指標を含む決算概要を表示すると、THEN その指標の数値はページ上に表示されない。
 
@@ -165,8 +166,8 @@ WHEN `FcfChart` のviewport幅が480px以下、または実測 `scrollWidth` が
 WHEN `FcfChart` を描画すると、THEN SVGに図名と対象期間を示す `<title>` と、系列・単位・累計差分由来・設備投資棒の符号・値表への案内を簡潔に説明する `<desc>` が付き、全10期の値やfigure内の最新期注記を重複して読み上げない。
 WHEN `FcfChart` を描画すると、THEN 視覚的に隠したtableは支援技術から利用可能で `aria-hidden` ではなく、列見出し「営業CF」「設備投資額」「FCF」と10期の値を持ち、設備投資額はデータの元符号で示す。単位と累計差分の注記は表のcaption等で参照でき、生URL・出典名・取得日は含まれない。
 WHEN `SegmentBandChart` を描画すると、THEN 収益・利益パネルごとのSVGに `role="img"` と指標名・比較期間を含むアクセシブルな名前と説明が付き、視覚的に隠した比較tableは `aria-hidden` ではなく、2期×4区分の符号付き金額・前年差・合計・調整を保持する。
-WHEN `ProfitWaterfallChart` を表示すると、THEN SVGには図名と当期を示すアクセシブルな名前が付き、支援技術から利用可能な表に3つの指標値と隣り合う差額が単位付きで示される。正負の差額は色だけに依存せず識別できる。
-WHEN `ProfitWaterfallChart` を画面幅480px以下で表示すると、THEN 各段階は上から下へ並び、金額は横方向に共通の0基準から描画される。売上・営業利益・帰属利益のゼロ基準の合計棒と、それらをつなぐ2つの正負対応の差額棒を維持し、段階名と省略のない金額を横スクロールなしで読める。
+WHEN `ProfitWaterfallChart` を表示すると、THEN SVGには図名と当期を示すアクセシブルな名前が付き、支援技術から利用可能な表に3つの合計指標と、内訳が有効な場合は全科目、フォールバック時は区間差額が単位付きで示される。正負の増減は色だけに依存せず識別できる。
+WHEN `ProfitWaterfallChart` のfigure content boxの幅が680px以下の場合、THEN 各段階は上から下へ並び、金額は横方向に共通の0基準から描画される。3つの合計棒と有効な全科目の増減棒（またはフォールバックの区間差額棒）を維持し、段階名と省略のない金額を横スクロールなしで読める。
 WHEN `SegmentBandChart` を480px以下で表示すると、THEN 収益・利益の2パネルは縦積みとなり、各パネル内で前年同期と今期の棒を同時に比較できる。凡例・期間ラベル・0線・負値を識別でき、ページ全体に横はみ出しを生じさせない。
 WHEN `SegmentBandChart` の利益値が負、0、正のいずれかの場合、THEN 負値は0線より下、正値は上、0値は0線上に描かれ、値の絶対値化・クランプ・欠損の0補完を行わない。
 WHEN `SegmentBandChart` の利益値が正負混在または全て負の場合、THEN 正側・負側の累積端点は独立し、同じ利益パネルの前年同期と今期に共通domainを使用する。棒端は純額合計として説明されない。

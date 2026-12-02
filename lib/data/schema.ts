@@ -50,11 +50,28 @@ export const segmentSchema = provenanceSchema.extend({
   unit: amountUnitSchema,
 });
 
+export const profitBreakdownSchema = provenanceSchema.extend({
+  unit: amountUnitSchema,
+  operating: z.array(
+    z.object({
+      label: z.string().min(1),
+      value: z.number().finite(),
+    }),
+  ).min(1),
+  attributable: z.array(
+    z.object({
+      label: z.string().min(1),
+      value: z.number().finite(),
+    }),
+  ).min(1),
+});
+
 export const earningsSummarySchema = z
   .object({
     period: fiscalPeriodSchema,
     metrics: z.array(financialMetricSchema).min(1),
     segments: z.array(segmentSchema).optional(),
+    profitBreakdown: profitBreakdownSchema.optional(),
     sources: z.array(sourceRefSchema).min(1),
   })
   .refine(

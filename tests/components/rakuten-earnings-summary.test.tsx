@@ -33,9 +33,39 @@ describe("EarningsSummaryView（楽天）", () => {
     ]);
     expect(screen.getAllByRole("table")).toHaveLength(6);
     const waterfallTable = screen.getByRole("table", { name: /当期ウォーターフォール/ });
-    expect(within(waterfallTable).getAllByRole("row")).toHaveLength(6);
-    expect(within(waterfallTable).getByText("売上収益 → 営業利益")).toBeInTheDocument();
-    expect(within(waterfallTable).getByText("-73,638百万円")).toBeInTheDocument();
+    expect(within(waterfallTable).getAllByRole("row")).toHaveLength(10);
+    const waterfallRows = Array.from(
+      waterfallTable.querySelectorAll<HTMLTableRowElement>("tbody tr"),
+    );
+    expect(waterfallRows.map((row) => row.cells[1]?.textContent)).toEqual([
+      "売上収益",
+      "営業費用",
+      "その他の収益",
+      "その他の費用",
+      "営業利益",
+      "金融収益・費用",
+      "法人税等",
+      "持分関連",
+      "親会社の所有者に帰属する四半期利益",
+    ]);
+    expect(waterfallRows.map((row) => row.cells[0]?.textContent)).toEqual([
+      "合計",
+      ...Array(3).fill("収益→営業利益"),
+      "合計",
+      ...Array(3).fill("営業利益→帰属利益"),
+      "合計",
+    ]);
+    expect(waterfallRows.slice(1, 4).map((row) => row.cells[2]?.textContent)).toEqual([
+      "-1,864,557百万円",
+      "+6,919百万円",
+      "-58,556百万円",
+    ]);
+    expect(waterfallRows.slice(5, 8).map((row) => row.cells[2]?.textContent)).toEqual([
+      "-69,099百万円",
+      "-41,301百万円",
+      "-53,162百万円",
+    ]);
+    expect(waterfallRows[8]?.cells[2]?.textContent).toBe("-73,638百万円");
     expect(screen.getAllByText("2026年12月期 第3四半期（累計）").length).toBeGreaterThanOrEqual(1);
 
     const revenueTable = screen.getByRole("table", { name: /売上収益/ });

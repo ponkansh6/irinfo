@@ -123,8 +123,75 @@ describe("EarningsSummaryView", () => {
     const waterfallTable = within(waterfallFigure).getByRole("table", {
       name: /当期ウォーターフォール/,
     });
-    expect(within(waterfallTable).getAllByRole("row")).toHaveLength(6);
-    expect(within(waterfallTable).getByText("営業収益 → 営業利益")).toBeInTheDocument();
+    expect(within(waterfallTable).getAllByRole("row")).toHaveLength(11);
+    const waterfallRows = Array.from(
+      waterfallTable.querySelectorAll<HTMLTableRowElement>("tbody tr"),
+    );
+    expect(waterfallRows.map((row) => row.cells[1]?.textContent)).toEqual([
+      "営業収益",
+      "人件費",
+      "減価償却費・除却費",
+      "経費",
+      "その他",
+      "営業利益",
+      "金融収益・費用",
+      "法人税等",
+      "持分関連",
+      "当社に帰属する中間利益",
+    ]);
+    expect(waterfallRows.map((row) => row.cells[0]?.textContent)).toEqual([
+      "合計",
+      ...Array(4).fill("収益→営業利益"),
+      "合計",
+      ...Array(3).fill("営業利益→帰属利益"),
+      "合計",
+    ]);
+    expect(waterfallRows.slice(1, 5).map((row) => row.cells[2]?.textContent)).toEqual([
+      "-1,720,337百万円",
+      "-959,602百万円",
+      "-3,762,494百万円",
+      "-89,648百万円",
+    ]);
+    expect(waterfallRows.slice(6, 9).map((row) => row.cells[2]?.textContent)).toEqual([
+      "-98,377百万円",
+      "-251,907百万円",
+      "+20,404百万円",
+    ]);
+  });
+
+  it("区間内訳の合計が不一致ならその区間だけ一括表示に戻す", () => {
+    const breakdown = nttEarningsSummary.profitBreakdown!;
+    const summaryWithMismatchedOperatingItems = {
+      ...nttEarningsSummary,
+      profitBreakdown: {
+        ...breakdown,
+        operating: breakdown.operating.map((item, index) =>
+          index === 0 ? { ...item, value: item.value + 1 } : item,
+        ),
+      },
+    };
+    render(
+      <EarningsSummaryView
+        summary={summaryWithMismatchedOperatingItems}
+        quarterlySeries={nttEntry.earnings.quarterlySeries}
+        fcfSeries={nttEntry.earnings.fcfSeries}
+        segmentComposition={nttEntry.earnings.segmentComposition}
+        description={nttEntry.earnings.description}
+      />,
+    );
+
+    const waterfallTable = screen.getByRole("table", { name: /当期ウォーターフォール/ });
+    const rows = Array.from(waterfallTable.querySelectorAll<HTMLTableRowElement>("tbody tr"));
+    expect(rows.map((row) => row.cells[1]?.textContent)).toEqual([
+      "営業収益",
+      "営業収益から営業利益への増減",
+      "営業利益",
+      "金融収益・費用",
+      "法人税等",
+      "持分関連",
+      "当社に帰属する中間利益",
+    ]);
+    expect(rows[3]?.cells[2]?.textContent).toBe("-98,377百万円");
   });
 
   it("セグメント前年同期比較がFCFの直後に置かれ、説明文にも含まれる", () => {

@@ -117,6 +117,22 @@ export const rakutenMetrics: FinancialMetric[] = [
 export const rakutenEarningsSummary: EarningsSummary = {
   period: rakutenPeriod,
   metrics: rakutenMetrics,
+  profitBreakdown: {
+    unit: "百万円",
+    sourceUrl: `${KESSAN_BASE_URL}26Q3tanshin_J.pdf`,
+    retrievedAt: RETRIEVED_AT,
+    operating: [
+      { label: "営業費用", value: -1_864_557 },
+      { label: "その他の収益", value: 6_919 },
+      { label: "その他の費用", value: -58_556 },
+    ],
+    attributable: [
+      { label: "金融収益・費用", value: -69_099 },
+      { label: "法人税等", value: -41_301 },
+      // 持分法投資損失 -1,637 と非支配持分帰属利益 -51,525 の合算
+      { label: "持分関連", value: -53_162 },
+    ],
+  },
   sources: [rakutenKessanSource],
 };
 
