@@ -97,7 +97,13 @@ describe("PresentationComparison", () => {
     expect(operatingBlock).not.toHaveTextContent(/IFRS営業利益は[\d,]+百万円から[\d,]+百万円へ/);
     expect(operatingBlock).toHaveTextContent(operatingBasis);
     if (company === "楽天") {
-      expect(operatingBlock).toHaveTextContent(/Non-GAAP営業利益/);
+      if (termHeading.startsWith("前期")) {
+        expect(operatingBlock).toHaveTextContent(/Non-GAAP営業利益/);
+      } else {
+        expect(operatingBlock).toHaveTextContent(
+          "なお、事業別の営業損益は会社説明に基づくNon-GAAP指標である。",
+        );
+      }
     } else if (termHeading.startsWith("前期")) {
       expect(operatingBlock).toHaveTextContent(/増益側：スマートライフ事業とデータグループが増益/);
     } else {
@@ -127,7 +133,7 @@ describe("PresentationComparison", () => {
       within(outlookArticle as HTMLElement)
         .getAllByRole("heading", { level: 5 })
         .map((heading) => heading.textContent),
-    ).toEqual(["予想サマリー", "増収予想要因", "増益予想要因"]);
+    ).toEqual(["予想サマリー", "増収予想要因", "利益・財務方針"]);
 
     const resultsSection = screen
       .getByRole("heading", { level: 3, name: "決算に対する会社スタンス" })
@@ -140,10 +146,10 @@ describe("PresentationComparison", () => {
     const resultsArticle = currentResults.closest("article");
     expect(resultsArticle).not.toBeNull();
     expect(resultsArticle).toHaveTextContent(
-      "売上収益とEBITDAはいずれも第3四半期として過去最高となった。",
+      "売上収益とEBITDAは第3四半期として過去最高となり、Non-GAAP営業利益もMNO開始後の過去最高を記録した。",
     );
     expect(resultsArticle).toHaveTextContent(
-      "Non-GAAP営業利益はMNO開始後の過去最高を記録した。",
+      "なお、事業別の営業損益は会社説明に基づくNon-GAAP指標である。",
     );
 
     expect(

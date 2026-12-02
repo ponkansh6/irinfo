@@ -100,7 +100,7 @@ describe("rakutenPresentationComparison", () => {
     expect(outlook!.current.blocks.map((b) => b.label)).toEqual([
       "予想サマリー",
       "増収予想要因",
-      "増益予想要因",
+      "利益・財務方針",
     ]);
     for (const entry of [topics!.previous, topics!.current]) {
       expect(entry.blocks).toHaveLength(3);
