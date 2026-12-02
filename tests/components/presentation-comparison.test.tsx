@@ -208,17 +208,15 @@ describe("PresentationComparison", () => {
         {
           heading: "前期（2026年12月期 第2四半期）",
           source: RAKUTEN_PRESENTATION_COMPARISON_SOURCE_URLS.previousTranscript,
-          headlinePrefix: "税効果：",
-          absentInsights: [],
+          headlinePrefix: "金融損益：",
+          secondHeadlinePrefix: "税効果：",
+          absentInsights: [/前年差/, /前年同期/, /改善587億円/, /463億円/, /法人所得税費用の改善/],
           insights: [
             /税金費用がマイナス267億円.*連結利益は272億円/,
-            /親会社帰属利益は77億円の黒字/,
-            /営業利益200億円の大半は金融損益の赤字194億円で相殺/,
+            /非支配持分に帰属する利益195億円.*親会社帰属利益は77億円の黒字/,
+            /営業利益200億円の大半が金融損益の赤字194億円で相殺/,
             /税引前利益は5億円の小幅黒字/,
-            /金融損益の赤字194億円/,
-            /改善587億円/,
-            /法人所得税費用の改善が463億円（約8割）を占めた/,
-            /CFOは.*税金関連取引.*通期黒字化は翌期の目標/,
+            /説明会でCFOは、税金費用がマイナスとなった背景に税金関連取引を挙げた/,
           ],
         },
         {
