@@ -255,16 +255,9 @@ function createNttFcfSeries<PId extends NttAllPeriodId>(periodIds: readonly PId[
 
 export function getFreeCashFlowMovingAverageSeries(): readonly FcfMovingAveragePoint<QuarterPeriodId>[] {
   const historyFcf = createNttFcfSeries(nttAllPeriodIds);
-  const operatingIncomeHistory = nttHistoryQuarterlySeries.find(
-    (series) => series.key === "operatingIncome",
-  );
-  if (!operatingIncomeHistory) {
-    throw new Error("NTTの営業利益履歴が不足しています");
-  }
   const displayFcf = getFreeCashFlowSeries();
   return buildFcfMovingAverageSeries(
     historyFcf.points,
-    operatingIncomeHistory.points,
     displayFcf.points,
   );
 }

@@ -283,11 +283,19 @@ describe("FcfChart", () => {
     expect(textContent).toContain("Q2");
   });
 
-  it("4期平均ビューでFCF・営業利益・設備投資を同じ四半期軸に表示する", () => {
+  it("4期平均ビューで営業CF・設備投資・FCFを同じ四半期軸に表示する", () => {
+    mockViewportMetrics({ clientWidth: 390, scrollWidth: 390, isWide: false });
     const movingAveragePoints = getFreeCashFlowMovingAverageSeries();
     const { container } = render(
       <FcfChart series={fcfSeries} movingAveragePoints={movingAveragePoints} />,
     );
+
+    const quarterlyTable = screen.getByRole("table", { name: /四半期別推移/ });
+    const quarterlyFirstRow = within(quarterlyTable).getAllByRole("row")[1]!;
+    expect(quarterlyFirstRow).toHaveTextContent("2024年度Q1");
+    expect(quarterlyFirstRow).toHaveTextContent("195,134");
+    expect(quarterlyFirstRow).toHaveTextContent("566,096");
+    expect(quarterlyFirstRow).toHaveTextContent("-370,962");
 
     fireEvent.click(screen.getByRole("tab", { name: "4期移動平均" }));
     const table = screen.getByRole("table", { name: /4期移動平均/ });
@@ -295,16 +303,17 @@ describe("FcfChart", () => {
       within(table)
         .getAllByRole("columnheader")
         .map((header) => header.textContent),
-    ).toEqual(["四半期", "営業利益", "設備投資額", "FCF"]);
+    ).toEqual(["四半期", "営業CF", "設備投資額", "FCF"]);
     expect(within(table).getAllByRole("row")).toHaveLength(11);
-    expect(table).toHaveTextContent("471,019.25");
+    expect(within(table).getAllByRole("row")[1]).toHaveTextContent("2024年度Q1");
+    expect(table).toHaveTextContent("557,104.25");
     expect(table).toHaveTextContent("528,226.5");
     expect(table).toHaveTextContent("28,877.75");
 
-    const labels = Array.from(container.querySelectorAll("svg text"))
-      .map((text) => text.textContent ?? "")
-      .filter((label) => /^\d{2}Q[1-4]$/.test(label));
-    expect(labels).toHaveLength(10);
+    const compactLabels = Array.from(
+      container.querySelectorAll("svg text[class*='shortLabel']"),
+    ).map((text) => text.textContent ?? "");
+    expect(compactLabels).toEqual(fcfSeries.points.map((point) => `Q${point.quarter}`));
     expect(container.querySelectorAll("svg polyline")).toHaveLength(3);
     expect(container.querySelectorAll("svg rect")).toHaveLength(0);
 

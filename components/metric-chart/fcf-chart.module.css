@@ -94,6 +94,12 @@
   font-weight: 600;
 }
 
+.groupLabelCompact {
+  display: none;
+  fill: var(--color-ink);
+  font-weight: 600;
+}
+
 .unitLabel {
   font-size: 12px;
 }
@@ -131,8 +137,8 @@
   stroke-width: 3.5;
 }
 
-.legendIncomeLine,
-.incomeLine {
+.legendOperatingCashFlowLine,
+.operatingCashFlowLine {
   stroke: var(--color-accent);
   stroke-width: 3;
 }
@@ -144,13 +150,13 @@
   stroke-dasharray: 6 4;
 }
 
-.incomeLine,
+.operatingCashFlowLine,
 .capExLine {
   fill: none;
 }
 
-.incomeLine,
-.legendIncomeLine {
+.operatingCashFlowLine,
+.legendOperatingCashFlowLine {
   stroke-dasharray: 2 3;
 }
 
@@ -160,8 +166,8 @@
   stroke-width: 2;
 }
 
-.legendIncomeMarker,
-.incomeMarker {
+.legendOperatingCashFlowMarker,
+.operatingCashFlowMarker {
   fill: var(--color-surface);
   stroke: var(--color-accent);
   stroke-width: 2;
@@ -227,7 +233,7 @@
 
   .shortLabel {
     display: block;
-    font-size: 28px;
+    font-size: 22px;
   }
 
   .tickLabel {
@@ -236,28 +242,41 @@
 
   .tickLabelCompact {
     display: block;
-    font-size: 24px;
+    font-size: 20px;
   }
 
   .groupLabel {
-    font-size: 28px;
+    display: none;
+  }
+
+  .groupLabelCompact {
+    display: block;
+    font-size: 25px;
     transform: translateY(22px);
   }
 
   .unitLabel {
-    font-size: 24px;
+    display: none;
   }
 
   .legendText {
-    font-size: 27px;
+    font-size: 24px;
   }
 
   .legendInvesting {
-    transform: translate(180px, 0);
+    transform: translate(150px, 0);
   }
 
   .legendFcf {
-    transform: translate(365px, 0);
+    transform: translate(320px, 0);
+  }
+
+  .legendOperatingCashFlow {
+    transform: translate(110px, 0);
+  }
+
+  .legendCapEx {
+    transform: translate(265px, 0);
   }
 }
 
@@ -290,16 +309,16 @@
   }
   .line,
   .legendLine,
-  .incomeLine,
-  .legendIncomeLine,
+  .operatingCashFlowLine,
+  .legendOperatingCashFlowLine,
   .capExLine,
   .legendCapExLine {
     stroke: CanvasText;
   }
   .marker,
   .legendMarker,
-  .incomeMarker,
-  .legendIncomeMarker,
+  .operatingCashFlowMarker,
+  .legendOperatingCashFlowMarker,
   .capExMarker,
   .legendCapExMarker {
     fill: Canvas;

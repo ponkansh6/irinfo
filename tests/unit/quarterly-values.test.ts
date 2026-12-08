@@ -249,16 +249,24 @@ describe("4期移動平均", () => {
     expect(nttFcf[0]).toMatchObject({
       periodId: "fy2024-q1",
       freeCashFlow: 28_877.75,
-      operatingIncome: 471_019.25,
+      operatingCashFlow: 557_104.25,
       capitalExpenditures: 528_226.5,
     });
+    const nttFirstPoint = nttFcf[0]!;
+    expect(nttFirstPoint.freeCashFlow).toBe(
+      nttFirstPoint.operatingCashFlow! - nttFirstPoint.capitalExpenditures!,
+    );
     const rakutenFcf = getRakutenFreeCashFlowMovingAverageSeries();
     expect(rakutenFcf[0]).toMatchObject({
       periodId: "fy2024-q1",
       freeCashFlow: 164_517,
-      operatingIncome: -42_483.75,
+      operatingCashFlow: 248_906,
       capitalExpenditures: 84_389,
     });
+    const rakutenFirstPoint = rakutenFcf[0]!;
+    expect(rakutenFirstPoint.freeCashFlow).toBe(
+      rakutenFirstPoint.operatingCashFlow! - rakutenFirstPoint.capitalExpenditures!,
+    );
   });
 
   it("連続4期に欠損がある場合は平均を返さない", () => {

@@ -30,9 +30,20 @@ const BAR_GAP = 2;
 const GROUP_GAP = 18;
 const QUARTER_LABELS = ["Q1", "Q2", "Q3", "Q4"] as const;
 
+function formatMobileTick(value: number): string {
+  if (Math.abs(value) < 100_000) {
+    return formatCompactTick(value);
+  }
+  const formattedValue = new Intl.NumberFormat("ja-JP", {
+    maximumFractionDigits: 3,
+  }).format(value / 1_000_000);
+  return `${formattedValue}兆`;
+}
+
 export function FcfChart({ series, movingAveragePoints }: FcfChartProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const [isScrollable, setIsScrollable] = useState(false);
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
   const [mode, setMode] = useState<ChartViewMode>("quarterly");
   const averagePoints = movingAveragePoints?.length ? movingAveragePoints : undefined;
   const hasMovingAverage = averagePoints !== undefined;
@@ -42,7 +53,7 @@ export function FcfChart({ series, movingAveragePoints }: FcfChartProps) {
   const allValues = isMovingAverage
     ? averageDataPoints.flatMap((point) => [
         point.freeCashFlow,
-        point.operatingIncome,
+        point.operatingCashFlow,
         point.capitalExpenditures === null ? null : -point.capitalExpenditures,
       ].filter((value): value is number => value !== null))
     : series.points.flatMap((point) => [
@@ -70,6 +81,14 @@ export function FcfChart({ series, movingAveragePoints }: FcfChartProps) {
   const rangeLabel = series.chart?.rangeLabel ?? "2024年度Q1〜2026年度Q2";
   const slotWidth =
     (PLOT_RIGHT - PLOT_LEFT - GROUP_GAP * (yearGroups.length - 1)) / series.points.length;
+  const yearGroupCenters = yearGroups.map((group, groupIndex) => {
+    const count = group.endIndex - group.startIndex;
+    return (
+      PLOT_LEFT +
+      slotWidth * (group.startIndex + (count - 1) / 2) +
+      GROUP_GAP * groupIndex
+    );
+  });
   const pointIndexByPeriod = new Map(
     series.points.map((point, index) => [point.periodId, index]),
   );
@@ -81,7 +100,7 @@ export function FcfChart({ series, movingAveragePoints }: FcfChartProps) {
   };
 
   const description = isMovingAverage
-    ? `直近4四半期の単独実績の平均。FCF、営業利益、設備投資額を線で表示。設備投資額は支出額の符号を反転して負向きに表示しています。単位は${series.unit}。`
+    ? `直近4四半期の単独実績の平均。FCF、営業CF、設備投資額を線で表示。設備投資額は支出額の符号を反転して負向きに表示しています。単位は${series.unit}。`
     : `営業CFと設備投資額を棒で、FCFを線と点で表示。設備投資額は元の正負を保ち、図では算出に使う額の符号を反転しています。単位は${series.unit}。${series.note}は累計値の差し引きで算出しています。各期の元の値は続く表で確認できます。`;
 
   const lineSegments = (valuesByPeriod: ReadonlyMap<string, number | null>) => {
@@ -104,8 +123,8 @@ export function FcfChart({ series, movingAveragePoints }: FcfChartProps) {
   const averageFcfByPeriod = new Map(
     averageDataPoints.map(({ periodId, freeCashFlow }) => [periodId, freeCashFlow]),
   );
-  const averageOperatingIncomeByPeriod = new Map(
-    averageDataPoints.map(({ periodId, operatingIncome }) => [periodId, operatingIncome]),
+  const averageOperatingCashFlowByPeriod = new Map(
+    averageDataPoints.map(({ periodId, operatingCashFlow }) => [periodId, operatingCashFlow]),
   );
   const averageCapitalExpendituresByPeriod = new Map(
     averageDataPoints.map(({ periodId, capitalExpenditures }) => [
@@ -119,8 +138,8 @@ export function FcfChart({ series, movingAveragePoints }: FcfChartProps) {
   const fcfSegments = lineSegments(
     isMovingAverage ? averageFcfByPeriod : quarterlyFcfByPeriod,
   );
-  const operatingIncomeSegments = isMovingAverage
-    ? lineSegments(averageOperatingIncomeByPeriod)
+  const operatingCashFlowSegments = isMovingAverage
+    ? lineSegments(averageOperatingCashFlowByPeriod)
     : [];
   const capitalExpenditureSegments = isMovingAverage
     ? lineSegments(averageCapitalExpendituresByPeriod)
@@ -136,6 +155,7 @@ export function FcfChart({ series, movingAveragePoints }: FcfChartProps) {
       const isWideViewport =
         window.matchMedia?.("(min-width: 481px)").matches ??
         window.innerWidth >= 481;
+      setIsMobileViewport(!isWideViewport);
       setIsScrollable(
         isWideViewport && viewport.scrollWidth > viewport.clientWidth,
       );
@@ -188,7 +208,7 @@ export function FcfChart({ series, movingAveragePoints }: FcfChartProps) {
         </p>
         <svg
           className={styles.chart}
-          viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
+          viewBox={isMobileViewport ? `-55 0 ${VIEW_WIDTH + 55} ${VIEW_HEIGHT}` : `0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
           role="img"
           focusable="false"
         >
@@ -208,12 +228,12 @@ export function FcfChart({ series, movingAveragePoints }: FcfChartProps) {
                   <circle cx="6" cy="5" r="3" className={styles.legendMarker} />
                   <text x="18" y="9" className={styles.legendText}>FCF</text>
                 </g>
-                <g transform="translate(90, 0)">
-                  <line x1="0" y1="5" x2="12" y2="5" className={styles.legendIncomeLine} />
-                  <circle cx="6" cy="5" r="3" className={styles.legendIncomeMarker} />
-                  <text x="18" y="9" className={styles.legendText}>営業利益</text>
+                <g className={styles.legendOperatingCashFlow} transform="translate(90, 0)">
+                  <line x1="0" y1="5" x2="12" y2="5" className={styles.legendOperatingCashFlowLine} />
+                  <circle cx="6" cy="5" r="3" className={styles.legendOperatingCashFlowMarker} />
+                  <text x="18" y="9" className={styles.legendText}>営業CF</text>
                 </g>
-                <g transform="translate(220, 0)">
+                <g className={styles.legendCapEx} transform="translate(220, 0)">
                   <line x1="0" y1="5" x2="12" y2="5" className={styles.legendCapExLine} />
                   <circle cx="6" cy="5" r="3" className={styles.legendCapExMarker} />
                   <text x="18" y="9" className={styles.legendText}>設備投資</text>
@@ -242,17 +262,12 @@ export function FcfChart({ series, movingAveragePoints }: FcfChartProps) {
             （{series.unit}）
           </text>
           {yearGroups.map((group, groupIndex) => {
-            const count = group.endIndex - group.startIndex;
-            const center =
-              PLOT_LEFT +
-              slotWidth * (group.startIndex + (count - 1) / 2) +
-              GROUP_GAP * groupIndex;
             const suffix = group.suffix ?? "年度";
             return (
               <text
                 key={group.label}
                 className={styles.groupLabel}
-                x={center}
+                x={yearGroupCenters[groupIndex]}
                 y={52}
                 textAnchor="middle"
               >
@@ -260,6 +275,21 @@ export function FcfChart({ series, movingAveragePoints }: FcfChartProps) {
               </text>
             );
           })}
+          {isMobileViewport
+            ? yearGroups.map((group, groupIndex) => {
+                return (
+                  <text
+                    key={`${group.label}-mobile`}
+                    className={styles.groupLabelCompact}
+                    x={yearGroupCenters[groupIndex]}
+                    y={52}
+                    textAnchor="middle"
+                  >
+                    {group.label.slice(0, 4)}
+                  </text>
+                );
+              })
+            : null}
           {ticks.map((tick) => {
             const y = yOf(tick);
             return (
@@ -285,7 +315,7 @@ export function FcfChart({ series, movingAveragePoints }: FcfChartProps) {
                   y={y + 4}
                   textAnchor="end"
                 >
-                  {formatCompactTick(tick)}
+                  {isMobileViewport ? formatMobileTick(tick) : formatCompactTick(tick)}
                 </text>
               </g>
             );
@@ -355,10 +385,10 @@ export function FcfChart({ series, movingAveragePoints }: FcfChartProps) {
               points={segment.join(" ")}
             />
           ))}
-          {isMovingAverage ? operatingIncomeSegments.map((segment, index) => (
+          {isMovingAverage ? operatingCashFlowSegments.map((segment, index) => (
             <polyline
-              key={`operating-income-line-${index}`}
-              className={styles.incomeLine}
+              key={`operating-cash-flow-line-${index}`}
+              className={styles.operatingCashFlowLine}
               points={segment.join(" ")}
             />
           )) : null}
@@ -388,7 +418,7 @@ export function FcfChart({ series, movingAveragePoints }: FcfChartProps) {
             const x = xAt(pointIndex);
             const markerValues = [
               { key: "fcf", value: point.freeCashFlow, className: styles.marker },
-              { key: "income", value: point.operatingIncome, className: styles.incomeMarker },
+              { key: "cash-flow", value: point.operatingCashFlow, className: styles.operatingCashFlowMarker },
               {
                 key: "capex",
                 value: point.capitalExpenditures === null ? null : -point.capitalExpenditures,
@@ -415,7 +445,7 @@ export function FcfChart({ series, movingAveragePoints }: FcfChartProps) {
             );
             const yearGroup = yearGroups[groupIndex];
             const quarterIndex = index - yearGroup.startIndex;
-            const shortLabel = `${yearGroup.label.slice(-2)}${QUARTER_LABELS[quarterIndex]}`;
+            const shortLabel = QUARTER_LABELS[quarterIndex];
             const x = xAt(index);
             return (
               <g key={`period-label-${point.periodId}`}>
@@ -450,7 +480,7 @@ export function FcfChart({ series, movingAveragePoints }: FcfChartProps) {
       </div>
       <figcaption className={styles.caption}>
         {isMovingAverage
-          ? "直近4四半期の単独実績の平均。設備投資額は支出額の符号を反転して負向きに表示。"
+          ? "設備投資は符号を反転して表示。"
           : "FCFは営業CFから設備投資額を差し引いて算出。設備投資の棒は算出に使う設備投資額の符号を反転して表示。"}
       </figcaption>
       <div className={styles.visuallyHidden}>
@@ -464,7 +494,7 @@ export function FcfChart({ series, movingAveragePoints }: FcfChartProps) {
           <thead>
             <tr>
               <th scope="col">四半期</th>
-              <th scope="col">{isMovingAverage ? "営業利益" : "営業CF"}</th>
+              <th scope="col">営業CF</th>
               <th scope="col">設備投資額</th>
               <th scope="col">FCF</th>
             </tr>
@@ -480,7 +510,7 @@ export function FcfChart({ series, movingAveragePoints }: FcfChartProps) {
             )) : averageDataPoints.map((point) => (
               <tr key={point.periodId}>
                 <th scope="row">{point.label}</th>
-                <td>{point.operatingIncome === null ? "—" : formatValue(point.operatingIncome)}</td>
+                <td>{point.operatingCashFlow === null ? "—" : formatValue(point.operatingCashFlow)}</td>
                 <td>{point.capitalExpenditures === null ? "—" : formatValue(point.capitalExpenditures)}</td>
                 <td>{point.freeCashFlow === null ? "—" : formatValue(point.freeCashFlow)}</td>
               </tr>

@@ -300,16 +300,9 @@ export function getRakutenFreeCashFlowSeries(): FcfSeries<RakutenQuarterPeriodId
 
 export function getRakutenFreeCashFlowMovingAverageSeries(): readonly FcfMovingAveragePoint<RakutenQuarterPeriodId>[] {
   const historyFcf = createRakutenFcfSeries(rakutenAllPeriodIds);
-  const operatingIncomeHistory = rakutenHistoryQuarterlySeries.find(
-    (series) => series.key === "operatingIncome",
-  );
-  if (!operatingIncomeHistory) {
-    throw new Error("楽天の営業利益履歴が不足しています");
-  }
   const displayFcf = getRakutenFreeCashFlowSeries();
   return buildFcfMovingAverageSeries(
     historyFcf.points,
-    operatingIncomeHistory.points,
     displayFcf.points,
   );
 }

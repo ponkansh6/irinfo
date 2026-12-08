@@ -158,7 +158,7 @@ export type FcfMovingAveragePoint<PId extends string = QuarterPeriodId> = {
   periodId: PId;
   label: string;
   freeCashFlow: number | null;
-  operatingIncome: number | null;
+  operatingCashFlow: number | null;
   capitalExpenditures: number | null;
 };
 
@@ -221,17 +221,15 @@ export function buildQuarterlyMovingAverageSeries<HistoryId extends string, Disp
 
 export function buildFcfMovingAverageSeries<
   FcfHistoryId extends string,
-  OperatingHistoryId extends string,
   DisplayId extends string,
 >(
   fcfHistory: readonly FcfPoint<FcfHistoryId>[],
-  operatingIncomeHistory: readonly DerivedQuarterValue<OperatingHistoryId>[],
   fcfDisplay: readonly FcfPoint<DisplayId>[],
 ): readonly FcfMovingAveragePoint<DisplayId>[] {
-  const operatingIncomeByPeriod = new Map(
-    operatingIncomeHistory.map((point) => [point.periodId, point.value]),
-  );
   const fcfValues = new Map(fcfHistory.map((point) => [point.periodId, point.value]));
+  const operatingCashFlowValues = new Map(
+    fcfHistory.map((point) => [point.periodId, point.operatingCashFlow]),
+  );
   const capitalExpenditureValues = new Map(
     fcfHistory.map((point) => [point.periodId, point.capitalExpenditures]),
   );
@@ -241,7 +239,7 @@ export function buildFcfMovingAverageSeries<
       periodId,
       label,
       freeCashFlow: movingAverageAtPeriod(fcfValues, periodId),
-      operatingIncome: movingAverageAtPeriod(operatingIncomeByPeriod, periodId),
+      operatingCashFlow: movingAverageAtPeriod(operatingCashFlowValues, periodId),
       capitalExpenditures: movingAverageAtPeriod(capitalExpenditureValues, periodId),
     };
   });
