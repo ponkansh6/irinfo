@@ -42,7 +42,8 @@ describe("PresentationComparison", () => {
       comparison: presentationComparison,
       presentation: nttPresentation,
       termHeading: "前期（2026年度第1四半期）",
-      profitHeadings: ["営業増益要因", "帰属利益の内訳"],
+      profitHeadings: ["営業増益要因"],
+      absentAttributableText: "421,411百万円",
       operatingBasis: "増減の基準: IFRS営業利益・四半期比較",
     },
     {
@@ -50,7 +51,8 @@ describe("PresentationComparison", () => {
       comparison: presentationComparison,
       presentation: nttPresentation,
       termHeading: "当期（2026年度第2四半期）",
-      profitHeadings: ["営業減益要因", "帰属利益の内訳"],
+      profitHeadings: ["営業減益要因"],
+      absentAttributableText: "766,381百万円",
       operatingBasis: "増減の基準: IFRS営業利益・累計比較",
     },
     {
@@ -69,7 +71,7 @@ describe("PresentationComparison", () => {
       profitHeadings: ["営業増益要因", "帰属利益減益要因"],
       operatingBasis: "増減の基準: IFRS営業利益・四半期比較",
     },
-  ])("$company $termHeading は営業利益と帰属利益の方向を独立表示する", ({ company, comparison, presentation, termHeading, profitHeadings, operatingBasis }) => {
+  ])("$company $termHeading の利益分析ブロックを表示する", ({ company, comparison, presentation, termHeading, profitHeadings, absentAttributableText, operatingBasis }) => {
     render(<PresentationComparison comparison={comparison} presentation={presentation} />);
 
     const resultsSection = screen
@@ -85,8 +87,12 @@ describe("PresentationComparison", () => {
     const blockHeadings = within(article as HTMLElement)
       .getAllByRole("heading", { level: 5 })
       .map((heading) => heading.textContent);
-    expect(blockHeadings.slice(-2)).toEqual(profitHeadings);
-    expect(blockHeadings).toHaveLength(4);
+    expect(blockHeadings.slice(-profitHeadings.length)).toEqual(profitHeadings);
+    expect(blockHeadings).toHaveLength(profitHeadings.length + 2);
+    if (absentAttributableText) {
+      expect(blockHeadings).not.toContain("帰属利益の内訳");
+      expect(article).not.toHaveTextContent(absentAttributableText);
+    }
 
     const operatingHeading = within(article as HTMLElement).getByRole("heading", {
       level: 5,
@@ -179,33 +185,6 @@ describe("PresentationComparison", () => {
   });
 
   it.each([
-    {
-      company: "NTT",
-      comparison: presentationComparison,
-      presentation: nttPresentation,
-      terms: [
-        {
-          heading: "前期（2026年度第1四半期）",
-          source: PREVIOUS_CONFERENCE_URL,
-          headlinePrefix: "税引前利益は",
-          insights: [
-            /421,411百万円.*法人所得税費用137,241百万円.*四半期利益は284,170百万円/,
-            /非支配持分9,340百万円.*当社に帰属する四半期利益は274,830百万円/,
-          ],
-          absentInsights: [/営業利益/, /前年比/, /前年同期/, /前年差/],
-        },
-        {
-          heading: "当期（2026年度第2四半期）",
-          source: CURRENT_CONFERENCE_URL,
-          headlinePrefix: "税引前利益は",
-          insights: [
-            /766,381百万円.*法人所得税費用251,907百万円.*中間利益は514,474百万円/,
-            /非支配持分14,281百万円.*当社に帰属する中間利益は500,193百万円/,
-          ],
-          absentInsights: [/営業利益/, /前年比/, /前年同期/, /前年差/],
-        },
-      ],
-    },
     {
       company: "楽天",
       comparison: rakutenPresentationComparison,
@@ -410,7 +389,9 @@ describe("PresentationComparison", () => {
     ) as unknown as PresentationComparisonData;
     const entry = comparison[0].previous;
     const longText = `QuarterlyRevenueOutlook2026${"RevenueOutlook2026".repeat(12)}`;
-    const finalItem = entry.blocks.at(-1)!.items!.at(-1)!;
+    const operatingBlock = entry.blocks.find((block) => block.profitAnalysis?.role === "operating");
+    const operatingSource = operatingBlock!.profitAnalysis!.source;
+    const finalItem = operatingBlock!.items!.at(-1)!;
     finalItem.push({ text: longText });
     entry.statement = structuredStatement(entry);
 
@@ -421,6 +402,10 @@ describe("PresentationComparison", () => {
         element?.tagName === "LI" && (element.textContent ?? "").includes(longText),
       ),
     ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: operatingSource.label })).toHaveAttribute(
+      "href",
+      operatingSource.url,
+    );
   });
 
   it("遡及の注記は今後の予想スタンスの前期側にのみ表示する", () => {

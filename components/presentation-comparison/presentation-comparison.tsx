@@ -116,6 +116,7 @@ function getGroupedSources(comparison: AnyPresentationComparison) {
 function ComparisonTerm({ entry, viewpointId }: ComparisonTermProps) {
   const visualStatement = getVisualStatement(entry);
   const callout = getCallout(visualStatement);
+  const visibleBlocks = entry.blocks.filter((block) => block.label !== "帰属利益の内訳");
 
   return (
     <article className={`${styles.term} ${viewpointId === "topics" ? styles.termTopics : ""}`}>
@@ -126,7 +127,7 @@ function ComparisonTerm({ entry, viewpointId }: ComparisonTermProps) {
         <span className={styles.termBadge}>{entry.termLabel}</span>
         <strong className={styles.stanceBadge}>{callout}</strong>
       </div>
-      {entry.blocks.map((block, blockIndex) => (
+      {visibleBlocks.map((block, blockIndex) => (
         <div className={styles.block} key={blockIndex}>
           {block.label ? <h5 className={styles.blockTitle}>{block.label}</h5> : null}
           {block.profitAnalysis ? (
