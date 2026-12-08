@@ -77,6 +77,9 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
         summary={entry.summary}
         quarterlySeries={entry.earnings.quarterlySeries}
         fcfSeries={entry.earnings.fcfSeries}
+        quarterlyMovingAverageSeries={entry.earnings.quarterlyMovingAverageSeries}
+        fcfMovingAveragePoints={entry.earnings.fcfMovingAveragePoints}
+        movingAverageSources={entry.earnings.movingAverageSources}
         segmentComposition={entry.earnings.segmentComposition}
         description={entry.earnings.description}
       />

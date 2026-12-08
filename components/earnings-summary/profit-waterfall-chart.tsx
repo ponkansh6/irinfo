@@ -5,7 +5,7 @@ import {
   formatCompactTick,
   formatTick,
   getQuarterlyAxisScale,
-} from "@/components/metric-chart/quarterly-chart";
+} from "@/components/metric-chart/quarterly-axis";
 import styles from "./profit-waterfall-chart.module.css";
 
 type ProfitWaterfallChartProps = {

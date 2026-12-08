@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import {
   formatCompactTick,
@@ -6,7 +6,10 @@ import {
   getQuarterlyAxisScale,
   QuarterlyChart,
 } from "@/components/metric-chart/quarterly-chart";
-import { nttQuarterlySeries } from "@/lib/data/companies/ntt-quarterly";
+import {
+  nttQuarterlyMovingAverageSeries,
+  nttQuarterlySeries,
+} from "@/lib/data/companies/ntt-quarterly";
 import { QUARTER_FIXTURES, QUARTER_LABELS } from "../fixtures/quarterly";
 
 const revenue = nttQuarterlySeries[0]!;
@@ -231,6 +234,36 @@ describe("QuarterlyChart", () => {
     expect(caption.textContent).not.toContain("2024年度 第1四半期決算短信");
     expect(caption.textContent).not.toContain("2026-11-26");
     expect(caption.querySelectorAll("a")).toHaveLength(0);
+  });
+
+  it("4期移動平均タブは表示値を切り替え、別チャートの選択状態と独立する", () => {
+    const revenueMovingAverage = nttQuarterlyMovingAverageSeries.find(
+      ({ key }) => key === "operatingRevenue",
+    )!.points;
+    const incomeMovingAverage = nttQuarterlyMovingAverageSeries.find(
+      ({ key }) => key === "operatingIncome",
+    )!.points;
+    render(
+      <>
+        <QuarterlyChart series={revenue} movingAveragePoints={revenueMovingAverage} />
+        <QuarterlyChart
+          series={nttQuarterlySeries[1]!}
+          movingAveragePoints={incomeMovingAverage}
+        />
+      </>,
+    );
+
+    const tabs = screen.getAllByRole("tab", { name: "4期移動平均" });
+    fireEvent.click(tabs[0]!);
+    expect(tabs[0]).toHaveAttribute("aria-selected", "true");
+    expect(tabs[1]).toHaveAttribute("aria-selected", "false");
+    expect(screen.getAllByRole("table", { name: /4期移動平均/ })).toHaveLength(1);
+    const revenueTable = screen.getByRole("table", { name: /営業収益の4期移動平均/ });
+    expect(revenueTable).toHaveTextContent("3,375,879.75");
+    expect(revenueTable).toHaveTextContent("3,426,181.75");
+    fireEvent.click(screen.getAllByRole("tab", { name: "四半期" })[0]!);
+    expect(tabs[0]).toHaveAttribute("aria-selected", "false");
+    expect(screen.getByRole("table", { name: /営業収益の四半期別業績/ })).toBeInTheDocument();
   });
 
   it("目盛り数値は桁区切りで表示される", () => {

@@ -1,16 +1,24 @@
-import type { QuarterlySeries } from "@/lib/data/quarterly";
+"use client";
+
+import { useState } from "react";
+import type {
+  QuarterlyMovingAveragePoint,
+  QuarterlySeries,
+} from "@/lib/data/quarterly";
 import { formatAmount } from "@/lib/format/number";
+import { ChartViewTabs, type ChartViewMode } from "./chart-view-tabs";
+import {
+  formatCompactTick,
+  formatTick,
+  getQuarterlyAxisScale,
+} from "./quarterly-axis";
 import styles from "./quarterly-chart.module.css";
+
+export { formatCompactTick, formatTick, getQuarterlyAxisScale } from "./quarterly-axis";
 
 type QuarterlyChartProps = {
   series: QuarterlySeries<string>;
-};
-
-type AxisScale = {
-  step: number;
-  lowerBound: number;
-  upperBound: number;
-  ticks: readonly number[];
+  movingAveragePoints?: readonly QuarterlyMovingAveragePoint<string>[];
 };
 
 const VIEW_WIDTH = 720;
@@ -21,94 +29,28 @@ const PLOT_TOP = 44;
 const PLOT_BOTTOM = 220;
 const BAR_WIDTH = 40;
 const GROUP_GAP = 18;
-const AXIS_FACTORS = [1, 2, 2.5, 5, 10] as const;
 const QUARTER_LABELS = ["Q1", "Q2", "Q3", "Q4"] as const;
 
-function normalize(value: number): number {
-  return Number(value.toPrecision(12));
-}
-
-function ticksBetween(lowerBound: number, upperBound: number, step: number) {
-  const ticks: number[] = [];
-  for (
-    let tick = lowerBound;
-    tick <= upperBound + step / 1000;
-    tick = normalize(tick + step)
-  ) {
-    ticks.push(normalize(tick));
-  }
-  return ticks;
-}
-
-export function getQuarterlyAxisScale(values: readonly number[]): AxisScale {
-  if (values.length === 0 || values.some((value) => !Number.isFinite(value))) {
-    throw new RangeError("グラフの値が不正です");
-  }
-
-  const min = Math.min(0, ...values);
-  const max = Math.max(0, ...values);
-  if (min === 0 && max === 0) {
-    return { step: 1, lowerBound: 0, upperBound: 4, ticks: [0, 1, 2, 3, 4] };
-  }
-
-  const rawStep = (max - min) / 4;
-  const magnitude = 10 ** Math.floor(Math.log10(rawStep));
-  const factor =
-    AXIS_FACTORS.find((candidate) => rawStep / magnitude <= candidate) ?? 10;
-  let step = normalize(factor * magnitude);
-  let lowerBound = normalize(Math.floor(min / step) * step);
-  let upperBound = normalize(Math.ceil(max / step) * step);
-  let ticks = ticksBetween(lowerBound, upperBound, step);
-
-  while (ticks.length > 6) {
-    const index = AXIS_FACTORS.indexOf(
-      Number((step / 10 ** Math.floor(Math.log10(step))).toFixed(6)) as (typeof AXIS_FACTORS)[number],
-    );
-    const nextFactor = AXIS_FACTORS[index + 1] ?? 1;
-    const nextMagnitude = index === AXIS_FACTORS.length - 1 ? 10 ** (Math.floor(Math.log10(step)) + 1) : 10 ** Math.floor(Math.log10(step));
-    step = normalize(nextFactor * nextMagnitude);
-    lowerBound = normalize(Math.floor(min / step) * step);
-    upperBound = normalize(Math.ceil(max / step) * step);
-    ticks = ticksBetween(lowerBound, upperBound, step);
-  }
-
-  while (ticks.length < 4) {
-    step = normalize(step / 2);
-    lowerBound = normalize(Math.floor(min / step) * step);
-    upperBound = normalize(Math.ceil(max / step) * step);
-    ticks = ticksBetween(lowerBound, upperBound, step);
-  }
-
-  return { step, lowerBound, upperBound, ticks };
-}
-
-export function formatTick(value: number): string {
-  return new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 2 }).format(value);
-}
-
-export function formatCompactTick(value: number): string {
-  if (value === 0) {
-    return "0";
-  }
-
-  const compact = new Intl.NumberFormat("ja-JP", {
-    maximumFractionDigits: 2,
-  });
-  if (Math.abs(value) >= 1_000_000) {
-    return `${compact.format(value / 1_000_000)}兆`;
-  }
-  return `${compact.format(value / 100)}億`;
-}
-
-export function QuarterlyChart({ series }: QuarterlyChartProps) {
-  const values = series.points.map((point) => point.value);
-  const { lowerBound, upperBound, ticks } = getQuarterlyAxisScale(values);
+export function QuarterlyChart({ series, movingAveragePoints }: QuarterlyChartProps) {
+  const [mode, setMode] = useState<ChartViewMode>("quarterly");
+  const availableMovingAveragePoints = movingAveragePoints?.length
+    ? movingAveragePoints
+    : undefined;
+  const isMovingAverage = mode === "moving-average" && availableMovingAveragePoints !== undefined;
+  const displayPoints = isMovingAverage ? availableMovingAveragePoints : series.points;
+  const values = displayPoints.flatMap((point) =>
+    point.value === null ? [] : [point.value],
+  );
+  const { lowerBound, upperBound, ticks } = getQuarterlyAxisScale(values.length ? values : [0]);
   const plotHeight = PLOT_BOTTOM - PLOT_TOP;
   const yOf = (value: number) =>
     PLOT_BOTTOM -
     ((value - lowerBound) / (upperBound - lowerBound)) * plotHeight;
   const zeroY = yOf(0);
-  const formatValue = (value: number) => formatAmount(value, series.unit);
+  const formatValue = (value: number) =>
+    formatAmount(value, series.unit, {
+      fractionDigits: isMovingAverage && !Number.isInteger(value) ? 2 : undefined,
+    });
 
   const yearGroups = series.chart?.yearGroups ?? [
     { label: "2024", suffix: "年度", startIndex: 0, endIndex: 4 },
@@ -117,28 +59,48 @@ export function QuarterlyChart({ series }: QuarterlyChartProps) {
   ];
   const latestNote = series.latestNote ?? series.chart?.latestNote ?? "2026年度はQ2まで公表済み";
   const rangeLabel = series.chart?.rangeLabel ?? "2024年度Q1〜2026年度Q2";
+  const chartId = `quarterly-chart-${series.key}`;
+  const pointIndexByPeriod = new Map(
+    series.points.map((point, index) => [point.periodId, index]),
+  );
   const slotWidth =
-    (PLOT_RIGHT - PLOT_LEFT - GROUP_GAP * (yearGroups.length - 1)) / series.points.length;
+    (PLOT_RIGHT - PLOT_LEFT - GROUP_GAP * (yearGroups.length - 1)) / displayPoints.length;
 
   const description = [
-    ...series.points.map(
-      (point) => `${point.label}: ${formatValue(point.value)}`,
+    ...displayPoints.map(
+      (point) => `${point.label}: ${point.value === null ? "データなし" : formatValue(point.value)}`,
     ),
     `単位: ${series.unit}`,
-    `算出方法: ${series.note}`,
+    isMovingAverage
+      ? "算出方法: 直近4四半期の単独実績の平均値"
+      : `算出方法: ${series.note}`,
     latestNote,
   ].join("。");
 
   return (
     <figure className={styles.figure}>
       <h3 className={styles.title}>{series.label}</h3>
+      {availableMovingAveragePoints ? (
+        <ChartViewTabs
+          id={chartId}
+          label={series.label}
+          selectedMode={mode}
+          onModeChange={setMode}
+        />
+      ) : null}
       <p id={`quarterly-chart-${series.key}-scroll-hint`} className={styles.scrollHint}>
         グラフは横にスクロールできます
       </p>
       <div
+        id={availableMovingAveragePoints ? `${chartId}-panel` : undefined}
+        role={availableMovingAveragePoints ? "tabpanel" : "region"}
+        aria-label={
+          availableMovingAveragePoints
+            ? `${series.label}の${isMovingAverage ? "4期移動平均" : "四半期別推移"}`
+            : `${series.label}のグラフ`
+        }
+        aria-labelledby={availableMovingAveragePoints ? `${chartId}-${mode}` : undefined}
         className={styles.chartViewport}
-        role="region"
-        aria-label={`${series.label}のグラフ`}
         aria-describedby={`quarterly-chart-${series.key}-scroll-hint`}
         tabIndex={0}
       >
@@ -148,7 +110,11 @@ export function QuarterlyChart({ series }: QuarterlyChartProps) {
           role="img"
           focusable="false"
         >
-          <title>{`${series.label}の${rangeLabel}四半期別推移`}</title>
+          <title>
+            {isMovingAverage
+              ? `${series.label}の4期移動平均（${rangeLabel}）`
+              : `${series.label}の${rangeLabel}四半期別推移`}
+          </title>
           <desc>{description}</desc>
           <text className={styles.unitLabel} x={PLOT_LEFT} y={VIEW_HEIGHT - 2}>
             （{series.unit}）
@@ -222,31 +188,36 @@ export function QuarterlyChart({ series }: QuarterlyChartProps) {
               />
             );
           })}
-          {series.points.map((point, index) => {
+          {displayPoints.map((point, index) => {
+            const pointIndex = isMovingAverage
+              ? pointIndexByPeriod.get(point.periodId) ?? index
+              : index;
             const groupIndex = yearGroups.findIndex(
-              (group) => index >= group.startIndex && index < group.endIndex,
+              (group) => pointIndex >= group.startIndex && pointIndex < group.endIndex,
             );
             const yearGroup = yearGroups[groupIndex];
-            const quarterIndex = index - yearGroup.startIndex;
+            const quarterIndex = pointIndex - yearGroup.startIndex;
             const x =
               PLOT_LEFT +
-              slotWidth * index +
+              slotWidth * pointIndex +
               GROUP_GAP * groupIndex +
               (slotWidth - BAR_WIDTH) / 2;
-            const valueY = yOf(point.value);
+            const valueY = point.value === null ? zeroY : yOf(point.value);
             const top = Math.min(valueY, zeroY);
             const height = Math.abs(valueY - zeroY);
             const shortLabel = `${yearGroup.label.slice(-2)}${QUARTER_LABELS[quarterIndex]}`;
             return (
               <g key={point.periodId}>
-                <rect
-                  className={styles[`bar${yearGroup.label}` as "bar2024" | "bar2025" | "bar2026"] ?? styles.bar2024}
-                  x={x}
-                  y={top}
-                  width={BAR_WIDTH}
-                  height={height}
-                  rx="3"
-                />
+                {point.value === null ? null : (
+                  <rect
+                    className={styles[`bar${yearGroup.label}` as "bar2024" | "bar2025" | "bar2026"] ?? styles.bar2024}
+                    x={x}
+                    y={top}
+                    width={BAR_WIDTH}
+                    height={height}
+                    rx="3"
+                  />
+                )}
                 <text
                   className={styles.yearTickLabel}
                   x={x + BAR_WIDTH / 2}
@@ -277,11 +248,14 @@ export function QuarterlyChart({ series }: QuarterlyChartProps) {
         </svg>
       </div>
       <figcaption className={styles.caption}>
-        {series.label}（単位: {series.unit}）・{series.note}　{latestNote}
+        {series.label}（単位: {series.unit}）・
+        {isMovingAverage ? "直近4四半期の単独実績の平均" : series.note}　{latestNote}
       </figcaption>
       <div className={styles.visuallyHidden}>
         <table>
-          <caption>{series.label}の四半期別業績（{rangeLabel}）</caption>
+          <caption>
+            {series.label}の{isMovingAverage ? "4期移動平均" : "四半期別業績"}（{rangeLabel}）
+          </caption>
           <thead>
             <tr>
               <th scope="col">四半期</th>
@@ -289,17 +263,18 @@ export function QuarterlyChart({ series }: QuarterlyChartProps) {
             </tr>
           </thead>
           <tbody>
-            {series.points.map((point) => (
+            {displayPoints.map((point) => (
               <tr key={point.periodId}>
                 <th scope="row">{point.label}</th>
-                <td>{formatValue(point.value)}</td>
+                <td>{point.value === null ? "—" : formatValue(point.value)}</td>
               </tr>
             ))}
           </tbody>
           <tfoot>
             <tr>
               <td colSpan={2}>
-                <span>単位: {series.unit}</span>・{series.note}
+                <span>単位: {series.unit}</span>・
+                {isMovingAverage ? "直近4四半期の単独実績の平均" : series.note}
               </td>
             </tr>
           </tfoot>

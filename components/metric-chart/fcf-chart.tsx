@@ -1,17 +1,22 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { FcfSeries } from "@/lib/data/quarterly";
+import type {
+  FcfMovingAveragePoint,
+  FcfSeries,
+} from "@/lib/data/quarterly";
 import { formatAmount } from "@/lib/format/number";
+import { ChartViewTabs, type ChartViewMode } from "./chart-view-tabs";
 import {
   formatCompactTick,
   formatTick,
   getQuarterlyAxisScale,
-} from "./quarterly-chart";
+} from "./quarterly-axis";
 import styles from "./fcf-chart.module.css";
 
 type FcfChartProps = {
   series: FcfSeries<string>;
+  movingAveragePoints?: readonly FcfMovingAveragePoint<string>[];
 };
 
 const VIEW_WIDTH = 720;
@@ -25,21 +30,36 @@ const BAR_GAP = 2;
 const GROUP_GAP = 18;
 const QUARTER_LABELS = ["Q1", "Q2", "Q3", "Q4"] as const;
 
-export function FcfChart({ series }: FcfChartProps) {
+export function FcfChart({ series, movingAveragePoints }: FcfChartProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const [isScrollable, setIsScrollable] = useState(false);
-  const allValues = series.points.flatMap((point) => [
-    point.value,
-    point.operatingCashFlow,
-    -point.capitalExpenditures,
-  ]);
-  const { lowerBound, upperBound, ticks } = getQuarterlyAxisScale(allValues);
+  const [mode, setMode] = useState<ChartViewMode>("quarterly");
+  const averagePoints = movingAveragePoints?.length ? movingAveragePoints : undefined;
+  const hasMovingAverage = averagePoints !== undefined;
+  const isMovingAverage = mode === "moving-average" && hasMovingAverage;
+  const averageDataPoints = averagePoints ?? [];
+  const chartId = `fcf-chart-${series.key}`;
+  const allValues = isMovingAverage
+    ? averageDataPoints.flatMap((point) => [
+        point.freeCashFlow,
+        point.operatingIncome,
+        point.capitalExpenditures === null ? null : -point.capitalExpenditures,
+      ].filter((value): value is number => value !== null))
+    : series.points.flatMap((point) => [
+        point.value,
+        point.operatingCashFlow,
+        -point.capitalExpenditures,
+      ]);
+  const { lowerBound, upperBound, ticks } = getQuarterlyAxisScale(allValues.length ? allValues : [0]);
   const plotHeight = PLOT_BOTTOM - PLOT_TOP;
   const yOf = (value: number) =>
     PLOT_BOTTOM -
     ((value - lowerBound) / (upperBound - lowerBound)) * plotHeight;
   const zeroY = yOf(0);
-  const formatValue = (value: number) => formatAmount(value, series.unit);
+  const formatValue = (value: number) =>
+    formatAmount(value, series.unit, {
+      fractionDigits: isMovingAverage && !Number.isInteger(value) ? 2 : undefined,
+    });
 
   const yearGroups = series.chart?.yearGroups ?? [
     { label: "2024", suffix: "年度", startIndex: 0, endIndex: 4 },
@@ -50,27 +70,61 @@ export function FcfChart({ series }: FcfChartProps) {
   const rangeLabel = series.chart?.rangeLabel ?? "2024年度Q1〜2026年度Q2";
   const slotWidth =
     (PLOT_RIGHT - PLOT_LEFT - GROUP_GAP * (yearGroups.length - 1)) / series.points.length;
+  const pointIndexByPeriod = new Map(
+    series.points.map((point, index) => [point.periodId, index]),
+  );
+  const xAt = (index: number) => {
+    const groupIndex = yearGroups.findIndex(
+      (group) => index >= group.startIndex && index < group.endIndex,
+    );
+    return PLOT_LEFT + slotWidth * index + GROUP_GAP * groupIndex + slotWidth / 2;
+  };
 
-  const description = [
-    `営業CFと設備投資額を棒で、FCFを線と点で表示。設備投資額は元の正負を保ち、図では算出に使う額の符号を反転しています`,
-    `単位は${series.unit}。${series.note}は累計値の差し引きで算出しています`,
-    "各期の元の値は続く表で確認できます",
-  ].join("。");
+  const description = isMovingAverage
+    ? `直近4四半期の単独実績の平均。FCF、営業利益、設備投資額を線で表示。設備投資額は支出額の符号を反転して負向きに表示しています。単位は${series.unit}。`
+    : `営業CFと設備投資額を棒で、FCFを線と点で表示。設備投資額は元の正負を保ち、図では算出に使う額の符号を反転しています。単位は${series.unit}。${series.note}は累計値の差し引きで算出しています。各期の元の値は続く表で確認できます。`;
 
-  const polylinePoints = series.points
-    .map((point, index) => {
-      const groupIndex = yearGroups.findIndex(
-        (group) => index >= group.startIndex && index < group.endIndex,
-      );
-      const x =
-        PLOT_LEFT +
-        slotWidth * index +
-        GROUP_GAP * groupIndex +
-        slotWidth / 2;
-      const y = yOf(point.value);
-      return `${x},${y}`;
-    })
-    .join(" ");
+  const lineSegments = (valuesByPeriod: ReadonlyMap<string, number | null>) => {
+    const segments: string[][] = [];
+    let currentSegment: string[] = [];
+    series.points.forEach((point, index) => {
+      const x = xAt(index);
+      const value = valuesByPeriod.get(point.periodId) ?? null;
+      if (value === null) {
+        if (currentSegment.length) segments.push(currentSegment);
+        currentSegment = [];
+        return;
+      }
+      currentSegment.push(`${x},${yOf(value)}`);
+    });
+    if (currentSegment.length) segments.push(currentSegment);
+    return segments;
+  };
+
+  const averageFcfByPeriod = new Map(
+    averageDataPoints.map(({ periodId, freeCashFlow }) => [periodId, freeCashFlow]),
+  );
+  const averageOperatingIncomeByPeriod = new Map(
+    averageDataPoints.map(({ periodId, operatingIncome }) => [periodId, operatingIncome]),
+  );
+  const averageCapitalExpendituresByPeriod = new Map(
+    averageDataPoints.map(({ periodId, capitalExpenditures }) => [
+      periodId,
+      capitalExpenditures === null ? null : -capitalExpenditures,
+    ]),
+  );
+  const quarterlyFcfByPeriod = new Map(
+    series.points.map(({ periodId, value }) => [periodId, value]),
+  );
+  const fcfSegments = lineSegments(
+    isMovingAverage ? averageFcfByPeriod : quarterlyFcfByPeriod,
+  );
+  const operatingIncomeSegments = isMovingAverage
+    ? lineSegments(averageOperatingIncomeByPeriod)
+    : [];
+  const capitalExpenditureSegments = isMovingAverage
+    ? lineSegments(averageCapitalExpendituresByPeriod)
+    : [];
 
   useEffect(() => {
     const viewport = viewportRef.current;
@@ -104,14 +158,30 @@ export function FcfChart({ series }: FcfChartProps) {
   return (
     <figure className={styles.figure}>
       <h3 className={styles.title}>{series.label}</h3>
+      {hasMovingAverage ? (
+        <ChartViewTabs
+          id={chartId}
+          label={series.label}
+          selectedMode={mode}
+          onModeChange={setMode}
+        />
+      ) : null}
       <p className={styles.latestPeriodNote}>{latestNote}</p>
       <div
         ref={viewportRef}
+        id={hasMovingAverage ? `${chartId}-panel` : undefined}
         className={styles.chartViewport}
-        role={isScrollable ? "region" : undefined}
-        aria-label={isScrollable ? `${series.label}のグラフ` : undefined}
+        role={hasMovingAverage ? "tabpanel" : isScrollable ? "region" : undefined}
+        aria-label={
+          hasMovingAverage
+            ? `${series.label}の${isMovingAverage ? "4期移動平均" : "四半期別推移"}`
+            : isScrollable
+              ? `${series.label}のグラフ`
+              : undefined
+        }
+        aria-labelledby={hasMovingAverage ? `${chartId}-${mode}` : undefined}
         aria-describedby={isScrollable ? `fcf-chart-${series.key}-scroll-hint` : undefined}
-        tabIndex={isScrollable ? 0 : undefined}
+        tabIndex={hasMovingAverage || isScrollable ? 0 : undefined}
       >
         <p id={`fcf-chart-${series.key}-scroll-hint`} className={styles.scrollHint}>
           グラフは横にスクロールできます
@@ -122,24 +192,50 @@ export function FcfChart({ series }: FcfChartProps) {
           role="img"
           focusable="false"
         >
-          <title>{`${series.label}の${rangeLabel}四半期別推移`}</title>
+          <title>
+            {isMovingAverage
+              ? `${series.label}の4期移動平均（${rangeLabel}）`
+              : `${series.label}の${rangeLabel}四半期別推移`}
+          </title>
           <desc>{description}</desc>
 
           {/* 凡例 */}
           <g transform={`translate(${PLOT_LEFT}, 18)`} className={styles.legend}>
-            <g transform="translate(0, 0)">
-              <rect x="0" y="0" width="10" height="10" rx="2" className={styles.legendOp} />
-              <text x="14" y="9" className={styles.legendText}>営業CF</text>
-            </g>
-            <g className={styles.legendInvesting} transform="translate(80, 0)">
-              <rect x="0" y="0" width="10" height="10" rx="2" className={styles.legendInv} />
-              <text x="14" y="9" className={styles.legendText}>設備投資</text>
-            </g>
-            <g className={styles.legendFcf} transform="translate(168, 0)">
-              <line x1="0" y1="5" x2="12" y2="5" className={styles.legendLine} />
-              <circle cx="6" cy="5" r="3" className={styles.legendMarker} />
-              <text x="18" y="9" className={styles.legendText}>FCF</text>
-            </g>
+            {isMovingAverage ? (
+              <>
+                <g transform="translate(0, 0)">
+                  <line x1="0" y1="5" x2="12" y2="5" className={styles.legendLine} />
+                  <circle cx="6" cy="5" r="3" className={styles.legendMarker} />
+                  <text x="18" y="9" className={styles.legendText}>FCF</text>
+                </g>
+                <g transform="translate(90, 0)">
+                  <line x1="0" y1="5" x2="12" y2="5" className={styles.legendIncomeLine} />
+                  <circle cx="6" cy="5" r="3" className={styles.legendIncomeMarker} />
+                  <text x="18" y="9" className={styles.legendText}>営業利益</text>
+                </g>
+                <g transform="translate(220, 0)">
+                  <line x1="0" y1="5" x2="12" y2="5" className={styles.legendCapExLine} />
+                  <circle cx="6" cy="5" r="3" className={styles.legendCapExMarker} />
+                  <text x="18" y="9" className={styles.legendText}>設備投資</text>
+                </g>
+              </>
+            ) : (
+              <>
+                <g transform="translate(0, 0)">
+                  <rect x="0" y="0" width="10" height="10" rx="2" className={styles.legendOp} />
+                  <text x="14" y="9" className={styles.legendText}>営業CF</text>
+                </g>
+                <g className={styles.legendInvesting} transform="translate(80, 0)">
+                  <rect x="0" y="0" width="10" height="10" rx="2" className={styles.legendInv} />
+                  <text x="14" y="9" className={styles.legendText}>設備投資</text>
+                </g>
+                <g className={styles.legendFcf} transform="translate(168, 0)">
+                  <line x1="0" y1="5" x2="12" y2="5" className={styles.legendLine} />
+                  <circle cx="6" cy="5" r="3" className={styles.legendMarker} />
+                  <text x="18" y="9" className={styles.legendText}>FCF</text>
+                </g>
+              </>
+            )}
           </g>
 
           <text className={styles.unitLabel} x={PLOT_LEFT} y={VIEW_HEIGHT - 2}>
@@ -211,16 +307,13 @@ export function FcfChart({ series }: FcfChartProps) {
               />
             );
           })}
-          {series.points.map((point, index) => {
+          {!isMovingAverage ? series.points.map((point, index) => {
             const groupIndex = yearGroups.findIndex(
               (group) => index >= group.startIndex && index < group.endIndex,
             );
             const yearGroup = yearGroups[groupIndex];
             const quarterIndex = index - yearGroup.startIndex;
-            const slotX =
-              PLOT_LEFT +
-              slotWidth * index +
-              GROUP_GAP * groupIndex;
+            const slotX = xAt(index) - slotWidth / 2;
 
             const totalGroupWidth = BAR_WIDTH * 2 + BAR_GAP;
             const opX = slotX + (slotWidth - totalGroupWidth) / 2;
@@ -233,8 +326,6 @@ export function FcfChart({ series }: FcfChartProps) {
             const capExY = yOf(-point.capitalExpenditures);
             const capExTop = Math.min(capExY, zeroY);
             const capExHeight = Math.abs(capExY - zeroY);
-
-            const shortLabel = QUARTER_LABELS[quarterIndex];
 
             return (
               <g key={point.periodId}>
@@ -254,43 +345,32 @@ export function FcfChart({ series }: FcfChartProps) {
                   height={capExHeight}
                   rx="2"
                 />
-                <text
-                  className={styles.yearTickLabel}
-                  x={slotX + slotWidth / 2}
-                  y={PLOT_BOTTOM + 18}
-                  textAnchor="middle"
-                >
-                  {yearGroup.label}
-                </text>
-                <text
-                  className={styles.quarterLabel}
-                  x={slotX + slotWidth / 2}
-                  y={PLOT_BOTTOM + 34}
-                  textAnchor="middle"
-                >
-                  {QUARTER_LABELS[quarterIndex]}
-                </text>
-                <text
-                  className={styles.shortLabel}
-                  x={slotX + slotWidth / 2}
-                  y={PLOT_BOTTOM + 26}
-                  textAnchor="middle"
-                >
-                  {shortLabel}
-                </text>
               </g>
             );
-          })}
-          <polyline className={styles.line} points={polylinePoints} />
-          {series.points.map((point, index) => {
-            const groupIndex = yearGroups.findIndex(
-              (group) => index >= group.startIndex && index < group.endIndex,
-            );
-            const x =
-              PLOT_LEFT +
-              slotWidth * index +
-              GROUP_GAP * groupIndex +
-              slotWidth / 2;
+          }) : null}
+          {fcfSegments.map((segment, index) => (
+            <polyline
+              key={`fcf-line-${index}`}
+              className={styles.line}
+              points={segment.join(" ")}
+            />
+          ))}
+          {isMovingAverage ? operatingIncomeSegments.map((segment, index) => (
+            <polyline
+              key={`operating-income-line-${index}`}
+              className={styles.incomeLine}
+              points={segment.join(" ")}
+            />
+          )) : null}
+          {isMovingAverage ? capitalExpenditureSegments.map((segment, index) => (
+            <polyline
+              key={`capital-expenditure-line-${index}`}
+              className={styles.capExLine}
+              points={segment.join(" ")}
+            />
+          )) : null}
+          {!isMovingAverage ? series.points.map((point, index) => {
+            const x = xAt(index);
             const y = yOf(point.value);
             return (
               <circle
@@ -301,33 +381,108 @@ export function FcfChart({ series }: FcfChartProps) {
                 r={4}
               />
             );
+          }) : null}
+          {isMovingAverage ? averageDataPoints.map((point) => {
+            const pointIndex = pointIndexByPeriod.get(point.periodId);
+            if (pointIndex === undefined) return null;
+            const x = xAt(pointIndex);
+            const markerValues = [
+              { key: "fcf", value: point.freeCashFlow, className: styles.marker },
+              { key: "income", value: point.operatingIncome, className: styles.incomeMarker },
+              {
+                key: "capex",
+                value: point.capitalExpenditures === null ? null : -point.capitalExpenditures,
+                className: styles.capExMarker,
+              },
+            ];
+            return (
+              <g key={`average-markers-${point.periodId}`}>
+                {markerValues.map(({ key, value, className }) => value === null ? null : (
+                  <circle
+                    key={key}
+                    className={className}
+                    cx={x}
+                    cy={yOf(value)}
+                    r={4}
+                  />
+                ))}
+              </g>
+            );
+          }) : null}
+          {series.points.map((point, index) => {
+            const groupIndex = yearGroups.findIndex(
+              (group) => index >= group.startIndex && index < group.endIndex,
+            );
+            const yearGroup = yearGroups[groupIndex];
+            const quarterIndex = index - yearGroup.startIndex;
+            const shortLabel = `${yearGroup.label.slice(-2)}${QUARTER_LABELS[quarterIndex]}`;
+            const x = xAt(index);
+            return (
+              <g key={`period-label-${point.periodId}`}>
+                <text
+                  className={styles.yearTickLabel}
+                  x={x}
+                  y={PLOT_BOTTOM + 18}
+                  textAnchor="middle"
+                >
+                  {yearGroup.label}
+                </text>
+                <text
+                  className={styles.quarterLabel}
+                  x={x}
+                  y={PLOT_BOTTOM + 34}
+                  textAnchor="middle"
+                >
+                  {QUARTER_LABELS[quarterIndex]}
+                </text>
+                <text
+                  className={styles.shortLabel}
+                  x={x}
+                  y={PLOT_BOTTOM + 26}
+                  textAnchor="middle"
+                >
+                  {shortLabel}
+                </text>
+              </g>
+            );
           })}
         </svg>
       </div>
       <figcaption className={styles.caption}>
-        FCFは営業CFから設備投資額を差し引いて算出。設備投資の棒は算出に使う設備投資額の符号を反転して表示。
+        {isMovingAverage
+          ? "直近4四半期の単独実績の平均。設備投資額は支出額の符号を反転して負向きに表示。"
+          : "FCFは営業CFから設備投資額を差し引いて算出。設備投資の棒は算出に使う設備投資額の符号を反転して表示。"}
       </figcaption>
       <div className={styles.visuallyHidden}>
         <table>
           <caption>
-            {series.label}の四半期別推移（{rangeLabel}、単位: {series.unit}）。
-            {series.note}（累計値の差し引きで算出）
+            {series.label}の{isMovingAverage ? "4期移動平均" : "四半期別推移"}（{rangeLabel}、単位: {series.unit}）。
+            {isMovingAverage
+              ? "直近4四半期の単独実績を平均。設備投資額は支出額の平均値。"
+              : `${series.note}（累計値の差し引きで算出）`}
           </caption>
           <thead>
             <tr>
               <th scope="col">四半期</th>
-              <th scope="col">営業CF</th>
+              <th scope="col">{isMovingAverage ? "営業利益" : "営業CF"}</th>
               <th scope="col">設備投資額</th>
               <th scope="col">FCF</th>
             </tr>
           </thead>
           <tbody>
-            {series.points.map((point) => (
+            {!isMovingAverage ? series.points.map((point) => (
               <tr key={point.periodId}>
                 <th scope="row">{point.label}</th>
                 <td>{formatValue(point.operatingCashFlow)}</td>
                 <td>{formatValue(point.capitalExpenditures)}</td>
                 <td>{formatValue(point.value)}</td>
+              </tr>
+            )) : averageDataPoints.map((point) => (
+              <tr key={point.periodId}>
+                <th scope="row">{point.label}</th>
+                <td>{point.operatingIncome === null ? "—" : formatValue(point.operatingIncome)}</td>
+                <td>{point.capitalExpenditures === null ? "—" : formatValue(point.capitalExpenditures)}</td>
+                <td>{point.freeCashFlow === null ? "—" : formatValue(point.freeCashFlow)}</td>
               </tr>
             ))}
           </tbody>

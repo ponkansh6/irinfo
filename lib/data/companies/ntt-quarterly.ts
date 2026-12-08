@@ -2,12 +2,26 @@ import type { SourceRef } from "@/lib/data/schema";
 import {
   cumulativeRecordSchema,
   buildFcfSeries,
+  buildFcfMovingAverageSeries,
+  buildQuarterlyMovingAverageSeries,
+  defaultNttQuarterlyConfig,
+  type CumulativeCashFlowValues,
   type CumulativePeriodId,
   type CumulativeRecord,
   type FcfPoint,
   type FcfSeries,
+  type FcfMovingAveragePoint,
   type QuarterlyMetricKey,
+  type QuarterlyConfig,
+  type QuarterPeriodId,
+  quarterPeriodIds,
 } from "@/lib/data/quarterly";
+import {
+  nttHistoryPeriodIds,
+  CUMULATIVE_VALUES as nttHistoryCumulativeValues,
+  CASH_FLOW_VALUES as nttHistoryCashFlowValues,
+  SOURCES as nttHistorySources,
+} from "./ntt-quarterly-history";
 
 const RETRIEVED_AT = "2026-11-26";
 
@@ -150,34 +164,7 @@ export const CASH_FLOW_VALUES = {
 } as const;
 
 export function getFreeCashFlowSeries(): FcfSeries {
-  const periodIds = [
-    "fy2024-q1", "fy2024-q2", "fy2024-q3", "fy2024-q4",
-    "fy2025-q1", "fy2025-q2", "fy2025-q3", "fy2025-q4",
-    "fy2026-q1", "fy2026-q2",
-  ] as const;
-
-  return buildFcfSeries({
-    periodIds,
-    cashFlowValues: CASH_FLOW_VALUES,
-    sources: SOURCES,
-    labelFor: (periodId) => {
-      const [fiscalYearText, quarterText] = periodId.split("-");
-      const fiscalYear = Number(fiscalYearText.replace("fy", ""));
-      const quarter = Number(quarterText.replace("q", "")) as 1 | 2 | 3 | 4;
-      return `${fiscalYear}年度Q${quarter}`;
-    },
-    note: "営業活動によるCF − 設備投資（有形・無形・投資不動産の取得）",
-    chart: {
-      yearGroups: [
-        { label: "2024", suffix: "年度", startIndex: 0, endIndex: 4 },
-        { label: "2025", suffix: "年度", startIndex: 4, endIndex: 8 },
-        { label: "2026", suffix: "年度", startIndex: 8, endIndex: 10 },
-      ],
-      rangeLabel: "2024年度Q1〜2026年度Q2",
-      latestNote: "2026年度はQ2まで公表済み",
-    },
-    latestNote: "2026年度はQ2まで公表済み",
-  });
+  return createNttFcfSeries(quarterPeriodIds);
 }
 
 export type { FcfPoint, FcfSeries };
@@ -186,3 +173,98 @@ export { getQuarterlySeries } from "@/lib/data/quarterly";
 import { getQuarterlySeries as buildQuarterlySeries } from "@/lib/data/quarterly";
 
 export const nttQuarterlySeries = buildQuarterlySeries(nttCumulativeRecords);
+
+const nttAllPeriodIds = [
+  ...nttHistoryPeriodIds,
+  ...quarterPeriodIds,
+] as const;
+type NttAllPeriodId = (typeof nttAllPeriodIds)[number];
+
+const nttAllSources: Record<NttAllPeriodId, SourceRef> = { ...nttHistorySources, ...SOURCES };
+
+export const nttQuarterlyMovingAverageSources = Object.values(nttHistorySources);
+
+const nttHistoryCumulativeRecords: readonly CumulativeRecord[] = nttHistoryPeriodIds.flatMap(
+  (periodId) =>
+    METRIC_KEYS.map((metricKey) =>
+      cumulativeRecordSchema.parse({
+        periodId,
+        metricKey,
+        cumulativeValue: nttHistoryCumulativeValues[periodId][metricKey],
+        unit: "百万円",
+        source: nttHistorySources[periodId],
+      }),
+    ),
+);
+
+const nttAllCumulativeRecords = [
+  ...nttHistoryCumulativeRecords,
+  ...nttCumulativeRecords,
+];
+
+const nttAllQuarterlyConfig: QuarterlyConfig<NttAllPeriodId> = {
+  ...defaultNttQuarterlyConfig,
+  periodIds: nttAllPeriodIds,
+  labelFor: (periodId) => {
+    const [fiscalYear, quarterText] = periodId.split("-");
+    const quarter = Number(quarterText.replace("q", ""));
+    return `${fiscalYear.replace("fy", "")}年度Q${quarter}`;
+  },
+  previousCumulativePeriodId: (periodId) => {
+    const [fiscalYear, quarterText] = periodId.split("-");
+    const quarter = Number(quarterText.replace("q", ""));
+    return quarter === 1
+      ? null
+      : `${fiscalYear}-q${quarter - 1}` as NttAllPeriodId;
+  },
+};
+
+const nttHistoryQuarterlySeries = buildQuarterlySeries(
+  nttAllCumulativeRecords,
+  nttAllQuarterlyConfig,
+);
+
+export const nttQuarterlyMovingAverageSeries = buildQuarterlyMovingAverageSeries(
+  nttHistoryQuarterlySeries,
+  nttQuarterlySeries,
+);
+
+const nttAllCashFlowValues: Record<
+  NttAllPeriodId,
+  CumulativeCashFlowValues
+> = {
+  ...nttHistoryCashFlowValues,
+  ...CASH_FLOW_VALUES,
+};
+
+function createNttFcfSeries<PId extends NttAllPeriodId>(periodIds: readonly PId[]): FcfSeries<PId> {
+  return buildFcfSeries({
+    periodIds,
+    cashFlowValues: nttAllCashFlowValues,
+    sources: nttAllSources,
+    labelFor: (periodId) => {
+      const [fiscalYear, quarterText] = periodId.split("-");
+      const quarter = Number(quarterText.replace("q", "")) as 1 | 2 | 3 | 4;
+      return `${fiscalYear.replace("fy", "")}年度Q${quarter}`;
+    },
+    note: "営業活動によるCF − 設備投資（有形・無形・投資不動産の取得）",
+    chart: defaultNttQuarterlyConfig.chart,
+    latestNote: "2026年度はQ2まで公表済み",
+  });
+}
+
+export function getFreeCashFlowMovingAverageSeries(): readonly FcfMovingAveragePoint<QuarterPeriodId>[] {
+  const historyFcf = createNttFcfSeries(nttAllPeriodIds);
+  const operatingIncomeHistory = nttHistoryQuarterlySeries.find(
+    (series) => series.key === "operatingIncome",
+  );
+  if (!operatingIncomeHistory) {
+    throw new Error("NTTの営業利益履歴が不足しています");
+  }
+  const displayFcf = getFreeCashFlowSeries();
+  return buildFcfMovingAverageSeries(
+    historyFcf.points,
+    operatingIncomeHistory.points,
+    displayFcf.points,
+  );
+}

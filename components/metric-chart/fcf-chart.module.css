@@ -131,9 +131,46 @@
   stroke-width: 3.5;
 }
 
+.legendIncomeLine,
+.incomeLine {
+  stroke: var(--color-accent);
+  stroke-width: 3;
+}
+
+.legendCapExLine,
+.capExLine {
+  stroke: #a3685e;
+  stroke-width: 3;
+  stroke-dasharray: 6 4;
+}
+
+.incomeLine,
+.capExLine {
+  fill: none;
+}
+
+.incomeLine,
+.legendIncomeLine {
+  stroke-dasharray: 2 3;
+}
+
 .legendMarker {
   fill: var(--color-surface);
   stroke: #475569;
+  stroke-width: 2;
+}
+
+.legendIncomeMarker,
+.incomeMarker {
+  fill: var(--color-surface);
+  stroke: var(--color-accent);
+  stroke-width: 2;
+}
+
+.legendCapExMarker,
+.capExMarker {
+  fill: var(--color-surface);
+  stroke: #a3685e;
   stroke-width: 2;
 }
 
@@ -252,11 +289,19 @@
     fill: CanvasText;
   }
   .line,
-  .legendLine {
+  .legendLine,
+  .incomeLine,
+  .legendIncomeLine,
+  .capExLine,
+  .legendCapExLine {
     stroke: CanvasText;
   }
   .marker,
-  .legendMarker {
+  .legendMarker,
+  .incomeMarker,
+  .legendIncomeMarker,
+  .capExMarker,
+  .legendCapExMarker {
     fill: Canvas;
     stroke: CanvasText;
   }

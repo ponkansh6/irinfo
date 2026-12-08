@@ -3,6 +3,7 @@ import {
   deriveQuarterlyValues,
   getQuarterlySeries,
   buildFcfSeries,
+  buildQuarterlyMovingAverage,
   cumulativeRecordSchema,
   defaultNttQuarterlyConfig,
   type FcfConfig,
@@ -14,7 +15,13 @@ import {
   getFreeCashFlowSeries,
   nttCumulativeSources,
   CASH_FLOW_VALUES,
+  nttQuarterlyMovingAverageSeries,
+  getFreeCashFlowMovingAverageSeries,
 } from "@/lib/data/companies/ntt-quarterly";
+import {
+  rakutenQuarterlyMovingAverageSeries,
+  getRakutenFreeCashFlowMovingAverageSeries,
+} from "@/lib/data/companies/rakuten-quarterly";
 import {
   CUMULATIVE_FIXTURES,
   QUARTER_FIXTURES,
@@ -197,6 +204,70 @@ describe("累計値から四半期単独値への導出", () => {
     expect(nttQuarterlySeries[0].points).toHaveLength(10);
     expect(nttQuarterlySeries[0].unit).toBe("百万円");
     expect(nttQuarterlySeries[0].points[0].value).toBe(3_240_023);
+  });
+});
+
+describe("4期移動平均", () => {
+  it("2024年度Q1の4期平均に2023年度Q2〜Q4を含め、2023年度は表示期間に含めない", () => {
+    const nttRevenue = nttQuarterlyMovingAverageSeries.find(
+      ({ key }) => key === "operatingRevenue",
+    )!;
+    const nttIncome = nttQuarterlyMovingAverageSeries.find(
+      ({ key }) => key === "operatingIncome",
+    )!;
+    const nttAttributable = nttQuarterlyMovingAverageSeries.find(
+      ({ key }) => key === "netIncomeAttributableToOwners",
+    )!;
+    expect(nttRevenue.points[0]).toMatchObject({
+      periodId: "fy2024-q1",
+      value: 3_375_879.75,
+    });
+    expect(nttIncome.points[0]?.value).toBe(471_019.25);
+    expect(nttAttributable.points[0]?.value).toBe(294_470.5);
+    expect(nttRevenue.points.some(({ periodId }) => periodId.startsWith("fy2023"))).toBe(false);
+    expect(nttRevenue.points.at(-1)?.periodId).toBe("fy2026-q2");
+
+    const rakutenRevenue = rakutenQuarterlyMovingAverageSeries.find(
+      ({ key }) => key === "operatingRevenue",
+    )!;
+    const rakutenIncome = rakutenQuarterlyMovingAverageSeries.find(
+      ({ key }) => key === "operatingIncome",
+    )!;
+    const rakutenAttributable = rakutenQuarterlyMovingAverageSeries.find(
+      ({ key }) => key === "netIncomeAttributableToOwners",
+    )!;
+    expect(rakutenRevenue.points[0]).toMatchObject({
+      periodId: "fy2024-q1",
+      value: 527_326,
+    });
+    expect(rakutenIncome.points[0]?.value).toBe(-42_483.75);
+    expect(rakutenAttributable.points[0]?.value).toBe(-74_825);
+    expect(rakutenRevenue.points.some(({ periodId }) => periodId.startsWith("fy2023"))).toBe(false);
+    expect(rakutenRevenue.points.at(-1)?.periodId).toBe("fy2026-q3");
+
+    const nttFcf = getFreeCashFlowMovingAverageSeries();
+    expect(nttFcf[0]).toMatchObject({
+      periodId: "fy2024-q1",
+      freeCashFlow: 28_877.75,
+      operatingIncome: 471_019.25,
+      capitalExpenditures: 528_226.5,
+    });
+    const rakutenFcf = getRakutenFreeCashFlowMovingAverageSeries();
+    expect(rakutenFcf[0]).toMatchObject({
+      periodId: "fy2024-q1",
+      freeCashFlow: 164_517,
+      operatingIncome: -42_483.75,
+      capitalExpenditures: 84_389,
+    });
+  });
+
+  it("連続4期に欠損がある場合は平均を返さない", () => {
+    const completeHistory = nttQuarterlySeries[0]!.points;
+    const history = completeHistory.filter(
+      ({ periodId }) => periodId !== "fy2024-q3",
+    );
+    const display = completeHistory.filter(({ periodId }) => periodId === "fy2024-q4");
+    expect(buildQuarterlyMovingAverage(history, display)[0]?.value).toBeNull();
   });
 });
 

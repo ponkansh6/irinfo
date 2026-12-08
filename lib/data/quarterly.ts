@@ -9,6 +9,24 @@ export const quarterlyMetricKeys = [
 
 export type QuarterlyMetricKey = (typeof quarterlyMetricKeys)[number];
 
+export const quarterHistoryPeriodIds = [
+  "fy2023-q1",
+  "fy2023-q2",
+  "fy2023-q3",
+  "fy2023-q4",
+  "fy2024-q1",
+  "fy2024-q2",
+  "fy2024-q3",
+  "fy2024-q4",
+  "fy2025-q1",
+  "fy2025-q2",
+  "fy2025-q3",
+  "fy2025-q4",
+  "fy2026-q1",
+  "fy2026-q2",
+  "fy2026-q3",
+] as const;
+
 export const quarterPeriodIds = [
   "fy2024-q1",
   "fy2024-q2",
@@ -23,6 +41,7 @@ export const quarterPeriodIds = [
 ] as const;
 
 export type QuarterPeriodId = (typeof quarterPeriodIds)[number];
+export type QuarterHistoryPeriodId = (typeof quarterHistoryPeriodIds)[number];
 
 export type CumulativePeriodId = string;
 
@@ -114,24 +133,144 @@ function parseQuarterPeriod(periodId: string): {
   };
 }
 
-function previousCumulativePeriodId(
-  periodId: QuarterPeriodId,
-): QuarterPeriodId | null {
+function quarterOrdinal(periodId: string): number {
+  const { fiscalYear, quarter } = parseQuarterPeriod(periodId);
+  return fiscalYear * 4 + quarter;
+}
+
+export type QuarterlyMovingAveragePoint<PId extends string = QuarterPeriodId> = {
+  periodId: PId;
+  label: string;
+  fiscalYear: number;
+  quarter: 1 | 2 | 3 | 4;
+  value: number | null;
+  unit: "百万円";
+};
+
+export type QuarterlyMovingAverageSeries<PId extends string = QuarterPeriodId> = {
+  key: QuarterlyMetricKey;
+  label: string;
+  unit: "百万円";
+  points: readonly QuarterlyMovingAveragePoint<PId>[];
+};
+
+export type FcfMovingAveragePoint<PId extends string = QuarterPeriodId> = {
+  periodId: PId;
+  label: string;
+  freeCashFlow: number | null;
+  operatingIncome: number | null;
+  capitalExpenditures: number | null;
+};
+
+export type CumulativeCashFlowValues = {
+  operatingCashFlow: number;
+  investingCashFlow: number;
+  capitalExpenditures: number;
+};
+
+function movingAverageAtPeriod<PId extends string>(
+  valuesByPeriod: ReadonlyMap<string, number>,
+  periodId: PId,
+): number | null {
+  const end = quarterOrdinal(periodId);
+  const window = [end - 3, end - 2, end - 1, end];
+  const values = window.map((ordinal) => valuesByPeriod.get(periodIdFromOrdinal(ordinal)));
+  if (values.some((value) => value === undefined)) return null;
+  return (values as number[]).reduce((sum, value) => sum + value, 0) / 4;
+}
+
+function periodIdFromOrdinal(ordinal: number): string {
+  const fiscalYear = Math.floor((ordinal - 1) / 4);
+  const quarter = ordinal - fiscalYear * 4;
+  return `fy${fiscalYear}-q${quarter}`;
+}
+
+export function buildQuarterlyMovingAverage<HistoryId extends string, DisplayId extends string>(
+  history: readonly DerivedQuarterValue<HistoryId>[],
+  displayPoints: readonly DerivedQuarterValue<DisplayId>[],
+): readonly QuarterlyMovingAveragePoint<DisplayId>[] {
+  const valuesByPeriod = new Map(history.map(({ periodId, value }) => [periodId, value]));
+  return displayPoints.map(({ periodId, label, fiscalYear, quarter, unit }) => ({
+    periodId,
+    label,
+    fiscalYear,
+    quarter,
+    value: movingAverageAtPeriod(valuesByPeriod, periodId),
+    unit,
+  }));
+}
+
+export function buildQuarterlyMovingAverageSeries<HistoryId extends string, DisplayId extends string>(
+  history: readonly QuarterlySeries<HistoryId>[],
+  display: readonly QuarterlySeries<DisplayId>[],
+): readonly QuarterlyMovingAverageSeries<DisplayId>[] {
+  const historyByKey = new Map(history.map((series) => [series.key, series]));
+  return display.map((series) => {
+    const historySeries = historyByKey.get(series.key);
+    if (!historySeries) {
+      throw new Error(`移動平均の履歴系列が不足しています: ${series.key}`);
+    }
+    return {
+      key: series.key,
+      label: series.label,
+      unit: series.unit,
+      points: buildQuarterlyMovingAverage(historySeries.points, series.points),
+    };
+  });
+}
+
+export function buildFcfMovingAverageSeries<
+  FcfHistoryId extends string,
+  OperatingHistoryId extends string,
+  DisplayId extends string,
+>(
+  fcfHistory: readonly FcfPoint<FcfHistoryId>[],
+  operatingIncomeHistory: readonly DerivedQuarterValue<OperatingHistoryId>[],
+  fcfDisplay: readonly FcfPoint<DisplayId>[],
+): readonly FcfMovingAveragePoint<DisplayId>[] {
+  const operatingIncomeByPeriod = new Map(
+    operatingIncomeHistory.map((point) => [point.periodId, point.value]),
+  );
+  const fcfValues = new Map(fcfHistory.map((point) => [point.periodId, point.value]));
+  const capitalExpenditureValues = new Map(
+    fcfHistory.map((point) => [point.periodId, point.capitalExpenditures]),
+  );
+
+  return fcfDisplay.map(({ periodId, label }) => {
+    return {
+      periodId,
+      label,
+      freeCashFlow: movingAverageAtPeriod(fcfValues, periodId),
+      operatingIncome: movingAverageAtPeriod(operatingIncomeByPeriod, periodId),
+      capitalExpenditures: movingAverageAtPeriod(capitalExpenditureValues, periodId),
+    };
+  });
+}
+
+function previousCumulativePeriodId<PId extends QuarterHistoryPeriodId>(
+  periodId: PId,
+): PId | null {
   switch (periodId) {
+    case "fy2023-q2":
+      return "fy2023-q1" as PId;
+    case "fy2023-q3":
+      return "fy2023-q2" as PId;
+    case "fy2023-q4":
+      return "fy2023-q3" as PId;
     case "fy2024-q2":
-      return "fy2024-q1";
+      return "fy2024-q1" as PId;
     case "fy2024-q3":
-      return "fy2024-q2";
+      return "fy2024-q2" as PId;
     case "fy2024-q4":
-      return "fy2024-q3";
+      return "fy2024-q3" as PId;
     case "fy2025-q2":
-      return "fy2025-q1";
+      return "fy2025-q1" as PId;
     case "fy2025-q3":
-      return "fy2025-q2";
+      return "fy2025-q2" as PId;
     case "fy2025-q4":
-      return "fy2025-q3";
+      return "fy2025-q3" as PId;
     case "fy2026-q2":
-      return "fy2026-q1";
+      return "fy2026-q1" as PId;
     default:
       return null;
   }
@@ -298,14 +437,7 @@ export type FcfSeries<PId extends string = QuarterPeriodId> = {
 
 export type FcfConfig<PId extends string = QuarterPeriodId> = {
   periodIds: readonly PId[];
-  cashFlowValues: Record<
-    PId,
-    {
-      operatingCashFlow: number;
-      investingCashFlow: number;
-      capitalExpenditures: number;
-    }
-  >;
+  cashFlowValues: Record<PId, CumulativeCashFlowValues>;
   sources: Record<PId, SourceRef>;
   labelFor: (periodId: PId) => string;
   note: string;

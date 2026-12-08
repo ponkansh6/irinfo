@@ -3,12 +3,23 @@ import {
   cumulativeRecordSchema,
   getQuarterlySeries,
   buildFcfSeries,
+  buildFcfMovingAverageSeries,
+  buildQuarterlyMovingAverageSeries,
+  quarterHistoryPeriodIds,
+  type CumulativeCashFlowValues,
   type CumulativeRecord,
   type QuarterlyConfig,
   type QuarterlyMetricKey,
   type FcfSeries,
+  type FcfMovingAveragePoint,
 } from "@/lib/data/quarterly";
 import { KESSAN_BASE_URL, RETRIEVED_AT } from "./rakuten";
+import {
+  rakutenHistoryPeriodIds,
+  CUMULATIVE_VALUES as rakutenHistoryCumulativeValues,
+  CASH_FLOW_VALUES as rakutenHistoryCashFlowValues,
+  SOURCES as rakutenHistorySources,
+} from "./rakuten-quarterly-history";
 
 export const rakutenQuarterPeriodIds = [
   "fy2024-q1",
@@ -25,6 +36,7 @@ export const rakutenQuarterPeriodIds = [
 ] as const;
 
 export type RakutenQuarterPeriodId = (typeof rakutenQuarterPeriodIds)[number];
+type RakutenAllPeriodId = (typeof rakutenHistoryPeriodIds)[number] | RakutenQuarterPeriodId;
 
 function source(code: string, label: string): SourceRef {
   return {
@@ -129,29 +141,42 @@ export const rakutenCumulativeRecords: readonly CumulativeRecord[] = rakutenQuar
     ),
 );
 
-function previousCumulativePeriodId(
-  periodId: RakutenQuarterPeriodId,
-): RakutenQuarterPeriodId | null {
+function previousCumulativePeriodId<PId extends RakutenAllPeriodId>(
+  periodId: PId,
+): PId | null {
   switch (periodId) {
+    case "fy2023-q2":
+      return "fy2023-q1" as PId;
+    case "fy2023-q3":
+      return "fy2023-q2" as PId;
+    case "fy2023-q4":
+      return "fy2023-q3" as PId;
     case "fy2024-q2":
-      return "fy2024-q1";
+      return "fy2024-q1" as PId;
     case "fy2024-q3":
-      return "fy2024-q2";
+      return "fy2024-q2" as PId;
     case "fy2024-q4":
-      return "fy2024-q3";
+      return "fy2024-q3" as PId;
     case "fy2025-q2":
-      return "fy2025-q1";
+      return "fy2025-q1" as PId;
     case "fy2025-q3":
-      return "fy2025-q2";
+      return "fy2025-q2" as PId;
     case "fy2025-q4":
-      return "fy2025-q3";
+      return "fy2025-q3" as PId;
     case "fy2026-q2":
-      return "fy2026-q1";
+      return "fy2026-q1" as PId;
     case "fy2026-q3":
-      return "fy2026-q2";
+      return "fy2026-q2" as PId;
     default:
       return null;
   }
+}
+
+function labelForRakutenPeriod(periodId: RakutenAllPeriodId): string {
+  const match = periodId.match(/fy(\d+)-q([1-4])/);
+  const year = match ? match[1] : "2024";
+  const q = match ? match[2] : "1";
+  return `${year}年12月期Q${q}`;
 }
 
 export const rakutenQuarterlyConfig: QuarterlyConfig<RakutenQuarterPeriodId> = {
@@ -162,12 +187,7 @@ export const rakutenQuarterlyConfig: QuarterlyConfig<RakutenQuarterPeriodId> = {
     operatingIncome: "営業利益",
     netIncomeAttributableToOwners: "親会社の所有者に帰属する四半期利益",
   },
-  labelFor: (periodId) => {
-    const match = periodId.match(/fy(\d+)-q([1-4])/);
-    const year = match ? match[1] : "2024";
-    const q = match ? match[2] : "1";
-    return `${year}年12月期Q${q}`;
-  },
+  labelFor: labelForRakutenPeriod,
   previousCumulativePeriodId,
   latestNote: "2026年12月期はQ3まで公表済み",
   chart: {
@@ -186,6 +206,53 @@ export const rakutenQuarterlySeries = getQuarterlySeries(
   rakutenQuarterlyConfig,
 );
 
+const rakutenAllPeriodIds = quarterHistoryPeriodIds;
+
+const rakutenAllSources: Record<RakutenAllPeriodId, SourceRef> = {
+  ...rakutenHistorySources,
+  ...SOURCES,
+};
+
+export const rakutenQuarterlyMovingAverageSources = Object.values(rakutenAllSources);
+
+const rakutenAllCumulativeValues: Record<
+  RakutenAllPeriodId,
+  Record<QuarterlyMetricKey, number>
+> = {
+  ...rakutenHistoryCumulativeValues,
+  ...CUMULATIVE_VALUES,
+};
+
+const rakutenAllCumulativeRecords: readonly CumulativeRecord[] = rakutenAllPeriodIds.flatMap(
+  (periodId) =>
+    METRIC_KEYS.map((metricKey) =>
+      cumulativeRecordSchema.parse({
+        periodId,
+        metricKey,
+        cumulativeValue: rakutenAllCumulativeValues[periodId][metricKey],
+        unit: "百万円",
+        source: rakutenAllSources[periodId],
+      }),
+    ),
+);
+
+const rakutenAllQuarterlyConfig: QuarterlyConfig<RakutenAllPeriodId> = {
+  ...rakutenQuarterlyConfig,
+  periodIds: rakutenAllPeriodIds,
+  labelFor: labelForRakutenPeriod,
+  previousCumulativePeriodId,
+};
+
+const rakutenHistoryQuarterlySeries = getQuarterlySeries(
+  rakutenAllCumulativeRecords,
+  rakutenAllQuarterlyConfig,
+);
+
+export const rakutenQuarterlyMovingAverageSeries = buildQuarterlyMovingAverageSeries(
+  rakutenHistoryQuarterlySeries,
+  rakutenQuarterlySeries,
+);
+
 export const RAKUTEN_CASH_FLOW_VALUES = {
   "fy2024-q1": { operatingCashFlow: 148_871, investingCashFlow: -185_974, tangibleAssetAcquisitions: 38_684, intangibleAssetAcquisitions: 48_906, capitalExpenditures: 87_590 },
   "fy2024-q2": { operatingCashFlow: 665_677, investingCashFlow: -401_218, tangibleAssetAcquisitions: 59_507, intangibleAssetAcquisitions: 91_091, capitalExpenditures: 150_598 },
@@ -200,11 +267,21 @@ export const RAKUTEN_CASH_FLOW_VALUES = {
   "fy2026-q3": { operatingCashFlow: 224_126, investingCashFlow: -283_973, tangibleAssetAcquisitions: 115_570, intangibleAssetAcquisitions: 118_635, capitalExpenditures: 234_205 },
 } as const;
 
-export function getRakutenFreeCashFlowSeries(): FcfSeries<RakutenQuarterPeriodId> {
+const rakutenAllCashFlowValues: Record<
+  RakutenAllPeriodId,
+  CumulativeCashFlowValues
+> = {
+  ...rakutenHistoryCashFlowValues,
+  ...RAKUTEN_CASH_FLOW_VALUES,
+};
+
+function createRakutenFcfSeries<PId extends RakutenAllPeriodId>(
+  periodIds: readonly PId[],
+): FcfSeries<PId> {
   return buildFcfSeries({
-    periodIds: rakutenQuarterPeriodIds,
-    cashFlowValues: RAKUTEN_CASH_FLOW_VALUES,
-    sources: SOURCES,
+    periodIds,
+    cashFlowValues: rakutenAllCashFlowValues,
+    sources: rakutenAllSources,
     labelFor: (periodId) => {
       const match = periodId.match(/fy(\d+)-q([1-4])/);
       const year = match ? match[1] : "2024";
@@ -215,4 +292,24 @@ export function getRakutenFreeCashFlowSeries(): FcfSeries<RakutenQuarterPeriodId
     chart: rakutenQuarterlyConfig.chart,
     latestNote: "2026年12月期はQ3まで公表済み",
   });
+}
+
+export function getRakutenFreeCashFlowSeries(): FcfSeries<RakutenQuarterPeriodId> {
+  return createRakutenFcfSeries(rakutenQuarterPeriodIds);
+}
+
+export function getRakutenFreeCashFlowMovingAverageSeries(): readonly FcfMovingAveragePoint<RakutenQuarterPeriodId>[] {
+  const historyFcf = createRakutenFcfSeries(rakutenAllPeriodIds);
+  const operatingIncomeHistory = rakutenHistoryQuarterlySeries.find(
+    (series) => series.key === "operatingIncome",
+  );
+  if (!operatingIncomeHistory) {
+    throw new Error("楽天の営業利益履歴が不足しています");
+  }
+  const displayFcf = getRakutenFreeCashFlowSeries();
+  return buildFcfMovingAverageSeries(
+    historyFcf.points,
+    operatingIncomeHistory.points,
+    displayFcf.points,
+  );
 }

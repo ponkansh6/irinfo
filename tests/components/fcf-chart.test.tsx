@@ -1,8 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FcfChart } from "@/components/metric-chart/fcf-chart";
 import {
   getFreeCashFlowSeries,
+  getFreeCashFlowMovingAverageSeries,
   type FcfSeries,
 } from "@/lib/data/companies/ntt-quarterly";
 
@@ -280,5 +281,34 @@ describe("FcfChart", () => {
     expect(textContent).toContain("2026年度");
     expect(textContent).toContain("Q1");
     expect(textContent).toContain("Q2");
+  });
+
+  it("4期平均ビューでFCF・営業利益・設備投資を同じ四半期軸に表示する", () => {
+    const movingAveragePoints = getFreeCashFlowMovingAverageSeries();
+    const { container } = render(
+      <FcfChart series={fcfSeries} movingAveragePoints={movingAveragePoints} />,
+    );
+
+    fireEvent.click(screen.getByRole("tab", { name: "4期移動平均" }));
+    const table = screen.getByRole("table", { name: /4期移動平均/ });
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((header) => header.textContent),
+    ).toEqual(["四半期", "営業利益", "設備投資額", "FCF"]);
+    expect(within(table).getAllByRole("row")).toHaveLength(11);
+    expect(table).toHaveTextContent("471,019.25");
+    expect(table).toHaveTextContent("528,226.5");
+    expect(table).toHaveTextContent("28,877.75");
+
+    const labels = Array.from(container.querySelectorAll("svg text"))
+      .map((text) => text.textContent ?? "")
+      .filter((label) => /^\d{2}Q[1-4]$/.test(label));
+    expect(labels).toHaveLength(10);
+    expect(container.querySelectorAll("svg polyline")).toHaveLength(3);
+    expect(container.querySelectorAll("svg rect")).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole("tab", { name: "四半期" }));
+    expect(screen.getByRole("table", { name: /四半期別推移/ })).toBeInTheDocument();
   });
 });

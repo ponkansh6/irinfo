@@ -3,8 +3,13 @@ import { QuarterlyChart } from "@/components/metric-chart/quarterly-chart";
 import { FcfChart } from "@/components/metric-chart/fcf-chart";
 import { SegmentBandChart } from "@/components/metric-chart/segment-band-chart";
 import { ProfitWaterfallChart } from "@/components/earnings-summary/profit-waterfall-chart";
-import type { EarningsSummary } from "@/lib/data/schema";
-import type { QuarterlySeries, FcfSeries } from "@/lib/data/quarterly";
+import type { EarningsSummary, SourceRef } from "@/lib/data/schema";
+import type {
+  QuarterlySeries,
+  FcfSeries,
+  QuarterlyMovingAverageSeries,
+  FcfMovingAveragePoint,
+} from "@/lib/data/quarterly";
 import type { SegmentCompositionView } from "@/lib/data/segment-composition";
 import styles from "./earnings-summary.module.css";
 
@@ -12,6 +17,9 @@ type EarningsSummaryViewProps = {
   summary: EarningsSummary;
   quarterlySeries: readonly QuarterlySeries<string>[];
   fcfSeries: FcfSeries<string>;
+  quarterlyMovingAverageSeries?: readonly QuarterlyMovingAverageSeries<string>[];
+  fcfMovingAveragePoints?: readonly FcfMovingAveragePoint<string>[];
+  movingAverageSources?: readonly SourceRef[];
   segmentComposition: SegmentCompositionView<string>;
   description: {
     periodRange: string;
@@ -23,6 +31,9 @@ export function EarningsSummaryView({
   summary,
   quarterlySeries,
   fcfSeries,
+  quarterlyMovingAverageSeries = [],
+  fcfMovingAveragePoints = [],
+  movingAverageSources = [],
   segmentComposition,
   description,
 }: EarningsSummaryViewProps) {
@@ -40,9 +51,15 @@ export function EarningsSummaryView({
       </p>
       <div className={styles.chartList}>
         {quarterlySeries.map((item) => (
-          <QuarterlyChart key={item.key} series={item} />
+          <QuarterlyChart
+            key={item.key}
+            series={item}
+            movingAveragePoints={
+              quarterlyMovingAverageSeries.find(({ key }) => key === item.key)?.points
+            }
+          />
         ))}
-        <FcfChart series={fcfSeries} />
+        <FcfChart series={fcfSeries} movingAveragePoints={fcfMovingAveragePoints} />
         <SegmentBandChart composition={segmentComposition} />
         <ProfitWaterfallChart summary={summary} />
       </div>
@@ -51,6 +68,7 @@ export function EarningsSummaryView({
           sources={[
             ...quarterlySeries.flatMap((series) => series.sources),
             ...fcfSeries.sources,
+            ...movingAverageSources,
             segmentComposition.source,
             ...summary.sources,
           ]}

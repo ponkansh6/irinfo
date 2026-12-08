@@ -4,7 +4,7 @@ import type {
   SignedSegmentStack,
 } from "@/lib/data/segment-composition";
 import { formatAmount, type AmountUnit } from "@/lib/format/number";
-import { formatCompactTick, formatTick, getQuarterlyAxisScale } from "./quarterly-chart";
+import { formatCompactTick, formatTick, getQuarterlyAxisScale } from "./quarterly-axis";
 import styles from "./segment-band-chart.module.css";
 
 type SegmentBandChartProps = {

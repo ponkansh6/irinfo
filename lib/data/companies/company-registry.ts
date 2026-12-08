@@ -1,16 +1,34 @@
 import { presentationComparison, type AnyPresentationComparison } from "@/lib/data/presentation-comparison";
-import type { QuarterlySeries, FcfSeries } from "@/lib/data/quarterly";
+import type {
+  QuarterlySeries,
+  FcfSeries,
+  QuarterlyMovingAverageSeries,
+  FcfMovingAveragePoint,
+} from "@/lib/data/quarterly";
+import type { SourceRef } from "@/lib/data/schema";
 import type {
   RakutenSegmentKey,
   SegmentCompositionView,
   SegmentKey,
 } from "@/lib/data/segment-composition";
 import { nttCompany, nttEarningsSummary, nttPresentation } from "./ntt";
-import { nttQuarterlySeries, getFreeCashFlowSeries } from "./ntt-quarterly";
+import {
+  nttQuarterlySeries,
+  getFreeCashFlowSeries,
+  nttQuarterlyMovingAverageSeries,
+  getFreeCashFlowMovingAverageSeries,
+  nttQuarterlyMovingAverageSources,
+} from "./ntt-quarterly";
 import { nttSegmentCompositionView } from "./ntt-segments";
 
 import { rakutenCompany, rakutenEarningsSummary, rakutenPresentation } from "./rakuten";
-import { rakutenQuarterlySeries, getRakutenFreeCashFlowSeries } from "./rakuten-quarterly";
+import {
+  rakutenQuarterlySeries,
+  getRakutenFreeCashFlowSeries,
+  rakutenQuarterlyMovingAverageSeries,
+  getRakutenFreeCashFlowMovingAverageSeries,
+  rakutenQuarterlyMovingAverageSources,
+} from "./rakuten-quarterly";
 import { rakutenSegmentCompositionView } from "./rakuten-segments";
 import { rakutenPresentationComparison } from "./rakuten-presentation-comparison";
 
@@ -24,6 +42,9 @@ export type CompanyPageEntry = {
   earnings: {
     quarterlySeries: readonly QuarterlySeries<string>[];
     fcfSeries: FcfSeries<string>;
+    quarterlyMovingAverageSeries: readonly QuarterlyMovingAverageSeries<string>[];
+    fcfMovingAveragePoints: readonly FcfMovingAveragePoint<string>[];
+    movingAverageSources: readonly SourceRef[];
     segmentComposition: SegmentCompositionView<SegmentKey | RakutenSegmentKey>;
     description: {
       periodRange: string;
@@ -43,6 +64,9 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
     earnings: {
       quarterlySeries: nttQuarterlySeries,
       fcfSeries: getFreeCashFlowSeries(),
+      quarterlyMovingAverageSeries: nttQuarterlyMovingAverageSeries,
+      fcfMovingAveragePoints: getFreeCashFlowMovingAverageSeries(),
+      movingAverageSources: nttQuarterlyMovingAverageSources,
       segmentComposition: nttSegmentCompositionView,
       description: {
         periodRange:
@@ -61,6 +85,9 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
     earnings: {
       quarterlySeries: rakutenQuarterlySeries,
       fcfSeries: getRakutenFreeCashFlowSeries(),
+      quarterlyMovingAverageSeries: rakutenQuarterlyMovingAverageSeries,
+      fcfMovingAveragePoints: getRakutenFreeCashFlowMovingAverageSeries(),
+      movingAverageSources: rakutenQuarterlyMovingAverageSources,
       segmentComposition: rakutenSegmentCompositionView,
       description: {
         periodRange:
