@@ -27,6 +27,7 @@ import {
   getRakutenFreeCashFlowSeries,
   rakutenQuarterlyMovingAverageSeries,
   getRakutenFreeCashFlowMovingAverageSeries,
+  getRakutenFinancialAdjustedFreeCashFlowMovingAverageSeries,
   rakutenQuarterlyMovingAverageSources,
 } from "./rakuten-quarterly";
 import { rakutenSegmentCompositionView } from "./rakuten-segments";
@@ -44,6 +45,7 @@ export type CompanyPageEntry = {
     fcfSeries: FcfSeries<string>;
     quarterlyMovingAverageSeries: readonly QuarterlyMovingAverageSeries<string>[];
     fcfMovingAveragePoints: readonly FcfMovingAveragePoint<string>[];
+    fcfFinancialAdjustedMovingAveragePoints?: readonly FcfMovingAveragePoint<string>[];
     movingAverageSources: readonly SourceRef[];
     segmentComposition: SegmentCompositionView<SegmentKey | RakutenSegmentKey>;
     description: {
@@ -87,6 +89,8 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       fcfSeries: getRakutenFreeCashFlowSeries(),
       quarterlyMovingAverageSeries: rakutenQuarterlyMovingAverageSeries,
       fcfMovingAveragePoints: getRakutenFreeCashFlowMovingAverageSeries(),
+      fcfFinancialAdjustedMovingAveragePoints:
+        getRakutenFinancialAdjustedFreeCashFlowMovingAverageSeries(),
       movingAverageSources: rakutenQuarterlyMovingAverageSources,
       segmentComposition: rakutenSegmentCompositionView,
       description: {

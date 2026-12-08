@@ -53,11 +53,11 @@
 2. `deriveQuarterlyValues(records, metricKey)` は表示対象の10件を返す。移動平均用には2023年度Q1〜2026年度の公表済み累計値を同じ差分規則で四半期単独値に導出し、2023年度Q1は累計値を単独値として扱う。
 3. 算出は整数の減算のみで、丸め・換算・按分・前年比逆算は行わない。負値はクランプせずそのまま保持する。入力の累計レコードは変更しない。4期移動平均は表示対象期を含む連続4四半期の単独値の等重み平均とし、平均値は端数を丸めず保持する。2024年度Q1では2023年度Q2〜Q4と2024年度Q1を使う。期間または窓内の値が欠落すれば、その期の移動平均値は `null` とする。
 4. 各単独値レコードは `derivedFrom`（Q1は1件、Q2〜Q4は2件）と参照元の `source` を保持する。`getQuarterlySeries` が3指標を固定順でまとめ、出典を URL で重複排除する。セグメント比較は期間順・4区分の固定順・金額合計・利益調整式を検証後、signed stack view modelをスキーマ検証して描画する。
-5. `app/companies/[slug]/page.tsx` は `summary`、通常系列、移動平均系列と出典、`presentation` を渡し、SSG でページを生成する。
+5. `app/companies/[slug]/page.tsx` は `summary`、通常系列、通常移動平均系列、任意の楽天金融項目調整後移動平均系列と出典、`presentation` を渡し、SSG でページを生成する。
 6. `CompanyPage` は通常のアンカーを持つページ内目次を描画し、決算概要・前期/当期比較の各見出しIDへ移動できるようにする。
 7. `EarningsSummaryView` → `QuarterlyChart` ×3 + `FcfChart` + `SegmentBandChart`（見出し「セグメント構成前年同期比比較」） + `ProfitWaterfallChart` ×1（既存wrapper） + `SourceList`（ネイティブ `<details>` アコーディオン）の順に描画する。`ProfitWaterfallChart` は「当期の収益から営業利益まで」を示す `ProfitWaterfallFigure` `stage="operating"` と、「当期の営業利益から帰属利益まで」を示す `stage="attributable"` の2つを子に持つ。前者は当期の `operatingRevenue` と `operatingIncome`、後者は `operatingIncome` と `netIncomeAttributableToOwners` を各々ゼロ基準の合計棒として使い、共通の `profitBreakdown` から該当区間の科目別棒を展開する。各figureは独立した金額軸・アクセシブルな名前・値表を持つ。単位・有限値・区間差額が一致しない内訳は該当区間を差額1本で表し、基本指標の欠損または不整合は該当figureだけにデータ不足を示す。`SourceList` は各種系列とセグメント比較の出典、`summary.sources` を URL で重複排除し、セクション末尾にネイティブ `<details>` アコーディオンとして描画する。
 8. `QuarterlyChart` ×3 はカード個別の「四半期」「4期移動平均」タブを持つ。初期表示は四半期で、同じ `points` 配列から棒・`<desc>`・キャプション・隠し表を生成し、数値を二重管理しない。移動平均モードは2024年度Q1〜2026年度の公表済み期間を表示する。481px以上719px以下で図を横スクロールさせる場合は、名前付きでキーボード操作できる viewport に SVG を置き、短い操作案内を表示する。480px以下ではSVGをカード幅にフィットさせて横スクロールを無効化し、x軸を `24Q1` 形式、y軸を兆・億表記に切り替える。出典の詳細は `SourceList` に集約し、グラフ側には短い注記だけを置く。
-9. `FcfChart` はカード個別の「四半期」「4期移動平均」タブを持つ。初期表示は四半期で、四半期モードでは `FcfSeries.points` から営業CF棒・符号反転した設備投資棒・FCF折れ線とマーカーを生成する。移動平均モードではFCF・営業CF・設備投資額の各4期平均を表示し、FCF平均は営業CF平均から設備投資額平均を差し引いた値とする。元の設備投資値はデータ・計算・表で符号を変えず、描画座標の算出時だけ反転する。両モードでSVG説明・短いキャプション・支援技術から利用可能な値表を生成し、最終公表期はfigure内の可視注記（SVG外）に表示する。
+9. `FcfChart` はカード個別の「四半期」「4期移動平均」タブを持ち、楽天のみ3番目の「金融調整4期平均」タブを持つ。初期表示は四半期で、四半期モードでは `FcfSeries.points` から営業CF棒・符号反転した設備投資棒・FCF折れ線とマーカーを生成する。通常移動平均モードではFCF・営業CF・設備投資額の各4期平均を表示し、FCF平均は営業CF平均から設備投資額平均を差し引いた値とする。楽天の金融調整モードでは、各短信の6つの金融項目の符号付き累計値合計を連結営業CF累計値から差し引き、累計差分で単独四半期値に変換してから、調整後営業CF・連結設備投資額・調整後FCFの4期移動平均を表示する。2024年Q1の窓には2023年Q2〜Q4と2024年Q1を含め、2024年Q1〜2026年Q3を表示する。元の設備投資値はデータ・計算・表で符号を変えず、描画座標の算出時だけ反転する。各モードでSVG説明・短いキャプション・支援技術から利用可能な値表を生成し、最終公表期はfigure内の可視注記（SVG外）に表示する。
 10. `QuarterlyChart` のy軸 step・上限・下限は選択中系列の表示値から算出し、下限は `min(0, 最小値)`、上限は `max(0, 最大値)` を `1 / 2 / 2.5 / 5 × 10^n` の nice step で丸める。3指標でスケールを共有しない。`FcfChart` は選択中モードの表示値と0を含む共通domainを使う。
 11. 実績比較の利益ブロックに任意の `profitAnalysis` を付与する場合、対象指標・増減方向・IFRS基準・比較期間（単独四半期または累計）・状態・比較値・根拠・出典を保持し、比較値の差分と方向、および指定されたブリッジ合計を Zod で検証する。`unavailable` は数値比較/ブリッジを持たず、実数0の横ばいと区別する。既存の `statement` と構造化本文の一致契約を維持する。
 12. `PresentationComparison` は `profitAnalysis` の対象指標と期間を示す根拠ラベルを各利益ブロックに表示し、利益要因に使った決算短信を期間別出典一覧へ加える。主出典・追加出典・利益分析出典は URL で重複排除して集約する。
@@ -70,7 +70,7 @@ CompanyPage
 ├── SectionNav（「ページ内目次」/ 2つの通常アンカー）
 ├── EarningsSummaryView
 │   ├── QuarterlyChart ×3（figure / h3 / ChartViewTabs（カード単位のtablist・tabpanel、「四半期」「4期移動平均」、初期選択は四半期） / 横スクロール案内（必要な場合） / 名前付き・focusable region / role=img の inline SVG / figcaption / 視覚的に隠した table）
-│   ├── FcfChart ×1（figure / h3 / ChartViewTabs（tablist・tabpanel） / 内容幅超過時の横スクロール案内 / 名前付き・focusable region / role=img のinline SVG（四半期: 営業CF・設備投資棒、FCF線・点。移動平均: FCF・営業CF・設備投資額） / figure内の可視最新期注記（SVG外） / 短いfigcaption / 支援技術から利用可能な値table）
+│   ├── FcfChart ×1（figure / h3 / ChartViewTabs（tablist・tabpanel。楽天は「四半期」「4期移動平均」「金融調整4期平均」、他社は前2タブ） / 内容幅超過時の横スクロール案内 / 名前付き・focusable region / role=img のinline SVG（四半期: 営業CF・設備投資棒、FCF線・点。移動平均: FCF・営業CF・設備投資額。楽天金融調整: 調整後FCF・調整後営業CF・連結設備投資額） / figure内の可視最新期注記（SVG外） / 短いfigcaption / 支援技術から利用可能な値table）
 │   ├── SegmentBandChart ×1（figure / h3「セグメント構成前年同期比比較」 / 2025年度・2026年度中間期表示 / 営業収益・営業利益の名前付きrole=img SVGパネル / 各パネルに前年同期・今期のsigned stacked bar / 0線・凡例 / 比較table / 「詳細と注釈」アコーディオン内に利益調整と出典説明）
 │   ├── ProfitWaterfallChart ×1（既存wrapper）
 │   │   ├── ProfitWaterfallFigure stage="operating" ×1（figure / h3「当期の収益から営業利益まで」 / 収益・営業利益の合計棒と有効な科目別正負フローティング棒、内訳不一致時の差額棒 / role=img のSVG / 独立軸 / アクセシブルな値のtable / 基本指標欠損または不整合時のデータ不足表示）
@@ -160,6 +160,9 @@ WHEN グラフ対象外の指標を含む決算概要を表示すると、THEN �
 ### R3-FCF: FCFグラフ
 
 WHEN `FcfChart` の移動平均タブを選択すると、THEN 表示期間はNTTで2024年度Q1〜2026年度Q2、楽天で2024年Q1〜2026年Q3となる。
+WHEN 楽天の `FcfChart` を表示すると、THEN 「四半期」「4期移動平均」に加え、「金融調整4期平均」タブを設ける。
+WHEN 楽天の金融調整後系列を算出すると、THEN 同一決算短信のカード貸付・銀行預金・銀行コールローン・銀行貸付・証券金融資産・証券金融負債の各累計値を符号付きで合算し、その合計を連結営業CF累計値から差し引く。累計調整値は既存の累計差分規則で単独値へ変換し、FCFは調整後営業CFから連結設備投資額を差し引く。
+WHEN 楽天の金融調整後4期平均を表示すると、THEN 2024年Q1〜2026年Q3の11期を表示し、2024年Q1は2023年Q2〜Q4と2024年Q1の単独値から算出する。各期に調整後営業CF・連結設備投資額・調整後FCFの等重み4期平均を示す。
 WHEN `FcfChart` を四半期モードで描画すると、THEN 営業CF棒・設備投資棒・FCF折れ線と各期の点マーカーの3系列が時系列順に表示され、FCFの線とマーカーは補助系列の棒より視認できる。
 WHEN `FcfChart` を4期移動平均モードで描画すると、THEN FCF・営業CF・設備投資額の対象期を含む4連続四半期の等重み平均を同じ期間順に表示し、FCF平均は営業CF平均から設備投資額平均を差し引いた値とする。
 WHEN `FcfChart` の値を描画すると、THEN 元データの設備投資額は符号を変えず保持し、FCFを `営業CF − 設備投資額` で算出し、表示座標を得るときだけ設備投資棒の値を反転する。営業CFと設備投資の負値は反転・絶対値化・クランプせず、ゼロ値の棒はゼロ線上で高さ0となる。
@@ -187,6 +190,7 @@ WHEN `FcfChart` の横スクロール可能なviewportにキーボードフォ�
 WHEN `FcfChart` のviewport幅が480px以下、または実測 `scrollWidth` が `clientWidth` 以下の場合、THEN 不要なregion名・`tabIndex`・`aria-describedby` を付与しない。
 WHEN `FcfChart` を描画すると、THEN SVGに図名と対象期間を示す `<title>` と、系列・単位・累計差分由来・設備投資棒の符号・値表への案内を簡潔に説明する `<desc>` が付き、表示対象期間分の値やfigure内の最新期注記を重複して読み上げない。
 WHEN `FcfChart` を描画すると、THEN 視覚的に隠したtableは支援技術から利用可能で `aria-hidden` ではなく、四半期モードでは「営業CF」「設備投資額」「FCF」、移動平均モードでは「営業CF」「設備投資額」「FCF」の列見出しと選択期の値を持つ。設備投資額は元データの符号で示し、平均窓の期間・単位をcaption等で参照でき、生URL・出典名・取得日は含まれない。
+WHEN 楽天の `FcfChart` で「金融調整4期平均」を表示すると、THEN SVG説明と値表の見出しで金融項目調整後の系列であることが分かり、値表は「調整後営業CF」「連結設備投資額」「調整後FCF」の列見出しと選択期の値を持つ。
 WHEN `SegmentBandChart` を描画すると、THEN 収益・利益パネルごとのSVGに `role="img"` と指標名・比較期間を含むアクセシブルな名前と説明が付き、視覚的に隠した比較tableは `aria-hidden` ではなく、2期×4区分の符号付き金額・前年差・合計・調整を保持する。
 WHEN 2つの利益ウォーターフォールチャートを表示すると、THEN 各SVGにそれぞれの見出しと当期を示すアクセシブルな名前が付き、支援技術から利用可能な個別の表に両端の合計指標と、有効な場合は全科目、フォールバック時は区間差額が単位付きで示される。正負の増減は色だけに依存せず識別できる。
 WHEN いずれかの利益ウォーターフォールチャートのfigure content box幅が560px以下の場合、THEN 各段階は上から下へ並び、金額は横方向に共通の0基準から描画される。両端の合計棒と有効な全科目の増減棒（またはフォールバックの区間差額棒）を維持し、段階名と省略のない金額を横スクロールなしで読める。
@@ -205,6 +209,7 @@ WHEN `FcfChart` にアニメーションがあり `prefers-reduced-motion: reduc
 
 - `lib/data/companies/rakuten.ts`: 楽天グループ企業情報、決算概要の期間・出典、決算説明資料（取得日 2026-11-29、URL: `https://corp.rakuten.co.jp/investors/assets/doc/documents/26Q3PPT_J.pdf`）。
 - `lib/data/companies/rakuten-quarterly.ts` と `rakuten-quarterly-history.ts`: 2023年12月期Q1〜2026年12月期Q3の累計PL・CF値、出典、そこから導出した QuarterlySeries、FcfSeries と4期移動平均。2023年値は移動平均計算用に保持し、通常の四半期表示期間には含めない。楽天短信URLパターンは `https://corp.rakuten.co.jp/investors/assets/doc/documents/{23Q1..26Q3}tanshin_J.pdf`。2023年度資料の取得日は `2026-12-08`、以降の資料は `2026-11-29`。設備投資は有形固定資産の取得＋無形資産の取得。
+- `lib/data/companies/rakuten-fcf-financial-items.ts`: 2023年12月期Q1〜2026年12月期Q3の各決算短信から転記した、カード貸付・銀行預金・銀行コールローン・銀行貸付・証券金融資産・証券金融負債の符号付き累計値（百万円）。各期の出典は `rakuten-quarterly.ts` の既存 `SourceRef` を使う。
 - `lib/data/companies/rakuten-segments.ts`: 楽天のセグメント比較値。インターネットサービス、フィンテック、モバイルの3セグメント、2段照合（内部取引等で Non-GAAP営業利益、Non-GAAP調整で IFRS営業利益）をスキーマで検証する。
 - `lib/data/companies/rakuten-presentation-comparison.ts`: 楽天の見解データ。主出典は決算説明資料（26Q2PPT_J.pdf / 26Q3PPT_J.pdf）、追加出典は決算説明会トランスクリプト（26Q2transcript_J.pdf / 26Q3transcript_J.pdf）、取得日は全て 2026-11-29。注目トピックはトランスクリプトを主出典とする。
 

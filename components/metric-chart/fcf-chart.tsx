@@ -17,6 +17,7 @@ import styles from "./fcf-chart.module.css";
 type FcfChartProps = {
   series: FcfSeries<string>;
   movingAveragePoints?: readonly FcfMovingAveragePoint<string>[];
+  financialAdjustedMovingAveragePoints?: readonly FcfMovingAveragePoint<string>[];
 };
 
 const VIEW_WIDTH = 720;
@@ -40,15 +41,39 @@ function formatMobileTick(value: number): string {
   return `${formattedValue}兆`;
 }
 
-export function FcfChart({ series, movingAveragePoints }: FcfChartProps) {
+export function FcfChart({
+  series,
+  movingAveragePoints,
+  financialAdjustedMovingAveragePoints,
+}: FcfChartProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const [isScrollable, setIsScrollable] = useState(false);
   const [isMobileViewport, setIsMobileViewport] = useState(false);
   const [mode, setMode] = useState<ChartViewMode>("quarterly");
   const averagePoints = movingAveragePoints?.length ? movingAveragePoints : undefined;
+  const adjustedAveragePoints = financialAdjustedMovingAveragePoints?.length
+    ? financialAdjustedMovingAveragePoints
+    : undefined;
   const hasMovingAverage = averagePoints !== undefined;
-  const isMovingAverage = mode === "moving-average" && hasMovingAverage;
-  const averageDataPoints = averagePoints ?? [];
+  const hasAdjustedMovingAverage = adjustedAveragePoints !== undefined;
+  const hasAnyMovingAverage = hasMovingAverage || hasAdjustedMovingAverage;
+  const effectiveMode =
+    (mode === "moving-average" && !hasMovingAverage) ||
+    (mode === "financial-adjusted-moving-average" && !hasAdjustedMovingAverage)
+      ? "quarterly"
+      : mode;
+  const isFinancialAdjustedMovingAverage =
+    effectiveMode === "financial-adjusted-moving-average";
+  const isMovingAverage =
+    effectiveMode === "moving-average" || isFinancialAdjustedMovingAverage;
+  const modeLabel = isFinancialAdjustedMovingAverage
+    ? "金融項目調整後4期移動平均"
+    : isMovingAverage
+      ? "4期移動平均"
+      : "四半期別推移";
+  const averageDataPoints = isFinancialAdjustedMovingAverage
+    ? adjustedAveragePoints ?? []
+    : averagePoints ?? [];
   const chartId = `fcf-chart-${series.key}`;
   const allValues = isMovingAverage
     ? averageDataPoints.flatMap((point) => [
@@ -100,7 +125,9 @@ export function FcfChart({ series, movingAveragePoints }: FcfChartProps) {
   };
 
   const description = isMovingAverage
-    ? `直近4四半期の単独実績の平均。FCF、営業CF、設備投資額を線で表示。設備投資額は支出額の符号を反転して負向きに表示しています。単位は${series.unit}。`
+    ? isFinancialAdjustedMovingAverage
+      ? `直近4四半期の単独実績の平均。連結営業CFから銀行・カード・証券のCF6項目を控除した調整後営業CFと調整後FCF、連結設備投資額を線で表示。設備投資額は支出額の符号を反転して負向きに表示しています。単位は${series.unit}。`
+      : `直近4四半期の単独実績の平均。FCF、営業CF、設備投資額を線で表示。設備投資額は支出額の符号を反転して負向きに表示しています。単位は${series.unit}。`
     : `営業CFと設備投資額を棒で、FCFを線と点で表示。設備投資額は元の正負を保ち、図では算出に使う額の符号を反転しています。単位は${series.unit}。${series.note}は累計値の差し引きで算出しています。各期の元の値は続く表で確認できます。`;
 
   const lineSegments = (valuesByPeriod: ReadonlyMap<string, number | null>) => {
@@ -146,6 +173,12 @@ export function FcfChart({ series, movingAveragePoints }: FcfChartProps) {
     : [];
 
   useEffect(() => {
+    if (mode !== effectiveMode) {
+      setMode(effectiveMode);
+    }
+  }, [effectiveMode, mode]);
+
+  useEffect(() => {
     const viewport = viewportRef.current;
     if (!viewport) {
       return;
@@ -177,31 +210,35 @@ export function FcfChart({ series, movingAveragePoints }: FcfChartProps) {
 
   return (
     <figure className={styles.figure}>
-      <h3 className={styles.title}>{series.label}</h3>
-      {hasMovingAverage ? (
+      <h3 className={styles.title}>
+        {isFinancialAdjustedMovingAverage ? "金融項目調整後FCF" : series.label}
+      </h3>
+      {hasAnyMovingAverage ? (
         <ChartViewTabs
           id={chartId}
           label={series.label}
-          selectedMode={mode}
+          selectedMode={effectiveMode}
           onModeChange={setMode}
+          includeMovingAverage={hasMovingAverage}
+          includeFinancialAdjusted={hasAdjustedMovingAverage}
         />
       ) : null}
       <p className={styles.latestPeriodNote}>{latestNote}</p>
       <div
         ref={viewportRef}
-        id={hasMovingAverage ? `${chartId}-panel` : undefined}
+        id={hasAnyMovingAverage ? `${chartId}-panel` : undefined}
         className={styles.chartViewport}
-        role={hasMovingAverage ? "tabpanel" : isScrollable ? "region" : undefined}
+        role={hasAnyMovingAverage ? "tabpanel" : isScrollable ? "region" : undefined}
         aria-label={
-          hasMovingAverage
-            ? `${series.label}の${isMovingAverage ? "4期移動平均" : "四半期別推移"}`
+          hasAnyMovingAverage
+            ? `${series.label}の${modeLabel}`
             : isScrollable
               ? `${series.label}のグラフ`
               : undefined
         }
-        aria-labelledby={hasMovingAverage ? `${chartId}-${mode}` : undefined}
+        aria-labelledby={hasAnyMovingAverage ? `${chartId}-${effectiveMode}` : undefined}
         aria-describedby={isScrollable ? `fcf-chart-${series.key}-scroll-hint` : undefined}
-        tabIndex={hasMovingAverage || isScrollable ? 0 : undefined}
+        tabIndex={hasAnyMovingAverage || isScrollable ? 0 : undefined}
       >
         <p id={`fcf-chart-${series.key}-scroll-hint`} className={styles.scrollHint}>
           グラフは横にスクロールできます
@@ -214,7 +251,7 @@ export function FcfChart({ series, movingAveragePoints }: FcfChartProps) {
         >
           <title>
             {isMovingAverage
-              ? `${series.label}の4期移動平均（${rangeLabel}）`
+              ? `${series.label}の${modeLabel}（${rangeLabel}）`
               : `${series.label}の${rangeLabel}四半期別推移`}
           </title>
           <desc>{description}</desc>
@@ -479,24 +516,28 @@ export function FcfChart({ series, movingAveragePoints }: FcfChartProps) {
         </svg>
       </div>
       <figcaption className={styles.caption}>
-        {isMovingAverage
+        {isFinancialAdjustedMovingAverage
+          ? "連結営業CFから銀行・カード・証券のCF6項目を控除。設備投資は連結値で、支出額の符号を反転して表示。"
+          : isMovingAverage
           ? "設備投資は符号を反転して表示。"
           : "FCFは営業CFから設備投資額を差し引いて算出。設備投資の棒は算出に使う設備投資額の符号を反転して表示。"}
       </figcaption>
       <div className={styles.visuallyHidden}>
         <table>
           <caption>
-            {series.label}の{isMovingAverage ? "4期移動平均" : "四半期別推移"}（{rangeLabel}、単位: {series.unit}）。
-            {isMovingAverage
+            {series.label}の{modeLabel}（{rangeLabel}、単位: {series.unit}）。
+            {isFinancialAdjustedMovingAverage
+              ? "直近4四半期の単独実績を平均。連結営業CFから銀行・カード・証券のCF6項目を控除。設備投資額は連結ベースの支出額。"
+              : isMovingAverage
               ? "直近4四半期の単独実績を平均。設備投資額は支出額の平均値。"
               : `${series.note}（累計値の差し引きで算出）`}
           </caption>
           <thead>
             <tr>
               <th scope="col">四半期</th>
-              <th scope="col">営業CF</th>
-              <th scope="col">設備投資額</th>
-              <th scope="col">FCF</th>
+              <th scope="col">{isFinancialAdjustedMovingAverage ? "調整後営業CF" : "営業CF"}</th>
+              <th scope="col">{isFinancialAdjustedMovingAverage ? "連結設備投資額" : "設備投資額"}</th>
+              <th scope="col">{isFinancialAdjustedMovingAverage ? "調整後FCF" : "FCF"}</th>
             </tr>
           </thead>
           <tbody>

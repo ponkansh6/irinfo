@@ -6,6 +6,11 @@ import {
   getFreeCashFlowMovingAverageSeries,
   type FcfSeries,
 } from "@/lib/data/companies/ntt-quarterly";
+import {
+  getRakutenFreeCashFlowSeries,
+  getRakutenFreeCashFlowMovingAverageSeries,
+  getRakutenFinancialAdjustedFreeCashFlowMovingAverageSeries,
+} from "@/lib/data/companies/rakuten-quarterly";
 
 const fcfSeries = getFreeCashFlowSeries();
 
@@ -291,6 +296,7 @@ describe("FcfChart", () => {
     );
 
     const quarterlyTable = screen.getByRole("table", { name: /四半期別推移/ });
+    expect(screen.getAllByRole("tab")).toHaveLength(2);
     const quarterlyFirstRow = within(quarterlyTable).getAllByRole("row")[1]!;
     expect(quarterlyFirstRow).toHaveTextContent("2024年度Q1");
     expect(quarterlyFirstRow).toHaveTextContent("195,134");
@@ -319,5 +325,53 @@ describe("FcfChart", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: "四半期" }));
     expect(screen.getByRole("table", { name: /四半期別推移/ })).toBeInTheDocument();
+  });
+
+  it("楽天では金融項目調整後の4期平均を表示し、連結平均と四半期表示へ戻れる", () => {
+    const series = getRakutenFreeCashFlowSeries();
+    render(
+      <FcfChart
+        series={series}
+        movingAveragePoints={getRakutenFreeCashFlowMovingAverageSeries()}
+        financialAdjustedMovingAveragePoints={
+          getRakutenFinancialAdjustedFreeCashFlowMovingAverageSeries()
+        }
+      />,
+    );
+
+    expect(screen.getAllByRole("tab")).toHaveLength(3);
+    const adjustedTab = screen.getByRole("tab", { name: "金融調整4期平均" });
+    fireEvent.click(adjustedTab);
+    expect(adjustedTab).toHaveAttribute("aria-selected", "true");
+    const adjustedTable = screen.getByRole("table", {
+      name: /金融項目調整後4期移動平均/,
+    });
+    expect(
+      within(adjustedTable)
+        .getAllByRole("columnheader")
+        .map((header) => header.textContent),
+    ).toEqual(["四半期", "調整後営業CF", "連結設備投資額", "調整後FCF"]);
+    expect(within(adjustedTable).getAllByRole("row")).toHaveLength(12);
+    expect(within(adjustedTable).getAllByRole("row")[1]).toHaveTextContent(
+      "44,565.75",
+    );
+    expect(within(adjustedTable).getAllByRole("row")[1]).toHaveTextContent(
+      "84,389",
+    );
+    expect(within(adjustedTable).getAllByRole("row")[1]).toHaveTextContent(
+      "-39,823.25",
+    );
+    expect(within(adjustedTable).getAllByRole("row").at(-1)).toHaveTextContent(
+      "51,606.25",
+    );
+
+    fireEvent.click(screen.getByRole("tab", { name: "4期移動平均" }));
+    expect(screen.getByRole("table", { name: /4期移動平均/ })).toHaveTextContent(
+      "164,517",
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "四半期" }));
+    expect(screen.getByRole("table", { name: /四半期別推移/ })).toHaveTextContent(
+      "61,281",
+    );
   });
 });

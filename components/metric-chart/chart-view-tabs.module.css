@@ -1,5 +1,6 @@
 .tabs {
   display: inline-flex;
+  flex-wrap: wrap;
   align-self: flex-start;
   width: fit-content;
   max-width: 100%;

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   RAKUTEN_CASH_FLOW_VALUES,
   getRakutenFreeCashFlowSeries,
+  getRakutenFreeCashFlowMovingAverageSeries,
+  getRakutenFinancialAdjustedFreeCashFlowMovingAverageSeries,
 } from "@/lib/data/companies/rakuten-quarterly";
 
 const PERIOD_IDS = [
@@ -88,5 +90,48 @@ describe("getRakutenFreeCashFlowSeries", () => {
     for (const point of series.points) {
       expect(point.value).toBe(point.operatingCashFlow - point.capitalExpenditures);
     }
+  });
+});
+
+describe("getRakutenFinancialAdjustedFreeCashFlowMovingAverageSeries", () => {
+  const adjustedSeries = getRakutenFinancialAdjustedFreeCashFlowMovingAverageSeries();
+  const consolidatedSeries = getRakutenFreeCashFlowMovingAverageSeries();
+
+  it("2024年Q1〜2026年Q3の11点を固定順で返し、先頭と末尾の調整値が一致する", () => {
+    expect(adjustedSeries).toHaveLength(11);
+    expect(adjustedSeries.map((point) => point.periodId)).toEqual(PERIOD_IDS);
+    expect(adjustedSeries[0]).toMatchObject({
+      operatingCashFlow: 44_565.75,
+      capitalExpenditures: 84_389,
+      freeCashFlow: -39_823.25,
+    });
+    expect(adjustedSeries.at(-1)).toMatchObject({
+      operatingCashFlow: 122_389.5,
+      capitalExpenditures: 70_783.25,
+      freeCashFlow: 51_606.25,
+    });
+  });
+
+  it("調整後もFCFを営業CF−設備投資で算出し、連結平均を変更しない", () => {
+    for (const [index, point] of adjustedSeries.entries()) {
+      expect(point.operatingCashFlow).not.toBeNull();
+      expect(point.capitalExpenditures).not.toBeNull();
+      expect(point.freeCashFlow).toBe(
+        point.operatingCashFlow! - point.capitalExpenditures!,
+      );
+      expect(point.capitalExpenditures).toBe(
+        consolidatedSeries[index]?.capitalExpenditures,
+      );
+    }
+    expect(consolidatedSeries[0]).toMatchObject({
+      operatingCashFlow: 248_906,
+      capitalExpenditures: 84_389,
+      freeCashFlow: 164_517,
+    });
+    expect(consolidatedSeries.at(-1)).toMatchObject({
+      operatingCashFlow: 182_365,
+      capitalExpenditures: 70_783.25,
+      freeCashFlow: 111_581.75,
+    });
   });
 });

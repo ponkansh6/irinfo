@@ -14,6 +14,7 @@ import {
   type FcfMovingAveragePoint,
 } from "@/lib/data/quarterly";
 import { KESSAN_BASE_URL, RETRIEVED_AT } from "./rakuten";
+import { rakutenFinancialCashFlowItemsTotal } from "./rakuten-fcf-financial-items";
 import {
   rakutenHistoryPeriodIds,
   CUMULATIVE_VALUES as rakutenHistoryCumulativeValues,
@@ -275,12 +276,26 @@ const rakutenAllCashFlowValues: Record<
   ...RAKUTEN_CASH_FLOW_VALUES,
 };
 
+const rakutenFinancialAdjustedCashFlowValues = rakutenAllPeriodIds.reduce<
+  Record<RakutenAllPeriodId, CumulativeCashFlowValues>
+>((values, periodId) => {
+  const cashFlow = rakutenAllCashFlowValues[periodId];
+  values[periodId] = {
+    ...cashFlow,
+    operatingCashFlow:
+      cashFlow.operatingCashFlow - rakutenFinancialCashFlowItemsTotal(periodId),
+  };
+  return values;
+}, { ...rakutenAllCashFlowValues });
+
 function createRakutenFcfSeries<PId extends RakutenAllPeriodId>(
   periodIds: readonly PId[],
+  cashFlowValues: Record<RakutenAllPeriodId, CumulativeCashFlowValues> =
+    rakutenAllCashFlowValues,
 ): FcfSeries<PId> {
   return buildFcfSeries({
     periodIds,
-    cashFlowValues: rakutenAllCashFlowValues,
+    cashFlowValues,
     sources: rakutenAllSources,
     labelFor: (periodId) => {
       const match = periodId.match(/fy(\d+)-q([1-4])/);
@@ -305,4 +320,16 @@ export function getRakutenFreeCashFlowMovingAverageSeries(): readonly FcfMovingA
     historyFcf.points,
     displayFcf.points,
   );
+}
+
+export function getRakutenFinancialAdjustedFreeCashFlowMovingAverageSeries(): readonly FcfMovingAveragePoint<RakutenQuarterPeriodId>[] {
+  const historyFcf = createRakutenFcfSeries(
+    rakutenAllPeriodIds,
+    rakutenFinancialAdjustedCashFlowValues,
+  );
+  const displayFcf = createRakutenFcfSeries(
+    rakutenQuarterPeriodIds,
+    rakutenFinancialAdjustedCashFlowValues,
+  );
+  return buildFcfMovingAverageSeries(historyFcf.points, displayFcf.points);
 }
