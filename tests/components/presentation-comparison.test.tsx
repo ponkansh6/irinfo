@@ -60,7 +60,8 @@ describe("PresentationComparison", () => {
       comparison: rakutenPresentationComparison,
       presentation: rakutenPresentation,
       termHeading: "前期（2026年12月期 第2四半期）",
-      profitHeadings: ["営業増益要因", "帰属利益増益要因"],
+      profitHeadings: ["営業増益要因"],
+      absentAttributableText: "194億円",
       operatingBasis: "増減の基準: IFRS営業利益・四半期比較",
     },
     {
@@ -68,7 +69,8 @@ describe("PresentationComparison", () => {
       comparison: rakutenPresentationComparison,
       presentation: rakutenPresentation,
       termHeading: "当期（2026年12月期 第3四半期）",
-      profitHeadings: ["営業増益要因", "帰属利益減益要因"],
+      profitHeadings: ["営業増益要因"],
+      absentAttributableText: "376億円",
       operatingBasis: "増減の基準: IFRS営業利益・四半期比較",
     },
   ])("$company $termHeading の利益分析ブロックを表示する", ({ company, comparison, presentation, termHeading, profitHeadings, absentAttributableText, operatingBasis }) => {
@@ -89,10 +91,8 @@ describe("PresentationComparison", () => {
       .map((heading) => heading.textContent);
     expect(blockHeadings.slice(-profitHeadings.length)).toEqual(profitHeadings);
     expect(blockHeadings).toHaveLength(profitHeadings.length + 2);
-    if (absentAttributableText) {
-      expect(blockHeadings).not.toContain("帰属利益の内訳");
-      expect(article).not.toHaveTextContent(absentAttributableText);
-    }
+    expect(blockHeadings.filter((heading) => heading?.startsWith("帰属利益"))).toEqual([]);
+    expect(article).not.toHaveTextContent(absentAttributableText);
 
     const operatingHeading = within(article as HTMLElement).getByRole("heading", {
       level: 5,
@@ -181,98 +181,6 @@ describe("PresentationComparison", () => {
       );
       expect(linksForSource).toHaveLength(1);
       expect(linksForSource[0]).toHaveAccessibleName(source.label);
-    }
-  });
-
-  it.each([
-    {
-      company: "楽天",
-      comparison: rakutenPresentationComparison,
-      presentation: rakutenPresentation,
-      terms: [
-        {
-          heading: "前期（2026年12月期 第2四半期）",
-          source: RAKUTEN_PRESENTATION_COMPARISON_SOURCE_URLS.previousTranscript,
-          headlinePrefix: "金融損益：",
-          secondHeadlinePrefix: "税効果：",
-          absentInsights: [/前年差/, /前年同期/, /改善587億円/, /463億円/, /法人所得税費用の改善/],
-          insights: [
-            /税金費用がマイナス267億円.*連結利益は272億円/,
-            /非支配持分に帰属する利益195億円.*親会社帰属利益は77億円の黒字/,
-            /営業利益200億円の大半が金融損益の赤字194億円で相殺/,
-            /税引前利益は5億円の小幅黒字/,
-            /説明会でCFOは、税金費用がマイナスとなった背景に税金関連取引を挙げた/,
-          ],
-        },
-        {
-          heading: "当期（2026年12月期 第3四半期）",
-          source: RAKUTEN_PRESENTATION_COMPARISON_SOURCE_URLS.currentTranscript,
-          headlinePrefix: "金融損益：",
-          secondHeadlinePrefix: "税負担：",
-          insights: [
-            /営業利益395億円/,
-            /金融損益の赤字376億円/,
-            /持分法損失6億円/,
-            /税引前利益は13億円の小幅黒字/,
-            /税金費用488億円で連結損失475億円となり/,
-            /非支配持分に帰属する利益152億円.*親会社帰属損失は627億円/,
-          ],
-          absentInsights: [/前年差/, /前年同期/, /407億円/, /315億円/, /286億円/, /358億円拡大/],
-        },
-      ],
-    },
-  ])("$company の帰属利益要因で着地を左右した要素を説明し、参考資料を示す", ({ comparison, presentation, terms }) => {
-    render(<PresentationComparison comparison={comparison} presentation={presentation} />);
-
-    expect(screen.queryByRole("heading", { name: "会社説明・質疑応答" })).not.toBeInTheDocument();
-
-    const resultsSection = screen
-      .getByRole("heading", { level: 3, name: "決算に対する会社スタンス" })
-      .closest("section");
-    expect(resultsSection).not.toBeNull();
-
-    for (const termConfig of terms) {
-      const { heading, source, headlinePrefix, insights, absentInsights } = termConfig;
-      const termHeading = within(resultsSection as HTMLElement).getByRole("heading", {
-        level: 4,
-        name: heading,
-      });
-      const article = termHeading.closest("article");
-      expect(article).not.toBeNull();
-
-      const attributableHeading = within(article as HTMLElement).getByRole("heading", {
-        level: 5,
-        name: /帰属利益(?:増益|減益)要因|帰属利益の内訳/,
-      });
-      const attributableBlock = attributableHeading.parentElement;
-      expect(attributableBlock).not.toBeNull();
-      expect(attributableBlock).not.toBeEmptyDOMElement();
-      const firstItem = (attributableBlock as HTMLElement).querySelector("li");
-      expect(firstItem).not.toBeNull();
-      expect(firstItem?.textContent?.trim()).toMatch(new RegExp(`^${headlinePrefix}`));
-      if ("secondHeadlinePrefix" in termConfig) {
-        const secondItem = (attributableBlock as HTMLElement).querySelectorAll("li")[1];
-        expect(secondItem?.textContent?.trim()).toMatch(new RegExp(`^${termConfig.secondHeadlinePrefix}`));
-      }
-      const explanation = (attributableBlock as HTMLElement).textContent ?? "";
-      for (const insight of insights) {
-        expect(explanation).toMatch(insight);
-      }
-      for (const insight of absentInsights) {
-        expect(explanation).not.toMatch(insight);
-      }
-
-      const sourcesHeading = screen.getByRole("heading", {
-        level: 4,
-        name: "比較セクションの出典",
-      });
-      const sources = sourcesHeading.closest("details");
-      expect(sources).not.toBeNull();
-      expect(
-        within(sources as HTMLElement)
-          .getAllByRole("link")
-          .some((link) => link.getAttribute("href") === source),
-      ).toBe(true);
     }
   });
 
