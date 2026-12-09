@@ -13,6 +13,7 @@ import {
   nttCumulativeRecords,
   nttQuarterlySeries,
   getFreeCashFlowSeries,
+  getNttBankAdjustedFreeCashFlowMovingAverageSeries,
   nttCumulativeSources,
   CASH_FLOW_VALUES,
   nttQuarterlyMovingAverageSeries,
@@ -276,6 +277,25 @@ describe("4期移動平均", () => {
     );
     const display = completeHistory.filter(({ periodId }) => periodId === "fy2024-q4");
     expect(buildQuarterlyMovingAverage(history, display)[0]?.value).toBeNull();
+  });
+
+  it("NTTの銀行項目調整後FCFはFY26Q2から4期平均を表示する", () => {
+    const points = getNttBankAdjustedFreeCashFlowMovingAverageSeries();
+
+    expect(points).toHaveLength(10);
+    for (const point of points.slice(0, 9)) {
+      expect(point).toMatchObject({
+        freeCashFlow: null,
+        operatingCashFlow: null,
+        capitalExpenditures: null,
+      });
+    }
+    expect(points.at(-1)).toMatchObject({
+      periodId: "fy2026-q2",
+      operatingCashFlow: 295_061.5,
+      capitalExpenditures: 616_654.75,
+      freeCashFlow: -321_593.25,
+    });
   });
 });
 

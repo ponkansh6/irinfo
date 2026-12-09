@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type {
+  FcfFinancialAdjustmentScope,
   FcfMovingAveragePoint,
   FcfSeries,
 } from "@/lib/data/quarterly";
@@ -18,6 +19,7 @@ type FcfChartProps = {
   series: FcfSeries<string>;
   movingAveragePoints?: readonly FcfMovingAveragePoint<string>[];
   financialAdjustedMovingAveragePoints?: readonly FcfMovingAveragePoint<string>[];
+  financialAdjustmentScope?: FcfFinancialAdjustmentScope;
 };
 
 const VIEW_WIDTH = 720;
@@ -45,6 +47,7 @@ export function FcfChart({
   series,
   movingAveragePoints,
   financialAdjustedMovingAveragePoints,
+  financialAdjustmentScope = "financial-items",
 }: FcfChartProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const [isScrollable, setIsScrollable] = useState(false);
@@ -64,13 +67,21 @@ export function FcfChart({
       : mode;
   const isFinancialAdjustedMovingAverage =
     effectiveMode === "financial-adjusted-moving-average";
+  const isBankAdjustedMovingAverage =
+    isFinancialAdjustedMovingAverage && financialAdjustmentScope === "bank-items";
   const isMovingAverage =
     effectiveMode === "moving-average" || isFinancialAdjustedMovingAverage;
-  const modeLabel = isFinancialAdjustedMovingAverage
-    ? "金融項目調整後4期移動平均"
-    : isMovingAverage
-      ? "4期移動平均"
-      : "四半期別推移";
+  const modeLabel = isBankAdjustedMovingAverage
+    ? "銀行項目調整後4期移動平均"
+    : isFinancialAdjustedMovingAverage
+      ? "金融項目調整後4期移動平均"
+      : isMovingAverage
+        ? "4期移動平均"
+        : "四半期別推移";
+  const adjustedAvailabilityLabel = adjustedAveragePoints?.find(
+    ({ freeCashFlow, operatingCashFlow, capitalExpenditures }) =>
+      freeCashFlow !== null || operatingCashFlow !== null || capitalExpenditures !== null,
+  )?.label;
   const averageDataPoints = isFinancialAdjustedMovingAverage
     ? adjustedAveragePoints ?? []
     : averagePoints ?? [];
@@ -125,9 +136,11 @@ export function FcfChart({
   };
 
   const description = isMovingAverage
-    ? isFinancialAdjustedMovingAverage
-      ? `直近4四半期の単独実績の平均。連結営業CFから銀行・カード・証券のCF6項目を控除した調整後営業CFと調整後FCF、連結設備投資額を線で表示。設備投資額は支出額の符号を反転して負向きに表示しています。単位は${series.unit}。`
-      : `直近4四半期の単独実績の平均。FCF、営業CF、設備投資額を線で表示。設備投資額は支出額の符号を反転して負向きに表示しています。単位は${series.unit}。`
+    ? isBankAdjustedMovingAverage
+      ? `直近4四半期の平均。連結営業CFから貸出金・預金・借入金の増減を控除した営業CFと銀行項目調整後FCF、連結設備投資額を線で表示。設備投資額は支出額の符号を反転して負向きに表示しています。単位は${series.unit}。`
+      : isFinancialAdjustedMovingAverage
+        ? `直近4四半期の単独実績の平均。連結営業CFから銀行・カード・証券のCF6項目を控除した調整後営業CFと調整後FCF、連結設備投資額を線で表示。設備投資額は支出額の符号を反転して負向きに表示しています。単位は${series.unit}。`
+        : `直近4四半期の単独実績の平均。FCF、営業CF、設備投資額を線で表示。設備投資額は支出額の符号を反転して負向きに表示しています。単位は${series.unit}。`
     : `営業CFと設備投資額を棒で、FCFを線と点で表示。設備投資額は元の正負を保ち、図では算出に使う額の符号を反転しています。単位は${series.unit}。${series.note}は累計値の差し引きで算出しています。各期の元の値は続く表で確認できます。`;
 
   const lineSegments = (valuesByPeriod: ReadonlyMap<string, number | null>) => {
@@ -211,7 +224,11 @@ export function FcfChart({
   return (
     <figure className={styles.figure}>
       <h3 className={styles.title}>
-        {isFinancialAdjustedMovingAverage ? "金融項目調整後FCF" : series.label}
+        {isBankAdjustedMovingAverage
+          ? "銀行項目調整後FCF"
+          : isFinancialAdjustedMovingAverage
+            ? "金融項目調整後FCF"
+            : series.label}
       </h3>
       {hasAnyMovingAverage ? (
         <ChartViewTabs
@@ -221,9 +238,19 @@ export function FcfChart({
           onModeChange={setMode}
           includeMovingAverage={hasMovingAverage}
           includeFinancialAdjusted={hasAdjustedMovingAverage}
+          financialAdjustedLabel={
+            financialAdjustmentScope === "bank-items"
+              ? "銀行調整4期平均"
+              : undefined
+          }
         />
       ) : null}
       <p className={styles.latestPeriodNote}>{latestNote}</p>
+      {isBankAdjustedMovingAverage && adjustedAvailabilityLabel ? (
+        <p className={styles.adjustmentAvailabilityNote}>
+          銀行連結項目を含む4期平均は{adjustedAvailabilityLabel}から表示しています。
+        </p>
+      ) : null}
       <div
         ref={viewportRef}
         id={hasAnyMovingAverage ? `${chartId}-panel` : undefined}
@@ -516,28 +543,46 @@ export function FcfChart({
         </svg>
       </div>
       <figcaption className={styles.caption}>
-        {isFinancialAdjustedMovingAverage
-          ? "連結営業CFから銀行・カード・証券のCF6項目を控除。設備投資は連結値で、支出額の符号を反転して表示。"
-          : isMovingAverage
-          ? "設備投資は符号を反転して表示。"
-          : "FCFは営業CFから設備投資額を差し引いて算出。設備投資の棒は算出に使う設備投資額の符号を反転して表示。"}
+        {isBankAdjustedMovingAverage
+          ? "連結営業CFから貸出金・預金・借入金の増減を控除。FCFは銀行項目調整後営業CFから連結設備投資を差し引いて算出。設備投資の線は支出額の符号を反転して表示。"
+          : isFinancialAdjustedMovingAverage
+            ? "連結営業CFから銀行・カード・証券のCF6項目を控除。設備投資は連結値で、支出額の符号を反転して表示。"
+            : isMovingAverage
+              ? "設備投資は符号を反転して表示。"
+              : "FCFは営業CFから設備投資額を差し引いて算出。設備投資の棒は算出に使う設備投資額の符号を反転して表示。"}
       </figcaption>
       <div className={styles.visuallyHidden}>
         <table>
           <caption>
             {series.label}の{modeLabel}（{rangeLabel}、単位: {series.unit}）。
-            {isFinancialAdjustedMovingAverage
-              ? "直近4四半期の単独実績を平均。連結営業CFから銀行・カード・証券のCF6項目を控除。設備投資額は連結ベースの支出額。"
-              : isMovingAverage
-              ? "直近4四半期の単独実績を平均。設備投資額は支出額の平均値。"
-              : `${series.note}（累計値の差し引きで算出）`}
+            {isBankAdjustedMovingAverage
+              ? `直近4四半期の平均。連結営業CFから貸出金・預金・借入金の増減を控除。設備投資額は連結ベースの支出額。${adjustedAvailabilityLabel ? `${adjustedAvailabilityLabel}から表示。` : ""}`
+              : isFinancialAdjustedMovingAverage
+                ? "直近4四半期の単独実績を平均。連結営業CFから銀行・カード・証券のCF6項目を控除。設備投資額は連結ベースの支出額。"
+                : isMovingAverage
+                  ? "直近4四半期の単独実績を平均。設備投資額は支出額の平均値。"
+                  : `${series.note}（累計値の差し引きで算出）`}
           </caption>
           <thead>
             <tr>
               <th scope="col">四半期</th>
-              <th scope="col">{isFinancialAdjustedMovingAverage ? "調整後営業CF" : "営業CF"}</th>
-              <th scope="col">{isFinancialAdjustedMovingAverage ? "連結設備投資額" : "設備投資額"}</th>
-              <th scope="col">{isFinancialAdjustedMovingAverage ? "調整後FCF" : "FCF"}</th>
+              <th scope="col">
+                {isBankAdjustedMovingAverage
+                  ? "銀行調整後営業CF"
+                  : isFinancialAdjustedMovingAverage
+                    ? "調整後営業CF"
+                    : "営業CF"}
+              </th>
+              <th scope="col">
+                {isFinancialAdjustedMovingAverage ? "連結設備投資額" : "設備投資額"}
+              </th>
+              <th scope="col">
+                {isBankAdjustedMovingAverage
+                  ? "銀行項目調整後FCF"
+                  : isFinancialAdjustedMovingAverage
+                    ? "調整後FCF"
+                    : "FCF"}
+              </th>
             </tr>
           </thead>
           <tbody>

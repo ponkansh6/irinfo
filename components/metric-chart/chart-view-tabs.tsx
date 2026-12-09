@@ -15,6 +15,7 @@ type ChartViewTabsProps = {
   onModeChange: (mode: ChartViewMode) => void;
   includeMovingAverage?: boolean;
   includeFinancialAdjusted?: boolean;
+  financialAdjustedLabel?: string;
 };
 
 const DEFAULT_MODES: readonly { value: ChartViewMode; label: string }[] = [
@@ -34,11 +35,14 @@ export function ChartViewTabs({
   onModeChange,
   includeMovingAverage = true,
   includeFinancialAdjusted = false,
+  financialAdjustedLabel = "金融調整4期平均",
 }: ChartViewTabsProps) {
   const modes = [
     DEFAULT_MODES[0],
     ...(includeMovingAverage ? [DEFAULT_MODES[1]] : []),
-    ...(includeFinancialAdjusted ? [FINANCIAL_ADJUSTED_MODE] : []),
+    ...(includeFinancialAdjusted
+      ? [{ ...FINANCIAL_ADJUSTED_MODE, label: financialAdjustedLabel }]
+      : []),
   ];
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {

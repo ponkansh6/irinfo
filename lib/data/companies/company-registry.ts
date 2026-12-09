@@ -4,6 +4,7 @@ import type {
   FcfSeries,
   QuarterlyMovingAverageSeries,
   FcfMovingAveragePoint,
+  FcfFinancialAdjustmentScope,
 } from "@/lib/data/quarterly";
 import type { SourceRef } from "@/lib/data/schema";
 import type {
@@ -17,6 +18,7 @@ import {
   getFreeCashFlowSeries,
   nttQuarterlyMovingAverageSeries,
   getFreeCashFlowMovingAverageSeries,
+  getNttBankAdjustedFreeCashFlowMovingAverageSeries,
   nttQuarterlyMovingAverageSources,
 } from "./ntt-quarterly";
 import { nttSegmentCompositionView } from "./ntt-segments";
@@ -46,6 +48,7 @@ export type CompanyPageEntry = {
     quarterlyMovingAverageSeries: readonly QuarterlyMovingAverageSeries<string>[];
     fcfMovingAveragePoints: readonly FcfMovingAveragePoint<string>[];
     fcfFinancialAdjustedMovingAveragePoints?: readonly FcfMovingAveragePoint<string>[];
+    fcfFinancialAdjustmentScope?: FcfFinancialAdjustmentScope;
     movingAverageSources: readonly SourceRef[];
     segmentComposition: SegmentCompositionView<SegmentKey | RakutenSegmentKey>;
     description: {
@@ -68,6 +71,9 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       fcfSeries: getFreeCashFlowSeries(),
       quarterlyMovingAverageSeries: nttQuarterlyMovingAverageSeries,
       fcfMovingAveragePoints: getFreeCashFlowMovingAverageSeries(),
+      fcfFinancialAdjustedMovingAveragePoints:
+        getNttBankAdjustedFreeCashFlowMovingAverageSeries(),
+      fcfFinancialAdjustmentScope: "bank-items",
       movingAverageSources: nttQuarterlyMovingAverageSources,
       segmentComposition: nttSegmentCompositionView,
       description: {

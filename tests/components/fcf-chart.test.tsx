@@ -4,6 +4,7 @@ import { FcfChart } from "@/components/metric-chart/fcf-chart";
 import {
   getFreeCashFlowSeries,
   getFreeCashFlowMovingAverageSeries,
+  getNttBankAdjustedFreeCashFlowMovingAverageSeries,
   type FcfSeries,
 } from "@/lib/data/companies/ntt-quarterly";
 import {
@@ -373,5 +374,44 @@ describe("FcfChart", () => {
     expect(screen.getByRole("table", { name: /四半期別推移/ })).toHaveTextContent(
       "61,281",
     );
+  });
+
+  it("NTTでは銀行項目調整後4期平均タブと算出可能期のみを表示する", () => {
+    const { container } = render(
+      <FcfChart
+        series={fcfSeries}
+        movingAveragePoints={getFreeCashFlowMovingAverageSeries()}
+        financialAdjustedMovingAveragePoints={
+          getNttBankAdjustedFreeCashFlowMovingAverageSeries()
+        }
+        financialAdjustmentScope="bank-items"
+      />,
+    );
+
+    expect(screen.getByRole("tab", { name: "銀行調整4期平均" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "銀行調整4期平均" }));
+
+    const table = screen.getByRole("table", {
+      name: /銀行項目調整後4期移動平均/,
+    });
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((header) => header.textContent),
+    ).toEqual(["四半期", "銀行調整後営業CF", "連結設備投資額", "銀行項目調整後FCF"]);
+    const rows = within(table).getAllByRole("row");
+    expect(rows).toHaveLength(11);
+    for (const row of rows.slice(1, 10)) {
+      expect(within(row).getAllByRole("cell").map((cell) => cell.textContent)).toEqual([
+        "—",
+        "—",
+        "—",
+      ]);
+    }
+    expect(rows[10]).toHaveTextContent("2026年度Q2");
+    expect(rows[10]).toHaveTextContent("295,061.5");
+    expect(rows[10]).toHaveTextContent("616,654.75");
+    expect(rows[10]).toHaveTextContent("-321,593.25");
+    expect(container).toHaveTextContent("銀行連結項目を含む4期平均は2026年度Q2から表示しています。");
   });
 });

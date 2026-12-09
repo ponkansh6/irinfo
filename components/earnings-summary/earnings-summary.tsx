@@ -9,6 +9,7 @@ import type {
   FcfSeries,
   QuarterlyMovingAverageSeries,
   FcfMovingAveragePoint,
+  FcfFinancialAdjustmentScope,
 } from "@/lib/data/quarterly";
 import type { SegmentCompositionView } from "@/lib/data/segment-composition";
 import styles from "./earnings-summary.module.css";
@@ -20,6 +21,7 @@ type EarningsSummaryViewProps = {
   quarterlyMovingAverageSeries?: readonly QuarterlyMovingAverageSeries<string>[];
   fcfMovingAveragePoints?: readonly FcfMovingAveragePoint<string>[];
   fcfFinancialAdjustedMovingAveragePoints?: readonly FcfMovingAveragePoint<string>[];
+  fcfFinancialAdjustmentScope?: FcfFinancialAdjustmentScope;
   movingAverageSources?: readonly SourceRef[];
   segmentComposition: SegmentCompositionView<string>;
   description: {
@@ -35,6 +37,7 @@ export function EarningsSummaryView({
   quarterlyMovingAverageSeries = [],
   fcfMovingAveragePoints = [],
   fcfFinancialAdjustedMovingAveragePoints,
+  fcfFinancialAdjustmentScope,
   movingAverageSources = [],
   segmentComposition,
   description,
@@ -65,6 +68,7 @@ export function EarningsSummaryView({
           series={fcfSeries}
           movingAveragePoints={fcfMovingAveragePoints}
           financialAdjustedMovingAveragePoints={fcfFinancialAdjustedMovingAveragePoints}
+          financialAdjustmentScope={fcfFinancialAdjustmentScope}
         />
         <SegmentBandChart composition={segmentComposition} />
         <ProfitWaterfallChart summary={summary} />
