@@ -34,3 +34,28 @@ export function rakutenFinancialCashFlowItemsTotal(
     0,
   );
 }
+
+/**
+ * 楽天グループ連結の営業債権の累計増減（百万円）。
+ * 数値はCF計算書に表示された符号付きの寄与額。
+ */
+export const RAKUTEN_CUMULATIVE_OPERATING_RECEIVABLES: Record<
+  QuarterHistoryPeriodId,
+  number
+> = {
+  "fy2023-q1": 53_431,
+  "fy2023-q2": 69_433,
+  "fy2023-q3": 61_029,
+  "fy2023-q4": -1_481,
+  "fy2024-q1": 54_904,
+  "fy2024-q2": 63_178,
+  "fy2024-q3": 42_496,
+  "fy2024-q4": -22_833,
+  "fy2025-q1": 55_017,
+  "fy2025-q2": 50_340,
+  "fy2025-q3": 14_020,
+  "fy2025-q4": -16_784,
+  "fy2026-q1": 33_101,
+  "fy2026-q2": 12_785,
+  "fy2026-q3": -8_135,
+};

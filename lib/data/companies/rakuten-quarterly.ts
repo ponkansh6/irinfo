@@ -14,7 +14,10 @@ import {
   type FcfMovingAveragePoint,
 } from "@/lib/data/quarterly";
 import { KESSAN_BASE_URL, RETRIEVED_AT } from "./rakuten";
-import { rakutenFinancialCashFlowItemsTotal } from "./rakuten-fcf-financial-items";
+import {
+  RAKUTEN_CUMULATIVE_OPERATING_RECEIVABLES,
+  rakutenFinancialCashFlowItemsTotal,
+} from "./rakuten-fcf-financial-items";
 import {
   rakutenHistoryPeriodIds,
   CUMULATIVE_VALUES as rakutenHistoryCumulativeValues,
@@ -288,6 +291,18 @@ const rakutenFinancialAdjustedCashFlowValues = rakutenAllPeriodIds.reduce<
   return values;
 }, { ...rakutenAllCashFlowValues });
 
+const rakutenReceivablesFinancialAdjustedCashFlowValues = rakutenAllPeriodIds.reduce<
+  Record<RakutenAllPeriodId, CumulativeCashFlowValues>
+>((values, periodId) => {
+  const cashFlow = rakutenFinancialAdjustedCashFlowValues[periodId];
+  values[periodId] = {
+    ...cashFlow,
+    operatingCashFlow:
+      cashFlow.operatingCashFlow - RAKUTEN_CUMULATIVE_OPERATING_RECEIVABLES[periodId],
+  };
+  return values;
+}, { ...rakutenFinancialAdjustedCashFlowValues });
+
 function createRakutenFcfSeries<PId extends RakutenAllPeriodId>(
   periodIds: readonly PId[],
   cashFlowValues: Record<RakutenAllPeriodId, CumulativeCashFlowValues> =
@@ -330,6 +345,18 @@ export function getRakutenFinancialAdjustedFreeCashFlowMovingAverageSeries(): re
   const displayFcf = createRakutenFcfSeries(
     rakutenQuarterPeriodIds,
     rakutenFinancialAdjustedCashFlowValues,
+  );
+  return buildFcfMovingAverageSeries(historyFcf.points, displayFcf.points);
+}
+
+export function getRakutenReceivablesFinancialAdjustedFreeCashFlowMovingAverageSeries(): readonly FcfMovingAveragePoint<RakutenQuarterPeriodId>[] {
+  const historyFcf = createRakutenFcfSeries(
+    rakutenAllPeriodIds,
+    rakutenReceivablesFinancialAdjustedCashFlowValues,
+  );
+  const displayFcf = createRakutenFcfSeries(
+    rakutenQuarterPeriodIds,
+    rakutenReceivablesFinancialAdjustedCashFlowValues,
   );
   return buildFcfMovingAverageSeries(historyFcf.points, displayFcf.points);
 }

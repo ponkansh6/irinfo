@@ -82,6 +82,9 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
         fcfFinancialAdjustedMovingAveragePoints={
           entry.earnings.fcfFinancialAdjustedMovingAveragePoints
         }
+        fcfReceivablesFinancialAdjustedMovingAveragePoints={
+          entry.earnings.fcfReceivablesFinancialAdjustedMovingAveragePoints
+        }
         fcfFinancialAdjustmentScope={entry.earnings.fcfFinancialAdjustmentScope}
         movingAverageSources={entry.earnings.movingAverageSources}
         segmentComposition={entry.earnings.segmentComposition}

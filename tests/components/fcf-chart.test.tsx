@@ -11,6 +11,7 @@ import {
   getRakutenFreeCashFlowSeries,
   getRakutenFreeCashFlowMovingAverageSeries,
   getRakutenFinancialAdjustedFreeCashFlowMovingAverageSeries,
+  getRakutenReceivablesFinancialAdjustedFreeCashFlowMovingAverageSeries,
 } from "@/lib/data/companies/rakuten-quarterly";
 
 const fcfSeries = getFreeCashFlowSeries();
@@ -374,6 +375,33 @@ describe("FcfChart", () => {
     expect(screen.getByRole("table", { name: /四半期別推移/ })).toHaveTextContent(
       "61,281",
     );
+  });
+
+  it("楽天では営業債権を追加調整した4期平均タブを表示する", () => {
+    const series = getRakutenFreeCashFlowSeries();
+    render(
+      <FcfChart
+        series={series}
+        movingAveragePoints={getRakutenFreeCashFlowMovingAverageSeries()}
+        financialAdjustedMovingAveragePoints={
+          getRakutenFinancialAdjustedFreeCashFlowMovingAverageSeries()
+        }
+        receivablesFinancialAdjustedMovingAveragePoints={
+          getRakutenReceivablesFinancialAdjustedFreeCashFlowMovingAverageSeries()
+        }
+      />,
+    );
+
+    expect(screen.getAllByRole("tab")).toHaveLength(4);
+    const adjustedTab = screen.getByRole("tab", { name: "債権・金融調整4期平均" });
+    fireEvent.click(adjustedTab);
+    expect(adjustedTab).toHaveAttribute("aria-selected", "true");
+    expect(
+      screen.getByRole("table", { name: /債権・金融項目調整後4期移動平均/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByText(/営業債権と銀行・カード・証券のCF6項目/).length,
+    ).toBeGreaterThan(0);
   });
 
   it("NTTでは債権等調整4期平均タブにFY24Q1からの全期間を表示する", () => {

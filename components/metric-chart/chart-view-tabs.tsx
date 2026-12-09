@@ -6,7 +6,8 @@ import styles from "./chart-view-tabs.module.css";
 export type ChartViewMode =
   | "quarterly"
   | "moving-average"
-  | "financial-adjusted-moving-average";
+  | "financial-adjusted-moving-average"
+  | "receivables-financial-adjusted-moving-average";
 
 type ChartViewTabsProps = {
   id: string;
@@ -16,6 +17,8 @@ type ChartViewTabsProps = {
   includeMovingAverage?: boolean;
   includeFinancialAdjusted?: boolean;
   financialAdjustedLabel?: string;
+  includeReceivablesFinancialAdjusted?: boolean;
+  receivablesFinancialAdjustedLabel?: string;
 };
 
 const DEFAULT_MODES: readonly { value: ChartViewMode; label: string }[] = [
@@ -28,6 +31,11 @@ const FINANCIAL_ADJUSTED_MODE = {
   label: "金融調整4期平均",
 } as const;
 
+const RECEIVABLES_FINANCIAL_ADJUSTED_MODE = {
+  value: "receivables-financial-adjusted-moving-average",
+  label: "債権・金融調整4期平均",
+} as const;
+
 export function ChartViewTabs({
   id,
   label,
@@ -36,12 +44,17 @@ export function ChartViewTabs({
   includeMovingAverage = true,
   includeFinancialAdjusted = false,
   financialAdjustedLabel = "金融調整4期平均",
+  includeReceivablesFinancialAdjusted = false,
+  receivablesFinancialAdjustedLabel = "債権・金融調整4期平均",
 }: ChartViewTabsProps) {
   const modes = [
     DEFAULT_MODES[0],
     ...(includeMovingAverage ? [DEFAULT_MODES[1]] : []),
     ...(includeFinancialAdjusted
       ? [{ ...FINANCIAL_ADJUSTED_MODE, label: financialAdjustedLabel }]
+      : []),
+    ...(includeReceivablesFinancialAdjusted
+      ? [{ ...RECEIVABLES_FINANCIAL_ADJUSTED_MODE, label: receivablesFinancialAdjustedLabel }]
       : []),
   ];
 

@@ -21,6 +21,7 @@ type EarningsSummaryViewProps = {
   quarterlyMovingAverageSeries?: readonly QuarterlyMovingAverageSeries<string>[];
   fcfMovingAveragePoints?: readonly FcfMovingAveragePoint<string>[];
   fcfFinancialAdjustedMovingAveragePoints?: readonly FcfMovingAveragePoint<string>[];
+  fcfReceivablesFinancialAdjustedMovingAveragePoints?: readonly FcfMovingAveragePoint<string>[];
   fcfFinancialAdjustmentScope?: FcfFinancialAdjustmentScope;
   movingAverageSources?: readonly SourceRef[];
   segmentComposition: SegmentCompositionView<string>;
@@ -37,6 +38,7 @@ export function EarningsSummaryView({
   quarterlyMovingAverageSeries = [],
   fcfMovingAveragePoints = [],
   fcfFinancialAdjustedMovingAveragePoints,
+  fcfReceivablesFinancialAdjustedMovingAveragePoints,
   fcfFinancialAdjustmentScope,
   movingAverageSources = [],
   segmentComposition,
@@ -68,6 +70,7 @@ export function EarningsSummaryView({
           series={fcfSeries}
           movingAveragePoints={fcfMovingAveragePoints}
           financialAdjustedMovingAveragePoints={fcfFinancialAdjustedMovingAveragePoints}
+          receivablesFinancialAdjustedMovingAveragePoints={fcfReceivablesFinancialAdjustedMovingAveragePoints}
           financialAdjustmentScope={fcfFinancialAdjustmentScope}
         />
         <SegmentBandChart composition={segmentComposition} />
