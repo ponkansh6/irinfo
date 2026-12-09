@@ -158,6 +158,19 @@
   border-top: 1px solid var(--color-border);
   margin-top: var(--space-7);
   padding-top: var(--space-4);
+  interpolate-size: allow-keywords;
+}
+
+.referenceDetails::details-content {
+  height: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition: height 200ms ease, opacity 200ms ease;
+}
+
+.referenceDetails[open]::details-content {
+  height: auto;
+  opacity: 1;
 }
 
 .referenceSummary {

@@ -2,6 +2,19 @@
   margin-top: var(--space-4);
   font-size: 0.875rem;
   color: var(--color-muted);
+  interpolate-size: allow-keywords;
+}
+
+.root::details-content {
+  height: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition: height 200ms ease, opacity 200ms ease;
+}
+
+.root[open]::details-content {
+  height: auto;
+  opacity: 1;
 }
 
 .summary {

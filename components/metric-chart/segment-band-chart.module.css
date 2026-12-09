@@ -195,6 +195,19 @@
   border-top: 1px solid var(--color-border);
   margin-top: var(--space-2);
   padding-top: var(--space-2);
+  interpolate-size: allow-keywords;
+}
+
+.details::details-content {
+  height: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition: height 200ms ease, opacity 200ms ease;
+}
+
+.details[open]::details-content {
+  height: auto;
+  opacity: 1;
 }
 
 .detailsSummary {

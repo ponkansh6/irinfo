@@ -23,6 +23,11 @@
   line-height: 1.2;
   white-space: nowrap;
   cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+
+.tab:active {
+  transform: scale(0.98);
 }
 
 .tab[aria-selected="true"] {
