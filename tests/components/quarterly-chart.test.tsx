@@ -253,7 +253,7 @@ describe("QuarterlyChart", () => {
       </>,
     );
 
-    const tabs = screen.getAllByRole("tab", { name: "4期移動平均" });
+    const tabs = screen.getAllByRole("tab", { name: "4期MA" });
     fireEvent.click(tabs[0]!);
     expect(tabs[0]).toHaveAttribute("aria-selected", "true");
     expect(tabs[1]).toHaveAttribute("aria-selected", "false");

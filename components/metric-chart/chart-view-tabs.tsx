@@ -23,17 +23,17 @@ type ChartViewTabsProps = {
 
 const DEFAULT_MODES: readonly { value: ChartViewMode; label: string }[] = [
   { value: "quarterly", label: "四半期" },
-  { value: "moving-average", label: "4期移動平均" },
+  { value: "moving-average", label: "4期MA" },
 ];
 
 const FINANCIAL_ADJUSTED_MODE = {
   value: "financial-adjusted-moving-average",
-  label: "金融調整4期平均",
+  label: "調整後4期MA",
 } as const;
 
 const RECEIVABLES_FINANCIAL_ADJUSTED_MODE = {
   value: "receivables-financial-adjusted-moving-average",
-  label: "債権・金融調整4期平均",
+  label: "調整後4期MA",
 } as const;
 
 export function ChartViewTabs({
@@ -43,9 +43,9 @@ export function ChartViewTabs({
   onModeChange,
   includeMovingAverage = true,
   includeFinancialAdjusted = false,
-  financialAdjustedLabel = "金融調整4期平均",
+  financialAdjustedLabel = "調整後4期MA",
   includeReceivablesFinancialAdjusted = false,
-  receivablesFinancialAdjustedLabel = "債権・金融調整4期平均",
+  receivablesFinancialAdjustedLabel = "調整後4期MA",
 }: ChartViewTabsProps) {
   const modes = [
     DEFAULT_MODES[0],

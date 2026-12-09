@@ -260,12 +260,8 @@ export function FcfChart({
           includeMovingAverage={hasMovingAverage}
           includeFinancialAdjusted={hasAdjustedMovingAverage}
           includeReceivablesFinancialAdjusted={hasReceivablesAdjustedMovingAverage}
-          financialAdjustedLabel={
-            financialAdjustmentScope === "receivables-bank-items"
-              ? "債権等調整4期平均"
-              : undefined
-          }
-          receivablesFinancialAdjustedLabel="債権・金融調整4期平均"
+          financialAdjustedLabel="調整後4期MA"
+          receivablesFinancialAdjustedLabel="調整後4期MA"
         />
       ) : null}
       <p className={styles.latestPeriodNote}>{latestNote}</p>

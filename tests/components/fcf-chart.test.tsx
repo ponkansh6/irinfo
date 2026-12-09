@@ -305,7 +305,7 @@ describe("FcfChart", () => {
     expect(quarterlyFirstRow).toHaveTextContent("566,096");
     expect(quarterlyFirstRow).toHaveTextContent("-370,962");
 
-    fireEvent.click(screen.getByRole("tab", { name: "4期移動平均" }));
+    fireEvent.click(screen.getByRole("tab", { name: "4期MA" }));
     const table = screen.getByRole("table", { name: /4期移動平均/ });
     expect(
       within(table)
@@ -342,7 +342,7 @@ describe("FcfChart", () => {
     );
 
     expect(screen.getAllByRole("tab")).toHaveLength(3);
-    const adjustedTab = screen.getByRole("tab", { name: "金融調整4期平均" });
+    const adjustedTab = screen.getByRole("tab", { name: "調整後4期MA" });
     fireEvent.click(adjustedTab);
     expect(adjustedTab).toHaveAttribute("aria-selected", "true");
     const adjustedTable = screen.getByRole("table", {
@@ -367,7 +367,7 @@ describe("FcfChart", () => {
       "51,606.25",
     );
 
-    fireEvent.click(screen.getByRole("tab", { name: "4期移動平均" }));
+    fireEvent.click(screen.getByRole("tab", { name: "4期MA" }));
     expect(screen.getByRole("table", { name: /4期移動平均/ })).toHaveTextContent(
       "164,517",
     );
@@ -393,7 +393,7 @@ describe("FcfChart", () => {
     );
 
     expect(screen.getAllByRole("tab")).toHaveLength(4);
-    const adjustedTab = screen.getByRole("tab", { name: "債権・金融調整4期平均" });
+    const adjustedTab = screen.getAllByRole("tab", { name: "調整後4期MA" })[1]!;
     fireEvent.click(adjustedTab);
     expect(adjustedTab).toHaveAttribute("aria-selected", "true");
     expect(
@@ -404,7 +404,7 @@ describe("FcfChart", () => {
     ).toBeGreaterThan(0);
   });
 
-  it("NTTでは債権等調整4期平均タブにFY24Q1からの全期間を表示する", () => {
+  it("NTTでは調整後4期MAタブにFY24Q1からの全期間を表示する", () => {
     const { container } = render(
       <FcfChart
         series={fcfSeries}
@@ -416,8 +416,8 @@ describe("FcfChart", () => {
       />,
     );
 
-    expect(screen.getByRole("tab", { name: "債権等調整4期平均" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("tab", { name: "債権等調整4期平均" }));
+    expect(screen.getByRole("tab", { name: "調整後4期MA" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "調整後4期MA" }));
 
     const table = screen.getByRole("table", {
       name: /債権・銀行項目調整後4期移動平均/,
