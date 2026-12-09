@@ -40,7 +40,10 @@ describe("EarningsSummaryView（楽天）", () => {
     const attributableRows = Array.from(attributableTable.querySelectorAll<HTMLTableRowElement>("tbody tr"));
     expect(operatingRows.map((row) => row.cells[1]?.textContent)).toEqual([
       "売上収益",
-      "営業費用",
+      "原価",
+      "人件費",
+      "減価償却",
+      "広告など販促",
       "その他",
       "営業利益",
     ]);
@@ -53,7 +56,7 @@ describe("EarningsSummaryView（楽天）", () => {
     ]);
     expect(operatingRows.map((row) => row.cells[0]?.textContent)).toEqual([
       "合計",
-      ...Array(2).fill("収益→営業利益"),
+      ...Array(5).fill("収益→営業利益"),
       "合計",
     ]);
     expect(attributableRows.map((row) => row.cells[0]?.textContent)).toEqual([
@@ -61,9 +64,12 @@ describe("EarningsSummaryView（楽天）", () => {
       ...Array(3).fill("営業利益→帰属利益"),
       "合計",
     ]);
-    expect(operatingRows.slice(1, 3).map((row) => row.cells[2]?.textContent)).toEqual([
-      "-1,864,557百万円",
-      "-51,637百万円",
+    expect(operatingRows.slice(1, 6).map((row) => row.cells[2]?.textContent)).toEqual([
+      "-516,163百万円",
+      "-299,602百万円",
+      "-224,778百万円",
+      "-273,444百万円",
+      "-602,207百万円",
     ]);
     expect(attributableRows.slice(1, 4).map((row) => row.cells[2]?.textContent)).toEqual([
       "-69,099百万円",
