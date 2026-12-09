@@ -13,7 +13,7 @@ import {
   nttCumulativeRecords,
   nttQuarterlySeries,
   getFreeCashFlowSeries,
-  getNttBankAdjustedFreeCashFlowMovingAverageSeries,
+  getNttReceivablesBankAdjustedFreeCashFlowMovingAverageSeries,
   nttCumulativeSources,
   CASH_FLOW_VALUES,
   nttQuarterlyMovingAverageSeries,
@@ -279,22 +279,26 @@ describe("4期移動平均", () => {
     expect(buildQuarterlyMovingAverage(history, display)[0]?.value).toBeNull();
   });
 
-  it("NTTの銀行項目調整後FCFはFY26Q2から4期平均を表示する", () => {
-    const points = getNttBankAdjustedFreeCashFlowMovingAverageSeries();
+  it("NTTの債権等調整後FCFは銀行連結前を含むFY24Q1から4期平均を表示する", () => {
+    const points = getNttReceivablesBankAdjustedFreeCashFlowMovingAverageSeries();
 
     expect(points).toHaveLength(10);
-    for (const point of points.slice(0, 9)) {
-      expect(point).toMatchObject({
-        freeCashFlow: null,
-        operatingCashFlow: null,
-        capitalExpenditures: null,
-      });
-    }
+    expect(points.every((point) =>
+      point.freeCashFlow !== null &&
+      point.operatingCashFlow !== null &&
+      point.capitalExpenditures !== null,
+    )).toBe(true);
+    expect(points[0]).toMatchObject({
+      periodId: "fy2024-q1",
+      operatingCashFlow: 693_916.75,
+      capitalExpenditures: 528_226.5,
+      freeCashFlow: 165_690.25,
+    });
     expect(points.at(-1)).toMatchObject({
       periodId: "fy2026-q2",
-      operatingCashFlow: 295_061.5,
+      operatingCashFlow: 703_080,
       capitalExpenditures: 616_654.75,
-      freeCashFlow: -321_593.25,
+      freeCashFlow: 86_425.25,
     });
   });
 });

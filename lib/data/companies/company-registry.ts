@@ -18,7 +18,7 @@ import {
   getFreeCashFlowSeries,
   nttQuarterlyMovingAverageSeries,
   getFreeCashFlowMovingAverageSeries,
-  getNttBankAdjustedFreeCashFlowMovingAverageSeries,
+  getNttReceivablesBankAdjustedFreeCashFlowMovingAverageSeries,
   nttQuarterlyMovingAverageSources,
 } from "./ntt-quarterly";
 import { nttSegmentCompositionView } from "./ntt-segments";
@@ -72,8 +72,8 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       quarterlyMovingAverageSeries: nttQuarterlyMovingAverageSeries,
       fcfMovingAveragePoints: getFreeCashFlowMovingAverageSeries(),
       fcfFinancialAdjustedMovingAveragePoints:
-        getNttBankAdjustedFreeCashFlowMovingAverageSeries(),
-      fcfFinancialAdjustmentScope: "bank-items",
+        getNttReceivablesBankAdjustedFreeCashFlowMovingAverageSeries(),
+      fcfFinancialAdjustmentScope: "receivables-bank-items",
       movingAverageSources: nttQuarterlyMovingAverageSources,
       segmentComposition: nttSegmentCompositionView,
       description: {

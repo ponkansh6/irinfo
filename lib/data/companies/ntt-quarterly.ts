@@ -180,7 +180,18 @@ const nttAllPeriodIds = [
 ] as const;
 type NttAllPeriodId = (typeof nttAllPeriodIds)[number];
 
-const nttAllSources: Record<NttAllPeriodId, SourceRef> = { ...nttHistorySources, ...SOURCES };
+const NTT_FY2024_Q2_RECEIVABLE_COMPARISON_SOURCE: SourceRef = {
+  label: "2024年度 第2四半期（中間期）決算短信（2023年度比較情報）",
+  url: "https://group.ntt/jp/ir/library/results/2024/pdf/fy2024q2kessan1107.pdf",
+  retrievedAt: RETRIEVED_AT,
+  docType: "決算短信",
+};
+
+const nttAllSources: Record<NttAllPeriodId, SourceRef> = {
+  ...nttHistorySources,
+  "fy2023-q2": NTT_FY2024_Q2_RECEIVABLE_COMPARISON_SOURCE,
+  ...SOURCES,
+};
 
 const NTT_FY2026_Q2_BANK_ADJUSTMENT_SOURCE: SourceRef = {
   label: "2026年度 第2四半期（中間期）半期報告書",
@@ -191,6 +202,7 @@ const NTT_FY2026_Q2_BANK_ADJUSTMENT_SOURCE: SourceRef = {
 
 export const nttQuarterlyMovingAverageSources = [
   ...Object.values(nttHistorySources),
+  NTT_FY2024_Q2_RECEIVABLE_COMPARISON_SOURCE,
   NTT_FY2026_Q2_BANK_ADJUSTMENT_SOURCE,
 ];
 
@@ -266,16 +278,47 @@ const NTT_BANK_CASH_FLOW_CUMULATIVE_VALUES: Record<
   "fy2026-q2": { lending: -388_855, deposits: 306_499, borrowings: 13_363 },
 };
 
-const nttBankAdjustedCashFlowValues = {
+// Cumulative signed totals for operating/other receivables and non-current
+// handset installment receivables, respectively, from NTT filings.
+const NTT_RECEIVABLE_CASH_FLOW_CUMULATIVE_VALUES: Record<
+  NttAllPeriodId,
+  { operatingAndOther: number; nonCurrentHandsetInstallments: number }
+> = {
+  "fy2023-q1": { operatingAndOther: 377_886, nonCurrentHandsetInstallments: -54_086 },
+  "fy2023-q2": { operatingAndOther: -25_569, nonCurrentHandsetInstallments: -130_914 },
+  "fy2023-q3": { operatingAndOther: -162_195, nonCurrentHandsetInstallments: -193_376 },
+  "fy2023-q4": { operatingAndOther: -318_431, nonCurrentHandsetInstallments: -268_085 },
+  "fy2024-q1": { operatingAndOther: 426_040, nonCurrentHandsetInstallments: -62_974 },
+  "fy2024-q2": { operatingAndOther: 473_040, nonCurrentHandsetInstallments: -104_491 },
+  "fy2024-q3": { operatingAndOther: -138_387, nonCurrentHandsetInstallments: -161_769 },
+  "fy2024-q4": { operatingAndOther: -71_250, nonCurrentHandsetInstallments: -178_734 },
+  "fy2025-q1": { operatingAndOther: 448_028, nonCurrentHandsetInstallments: -22_265 },
+  "fy2025-q2": { operatingAndOther: 217_830, nonCurrentHandsetInstallments: -38_010 },
+  "fy2025-q3": { operatingAndOther: -677_644, nonCurrentHandsetInstallments: -67_657 },
+  "fy2025-q4": { operatingAndOther: -634_672, nonCurrentHandsetInstallments: -83_735 },
+  "fy2026-q1": { operatingAndOther: 543_538, nonCurrentHandsetInstallments: -15_220 },
+  "fy2026-q2": { operatingAndOther: -711_602, nonCurrentHandsetInstallments: -22_245 },
+};
+
+const nttReceivablesBankAdjustedCashFlowValues = {
   ...nttAllCashFlowValues,
   ...Object.fromEntries(
-    NTT_BANK_ADJUSTMENT_PERIOD_IDS.map((periodId) => {
+    nttAllPeriodIds.map((periodId) => {
       const cashFlow = nttAllCashFlowValues[periodId];
-      const bankItems = NTT_BANK_CASH_FLOW_CUMULATIVE_VALUES[periodId];
+      const receivables = NTT_RECEIVABLE_CASH_FLOW_CUMULATIVE_VALUES[periodId];
+      const bankItems = NTT_BANK_ADJUSTMENT_PERIOD_IDS.includes(
+        periodId as NttBankAdjustmentPeriodId,
+      )
+        ? NTT_BANK_CASH_FLOW_CUMULATIVE_VALUES[periodId as NttBankAdjustmentPeriodId]
+        : { lending: 0, deposits: 0, borrowings: 0 };
       return [periodId, {
         ...cashFlow,
-        operatingCashFlow:
-          cashFlow.operatingCashFlow - bankItems.lending - bankItems.deposits - bankItems.borrowings,
+        operatingCashFlow: cashFlow.operatingCashFlow
+          - receivables.operatingAndOther
+          - receivables.nonCurrentHandsetInstallments
+          - bankItems.lending
+          - bankItems.deposits
+          - bankItems.borrowings,
       }];
     }),
   ),
@@ -313,14 +356,11 @@ export function getFreeCashFlowMovingAverageSeries(): readonly FcfMovingAverageP
   );
 }
 
-export function getNttBankAdjustedFreeCashFlowMovingAverageSeries(): readonly FcfMovingAveragePoint<QuarterPeriodId>[] {
+export function getNttReceivablesBankAdjustedFreeCashFlowMovingAverageSeries(): readonly FcfMovingAveragePoint<QuarterPeriodId>[] {
   const adjustedHistoryFcf = createNttFcfSeriesWithValues(
     nttAllPeriodIds,
-    nttBankAdjustedCashFlowValues,
+    nttReceivablesBankAdjustedCashFlowValues,
   );
   const displayFcf = getFreeCashFlowSeries();
-  const bankAdjustedHistoryPoints = adjustedHistoryFcf.points.filter((point) =>
-    NTT_BANK_ADJUSTMENT_PERIOD_IDS.includes(point.periodId as NttBankAdjustmentPeriodId),
-  );
-  return buildFcfMovingAverageSeries(bankAdjustedHistoryPoints, displayFcf.points);
+  return buildFcfMovingAverageSeries(adjustedHistoryFcf.points, displayFcf.points);
 }

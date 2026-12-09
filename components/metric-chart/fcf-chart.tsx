@@ -68,20 +68,17 @@ export function FcfChart({
   const isFinancialAdjustedMovingAverage =
     effectiveMode === "financial-adjusted-moving-average";
   const isBankAdjustedMovingAverage =
-    isFinancialAdjustedMovingAverage && financialAdjustmentScope === "bank-items";
+    isFinancialAdjustedMovingAverage &&
+    financialAdjustmentScope === "receivables-bank-items";
   const isMovingAverage =
     effectiveMode === "moving-average" || isFinancialAdjustedMovingAverage;
   const modeLabel = isBankAdjustedMovingAverage
-    ? "銀行項目調整後4期移動平均"
+    ? "債権・銀行項目調整後4期移動平均"
     : isFinancialAdjustedMovingAverage
       ? "金融項目調整後4期移動平均"
       : isMovingAverage
         ? "4期移動平均"
         : "四半期別推移";
-  const adjustedAvailabilityLabel = adjustedAveragePoints?.find(
-    ({ freeCashFlow, operatingCashFlow, capitalExpenditures }) =>
-      freeCashFlow !== null || operatingCashFlow !== null || capitalExpenditures !== null,
-  )?.label;
   const averageDataPoints = isFinancialAdjustedMovingAverage
     ? adjustedAveragePoints ?? []
     : averagePoints ?? [];
@@ -137,7 +134,7 @@ export function FcfChart({
 
   const description = isMovingAverage
     ? isBankAdjustedMovingAverage
-      ? `直近4四半期の平均。連結営業CFから貸出金・預金・借入金の増減を控除した営業CFと銀行項目調整後FCF、連結設備投資額を線で表示。設備投資額は支出額の符号を反転して負向きに表示しています。単位は${series.unit}。`
+      ? `直近4四半期の平均。営業債権及びその他の債権と、非流動の携帯端末等割賦債権、銀行連結後の貸出金・預金・借入金の増減額を符号付きで連結営業CFから控除しています。調整後営業CF、連結設備投資額、債権・銀行項目調整後FCFを線で表示。通常の請求・回収による債権の変動も調整対象です。設備投資額は支出額の符号を反転して負向きに表示しています。単位は${series.unit}。`
       : isFinancialAdjustedMovingAverage
         ? `直近4四半期の単独実績の平均。連結営業CFから銀行・カード・証券のCF6項目を控除した調整後営業CFと調整後FCF、連結設備投資額を線で表示。設備投資額は支出額の符号を反転して負向きに表示しています。単位は${series.unit}。`
         : `直近4四半期の単独実績の平均。FCF、営業CF、設備投資額を線で表示。設備投資額は支出額の符号を反転して負向きに表示しています。単位は${series.unit}。`
@@ -225,7 +222,7 @@ export function FcfChart({
     <figure className={styles.figure}>
       <h3 className={styles.title}>
         {isBankAdjustedMovingAverage
-          ? "銀行項目調整後FCF"
+          ? "債権・銀行項目調整後FCF"
           : isFinancialAdjustedMovingAverage
             ? "金融項目調整後FCF"
             : series.label}
@@ -239,18 +236,13 @@ export function FcfChart({
           includeMovingAverage={hasMovingAverage}
           includeFinancialAdjusted={hasAdjustedMovingAverage}
           financialAdjustedLabel={
-            financialAdjustmentScope === "bank-items"
-              ? "銀行調整4期平均"
+            financialAdjustmentScope === "receivables-bank-items"
+              ? "債権等調整4期平均"
               : undefined
           }
         />
       ) : null}
       <p className={styles.latestPeriodNote}>{latestNote}</p>
-      {isBankAdjustedMovingAverage && adjustedAvailabilityLabel ? (
-        <p className={styles.adjustmentAvailabilityNote}>
-          銀行連結項目を含む4期平均は{adjustedAvailabilityLabel}から表示しています。
-        </p>
-      ) : null}
       <div
         ref={viewportRef}
         id={hasAnyMovingAverage ? `${chartId}-panel` : undefined}
@@ -290,12 +282,16 @@ export function FcfChart({
                 <g transform="translate(0, 0)">
                   <line x1="0" y1="5" x2="12" y2="5" className={styles.legendLine} />
                   <circle cx="6" cy="5" r="3" className={styles.legendMarker} />
-                  <text x="18" y="9" className={styles.legendText}>FCF</text>
+                  <text x="18" y="9" className={styles.legendText}>
+                    {isFinancialAdjustedMovingAverage ? "調整後FCF" : "FCF"}
+                  </text>
                 </g>
                 <g className={styles.legendOperatingCashFlow} transform="translate(90, 0)">
                   <line x1="0" y1="5" x2="12" y2="5" className={styles.legendOperatingCashFlowLine} />
                   <circle cx="6" cy="5" r="3" className={styles.legendOperatingCashFlowMarker} />
-                  <text x="18" y="9" className={styles.legendText}>営業CF</text>
+                  <text x="18" y="9" className={styles.legendText}>
+                    {isFinancialAdjustedMovingAverage ? "調整後営業CF" : "営業CF"}
+                  </text>
                 </g>
                 <g className={styles.legendCapEx} transform="translate(220, 0)">
                   <line x1="0" y1="5" x2="12" y2="5" className={styles.legendCapExLine} />
@@ -544,7 +540,7 @@ export function FcfChart({
       </div>
       <figcaption className={styles.caption}>
         {isBankAdjustedMovingAverage
-          ? "連結営業CFから貸出金・預金・借入金の増減を控除。FCFは銀行項目調整後営業CFから連結設備投資を差し引いて算出。設備投資の線は支出額の符号を反転して表示。"
+          ? "営業債権及びその他の債権、非流動の携帯端末等割賦債権、銀行連結後の貸出金・預金・借入金の増減額を符号付きで連結営業CFから控除。通常の請求・回収による債権の変動も含みます。FCFは調整後営業CFから連結設備投資を差し引いて算出。"
           : isFinancialAdjustedMovingAverage
             ? "連結営業CFから銀行・カード・証券のCF6項目を控除。設備投資は連結値で、支出額の符号を反転して表示。"
             : isMovingAverage
@@ -556,7 +552,7 @@ export function FcfChart({
           <caption>
             {series.label}の{modeLabel}（{rangeLabel}、単位: {series.unit}）。
             {isBankAdjustedMovingAverage
-              ? `直近4四半期の平均。連結営業CFから貸出金・預金・借入金の増減を控除。設備投資額は連結ベースの支出額。${adjustedAvailabilityLabel ? `${adjustedAvailabilityLabel}から表示。` : ""}`
+              ? "直近4四半期の平均。営業債権及びその他の債権と、非流動の携帯端末等割賦債権、銀行連結後の貸出金・預金・借入金の増減額を符号付きで連結営業CFから控除。通常の請求・回収による債権の変動も含む。設備投資額は連結ベースの支出額。"
               : isFinancialAdjustedMovingAverage
                 ? "直近4四半期の単独実績を平均。連結営業CFから銀行・カード・証券のCF6項目を控除。設備投資額は連結ベースの支出額。"
                 : isMovingAverage
@@ -568,7 +564,7 @@ export function FcfChart({
               <th scope="col">四半期</th>
               <th scope="col">
                 {isBankAdjustedMovingAverage
-                  ? "銀行調整後営業CF"
+                  ? "債権等調整後営業CF"
                   : isFinancialAdjustedMovingAverage
                     ? "調整後営業CF"
                     : "営業CF"}
@@ -578,7 +574,7 @@ export function FcfChart({
               </th>
               <th scope="col">
                 {isBankAdjustedMovingAverage
-                  ? "銀行項目調整後FCF"
+                  ? "債権・銀行項目調整後FCF"
                   : isFinancialAdjustedMovingAverage
                     ? "調整後FCF"
                     : "FCF"}

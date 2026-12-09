@@ -162,7 +162,7 @@ export type FcfMovingAveragePoint<PId extends string = QuarterPeriodId> = {
   capitalExpenditures: number | null;
 };
 
-export type FcfFinancialAdjustmentScope = "financial-items" | "bank-items";
+export type FcfFinancialAdjustmentScope = "financial-items" | "receivables-bank-items";
 
 export type CumulativeCashFlowValues = {
   operatingCashFlow: number;

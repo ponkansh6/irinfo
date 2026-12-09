@@ -4,7 +4,7 @@ import { FcfChart } from "@/components/metric-chart/fcf-chart";
 import {
   getFreeCashFlowSeries,
   getFreeCashFlowMovingAverageSeries,
-  getNttBankAdjustedFreeCashFlowMovingAverageSeries,
+  getNttReceivablesBankAdjustedFreeCashFlowMovingAverageSeries,
   type FcfSeries,
 } from "@/lib/data/companies/ntt-quarterly";
 import {
@@ -376,42 +376,40 @@ describe("FcfChart", () => {
     );
   });
 
-  it("NTTでは銀行項目調整後4期平均タブと算出可能期のみを表示する", () => {
+  it("NTTでは債権等調整4期平均タブにFY24Q1からの全期間を表示する", () => {
     const { container } = render(
       <FcfChart
         series={fcfSeries}
         movingAveragePoints={getFreeCashFlowMovingAverageSeries()}
         financialAdjustedMovingAveragePoints={
-          getNttBankAdjustedFreeCashFlowMovingAverageSeries()
+          getNttReceivablesBankAdjustedFreeCashFlowMovingAverageSeries()
         }
-        financialAdjustmentScope="bank-items"
+        financialAdjustmentScope="receivables-bank-items"
       />,
     );
 
-    expect(screen.getByRole("tab", { name: "銀行調整4期平均" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("tab", { name: "銀行調整4期平均" }));
+    expect(screen.getByRole("tab", { name: "債権等調整4期平均" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "債権等調整4期平均" }));
 
     const table = screen.getByRole("table", {
-      name: /銀行項目調整後4期移動平均/,
+      name: /債権・銀行項目調整後4期移動平均/,
     });
     expect(
       within(table)
         .getAllByRole("columnheader")
         .map((header) => header.textContent),
-    ).toEqual(["四半期", "銀行調整後営業CF", "連結設備投資額", "銀行項目調整後FCF"]);
+    ).toEqual(["四半期", "債権等調整後営業CF", "連結設備投資額", "債権・銀行項目調整後FCF"]);
     const rows = within(table).getAllByRole("row");
     expect(rows).toHaveLength(11);
-    for (const row of rows.slice(1, 10)) {
-      expect(within(row).getAllByRole("cell").map((cell) => cell.textContent)).toEqual([
-        "—",
-        "—",
-        "—",
-      ]);
-    }
+    expect(rows[1]).toHaveTextContent("2024年度Q1");
+    expect(rows[1]).toHaveTextContent("693,916.75");
+    expect(rows[1]).toHaveTextContent("528,226.5");
+    expect(rows[1]).toHaveTextContent("165,690.25");
     expect(rows[10]).toHaveTextContent("2026年度Q2");
-    expect(rows[10]).toHaveTextContent("295,061.5");
+    expect(rows[10]).toHaveTextContent("703,080");
     expect(rows[10]).toHaveTextContent("616,654.75");
-    expect(rows[10]).toHaveTextContent("-321,593.25");
-    expect(container).toHaveTextContent("銀行連結項目を含む4期平均は2026年度Q2から表示しています。");
+    expect(rows[10]).toHaveTextContent("86,425.25");
+    expect(container).toHaveTextContent("営業債権及びその他の債権");
+    expect(container).toHaveTextContent("通常の請求・回収による債権の変動");
   });
 });
