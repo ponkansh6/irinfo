@@ -29,7 +29,6 @@ import {
   getRakutenFreeCashFlowSeries,
   rakutenQuarterlyMovingAverageSeries,
   getRakutenFreeCashFlowMovingAverageSeries,
-  getRakutenFinancialAdjustedFreeCashFlowMovingAverageSeries,
   getRakutenReceivablesFinancialAdjustedFreeCashFlowMovingAverageSeries,
   rakutenQuarterlyMovingAverageSources,
 } from "./rakuten-quarterly";
@@ -97,8 +96,6 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       fcfSeries: getRakutenFreeCashFlowSeries(),
       quarterlyMovingAverageSeries: rakutenQuarterlyMovingAverageSeries,
       fcfMovingAveragePoints: getRakutenFreeCashFlowMovingAverageSeries(),
-      fcfFinancialAdjustedMovingAveragePoints:
-        getRakutenFinancialAdjustedFreeCashFlowMovingAverageSeries(),
       fcfReceivablesFinancialAdjustedMovingAveragePoints:
         getRakutenReceivablesFinancialAdjustedFreeCashFlowMovingAverageSeries(),
       movingAverageSources: rakutenQuarterlyMovingAverageSources,

@@ -337,18 +337,6 @@ export function getRakutenFreeCashFlowMovingAverageSeries(): readonly FcfMovingA
   );
 }
 
-export function getRakutenFinancialAdjustedFreeCashFlowMovingAverageSeries(): readonly FcfMovingAveragePoint<RakutenQuarterPeriodId>[] {
-  const historyFcf = createRakutenFcfSeries(
-    rakutenAllPeriodIds,
-    rakutenFinancialAdjustedCashFlowValues,
-  );
-  const displayFcf = createRakutenFcfSeries(
-    rakutenQuarterPeriodIds,
-    rakutenFinancialAdjustedCashFlowValues,
-  );
-  return buildFcfMovingAverageSeries(historyFcf.points, displayFcf.points);
-}
-
 export function getRakutenReceivablesFinancialAdjustedFreeCashFlowMovingAverageSeries(): readonly FcfMovingAveragePoint<RakutenQuarterPeriodId>[] {
   const historyFcf = createRakutenFcfSeries(
     rakutenAllPeriodIds,

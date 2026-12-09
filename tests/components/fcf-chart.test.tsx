@@ -10,7 +10,6 @@ import {
 import {
   getRakutenFreeCashFlowSeries,
   getRakutenFreeCashFlowMovingAverageSeries,
-  getRakutenFinancialAdjustedFreeCashFlowMovingAverageSeries,
   getRakutenReceivablesFinancialAdjustedFreeCashFlowMovingAverageSeries,
 } from "@/lib/data/companies/rakuten-quarterly";
 
@@ -329,71 +328,25 @@ describe("FcfChart", () => {
     expect(screen.getByRole("table", { name: /四半期別推移/ })).toBeInTheDocument();
   });
 
-  it("楽天では金融項目調整後の4期平均を表示し、連結平均と四半期表示へ戻れる", () => {
+  it("楽天では債権を含む調整後4期MAを表示し、3つのタブを持つ", () => {
     const series = getRakutenFreeCashFlowSeries();
     render(
       <FcfChart
         series={series}
         movingAveragePoints={getRakutenFreeCashFlowMovingAverageSeries()}
-        financialAdjustedMovingAveragePoints={
-          getRakutenFinancialAdjustedFreeCashFlowMovingAverageSeries()
-        }
-      />,
-    );
-
-    expect(screen.getAllByRole("tab")).toHaveLength(3);
-    const adjustedTab = screen.getByRole("tab", { name: "調整後4期MA" });
-    fireEvent.click(adjustedTab);
-    expect(adjustedTab).toHaveAttribute("aria-selected", "true");
-    const adjustedTable = screen.getByRole("table", {
-      name: /金融項目調整後4期移動平均/,
-    });
-    expect(
-      within(adjustedTable)
-        .getAllByRole("columnheader")
-        .map((header) => header.textContent),
-    ).toEqual(["四半期", "調整後営業CF", "連結設備投資額", "調整後FCF"]);
-    expect(within(adjustedTable).getAllByRole("row")).toHaveLength(12);
-    expect(within(adjustedTable).getAllByRole("row")[1]).toHaveTextContent(
-      "44,565.75",
-    );
-    expect(within(adjustedTable).getAllByRole("row")[1]).toHaveTextContent(
-      "84,389",
-    );
-    expect(within(adjustedTable).getAllByRole("row")[1]).toHaveTextContent(
-      "-39,823.25",
-    );
-    expect(within(adjustedTable).getAllByRole("row").at(-1)).toHaveTextContent(
-      "51,606.25",
-    );
-
-    fireEvent.click(screen.getByRole("tab", { name: "4期MA" }));
-    expect(screen.getByRole("table", { name: /4期移動平均/ })).toHaveTextContent(
-      "164,517",
-    );
-    fireEvent.click(screen.getByRole("tab", { name: "四半期" }));
-    expect(screen.getByRole("table", { name: /四半期別推移/ })).toHaveTextContent(
-      "61,281",
-    );
-  });
-
-  it("楽天では営業債権を追加調整した4期平均タブを表示する", () => {
-    const series = getRakutenFreeCashFlowSeries();
-    render(
-      <FcfChart
-        series={series}
-        movingAveragePoints={getRakutenFreeCashFlowMovingAverageSeries()}
-        financialAdjustedMovingAveragePoints={
-          getRakutenFinancialAdjustedFreeCashFlowMovingAverageSeries()
-        }
         receivablesFinancialAdjustedMovingAveragePoints={
           getRakutenReceivablesFinancialAdjustedFreeCashFlowMovingAverageSeries()
         }
       />,
     );
 
-    expect(screen.getAllByRole("tab")).toHaveLength(4);
-    const adjustedTab = screen.getAllByRole("tab", { name: "調整後4期MA" })[1]!;
+    expect(screen.getAllByRole("tab")).toHaveLength(3);
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+      "四半期",
+      "4期MA",
+      "調整後4期MA",
+    ]);
+    const adjustedTab = screen.getByRole("tab", { name: "調整後4期MA" });
     fireEvent.click(adjustedTab);
     expect(adjustedTab).toHaveAttribute("aria-selected", "true");
     expect(
