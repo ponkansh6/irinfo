@@ -14,6 +14,7 @@ import {
 } from "./quarterly-axis";
 import styles from "./quarterly-chart.module.css";
 import motionStyles from "./chart-motion.module.css";
+import { useChartVisibility } from "./use-chart-visibility";
 
 export { formatCompactTick, formatTick, getQuarterlyAxisScale } from "./quarterly-axis";
 
@@ -34,6 +35,8 @@ const QUARTER_LABELS = ["Q1", "Q2", "Q3", "Q4"] as const;
 
 export function QuarterlyChart({ series, movingAveragePoints }: QuarterlyChartProps) {
   const [mode, setMode] = useState<ChartViewMode>("quarterly");
+  const [svgElement, setSvgElement] = useState<SVGSVGElement | null>(null);
+  const hasEnteredViewport = useChartVisibility(svgElement);
   const availableMovingAveragePoints = movingAveragePoints?.length
     ? movingAveragePoints
     : undefined;
@@ -106,6 +109,7 @@ export function QuarterlyChart({ series, movingAveragePoints }: QuarterlyChartPr
         tabIndex={0}
       >
         <svg
+          ref={setSvgElement}
           className={styles.chart}
           viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
           role="img"
@@ -212,7 +216,7 @@ export function QuarterlyChart({ series, movingAveragePoints }: QuarterlyChartPr
                 {point.value === null ? null : (
                   <rect
                     key={mode}
-                    className={`${styles[`bar${yearGroup.label}` as "bar2024" | "bar2025" | "bar2026"] ?? styles.bar2024} ${point.value >= 0 ? motionStyles.barGrowPositive : motionStyles.barGrowNegative}`}
+                    className={`${styles[`bar${yearGroup.label}` as "bar2024" | "bar2025" | "bar2026"] ?? styles.bar2024} ${hasEnteredViewport && point.value >= 0 ? motionStyles.barGrowPositive : hasEnteredViewport ? motionStyles.barGrowNegative : ""}`}
                     x={x}
                     y={top}
                     width={BAR_WIDTH}
