@@ -1,13 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
-/** Returns true once the chart has entered the viewport. */
-export function useChartVisibility(element: Element | null): boolean {
-  const [hasEnteredViewport, setHasEnteredViewport] = useState(false);
-
+/** Marks the chart as visible the first time it enters the viewport. */
+export function useChartVisibility(element: Element | null): void {
   useEffect(() => {
-    if (!element || hasEnteredViewport) return;
+    if (!element) return;
     if (typeof IntersectionObserver === "undefined") {
       return;
     }
@@ -15,14 +13,12 @@ export function useChartVisibility(element: Element | null): boolean {
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (!entry?.isIntersecting) return;
-        setHasEnteredViewport(true);
+        element.setAttribute("data-chart-visible", "true");
         observer.disconnect();
       },
       { threshold: 0.05, rootMargin: "0px 0px -20% 0px" },
     );
     observer.observe(element);
     return () => observer.disconnect();
-  }, [element, hasEnteredViewport]);
-
-  return hasEnteredViewport;
+  }, [element]);
 }

@@ -54,7 +54,7 @@ export function FcfChart({
   financialAdjustmentScope = "financial-items",
 }: FcfChartProps) {
   const [svgElement, setSvgElement] = useState<SVGSVGElement | null>(null);
-  const hasEnteredViewport = useChartVisibility(svgElement);
+  useChartVisibility(svgElement);
   const viewportRef = useRef<HTMLDivElement>(null);
   const [isScrollable, setIsScrollable] = useState(false);
   const [isMobileViewport, setIsMobileViewport] = useState(false);
@@ -448,7 +448,7 @@ export function FcfChart({
               <g key={point.periodId}>
                 <rect
                   key={`${effectiveMode}-operating`}
-                  className={`${point.operatingCashFlow >= 0 ? styles.barOpPositive : styles.barOpNegative} ${styles.barOperating} ${hasEnteredViewport && point.operatingCashFlow >= 0 ? motionStyles.barGrowPositive : hasEnteredViewport ? motionStyles.barGrowNegative : ""}`}
+                  className={`${point.operatingCashFlow >= 0 ? styles.barOpPositive : styles.barOpNegative} ${styles.barOperating} ${point.operatingCashFlow >= 0 ? motionStyles.barGrowPositive : motionStyles.barGrowNegative}`}
                   x={opX}
                   y={opTop}
                   width={BAR_WIDTH}
@@ -457,7 +457,7 @@ export function FcfChart({
                 />
                 <rect
                   key={`${effectiveMode}-investing`}
-                  className={`${styles.barInvesting} ${hasEnteredViewport && capExY >= zeroY ? motionStyles.barGrowNegative : hasEnteredViewport ? motionStyles.barGrowPositive : ""}`}
+                  className={`${styles.barInvesting} ${capExY >= zeroY ? motionStyles.barGrowNegative : motionStyles.barGrowPositive}`}
                   x={invX}
                   y={capExTop}
                   width={BAR_WIDTH}
@@ -470,21 +470,21 @@ export function FcfChart({
           {fcfSegments.map((segment, index) => (
             <polyline
               key={`${effectiveMode}-fcf-line-${index}`}
-              className={`${styles.line} ${hasEnteredViewport ? motionStyles.lineDraw : ""}`}
+              className={`${styles.line} ${motionStyles.lineDraw}`}
               points={segment.join(" ")}
             />
           ))}
           {isMovingAverage ? operatingCashFlowSegments.map((segment, index) => (
             <polyline
               key={`${effectiveMode}-operating-cash-flow-line-${index}`}
-              className={`${styles.operatingCashFlowLine} ${hasEnteredViewport ? motionStyles.lineDraw : ""}`}
+              className={`${styles.operatingCashFlowLine} ${motionStyles.lineDraw}`}
               points={segment.join(" ")}
             />
           )) : null}
           {isMovingAverage ? capitalExpenditureSegments.map((segment, index) => (
             <polyline
               key={`${effectiveMode}-capital-expenditure-line-${index}`}
-              className={`${styles.capExLine} ${hasEnteredViewport ? motionStyles.lineDraw : ""}`}
+              className={`${styles.capExLine} ${motionStyles.lineDraw}`}
               points={segment.join(" ")}
             />
           )) : null}
@@ -494,7 +494,7 @@ export function FcfChart({
             return (
               <circle
                 key={`${effectiveMode}-marker-${point.periodId}`}
-                className={`${styles.marker} ${hasEnteredViewport ? motionStyles.pointEnter : ""}`}
+                className={`${styles.marker} ${motionStyles.pointEnter}`}
                 cx={x}
                 cy={y}
                 r={4}
@@ -519,7 +519,7 @@ export function FcfChart({
                 {markerValues.map(({ key, value, className }) => value === null ? null : (
                   <circle
                     key={key}
-                    className={`${className} ${hasEnteredViewport ? motionStyles.pointEnter : ""}`}
+                    className={`${className} ${motionStyles.pointEnter}`}
                     cx={x}
                     cy={yOf(value)}
                     r={4}
