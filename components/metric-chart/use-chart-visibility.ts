@@ -18,7 +18,7 @@ export function useChartVisibility(element: Element | null): boolean {
         setHasEnteredViewport(true);
         observer.disconnect();
       },
-      { threshold: 0.05, rootMargin: "0px 0px -5% 0px" },
+      { threshold: 0.05, rootMargin: "0px 0px -20% 0px" },
     );
     observer.observe(element);
     return () => observer.disconnect();
