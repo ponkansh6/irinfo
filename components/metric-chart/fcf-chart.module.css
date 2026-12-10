@@ -278,6 +278,14 @@
   .legendCapEx {
     transform: translate(265px, 0);
   }
+
+  .adjustedLegend .legendOperatingCashFlow {
+    transform: translate(225px, 0);
+  }
+
+  .adjustedLegend .legendCapEx {
+    transform: translate(475px, 0);
+  }
 }
 
 @container fcf-viewport (max-width: 719px) {

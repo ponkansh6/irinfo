@@ -303,7 +303,10 @@ export function FcfChart({
           <desc>{description}</desc>
 
           {/* 凡例 */}
-          <g transform={`translate(${PLOT_LEFT}, 18)`} className={styles.legend}>
+          <g
+            transform={`translate(${PLOT_LEFT}, 18)`}
+            className={`${styles.legend} ${isAnyAdjustmentMode ? styles.adjustedLegend : ""}`}
+          >
             {isMovingAverage ? (
               <>
                 <g transform="translate(0, 0)">
