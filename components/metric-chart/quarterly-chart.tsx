@@ -212,7 +212,7 @@ export function QuarterlyChart({ series, movingAveragePoints }: QuarterlyChartPr
                 {point.value === null ? null : (
                   <rect
                     key={mode}
-                    className={`${styles[`bar${yearGroup.label}` as "bar2024" | "bar2025" | "bar2026"] ?? styles.bar2024} ${motionStyles.markEnter}`}
+                    className={`${styles[`bar${yearGroup.label}` as "bar2024" | "bar2025" | "bar2026"] ?? styles.bar2024} ${point.value >= 0 ? motionStyles.barGrowPositive : motionStyles.barGrowNegative}`}
                     x={x}
                     y={top}
                     width={BAR_WIDTH}

@@ -1,10 +1,37 @@
 @media (prefers-reduced-motion: no-preference) {
-  .markEnter {
-    animation: chart-mark-enter 180ms ease-out;
+  .barGrowPositive {
+    clip-path: inset(100% 0 0 0);
+    animation: chart-bar-grow-positive 500ms cubic-bezier(0.23, 1, 0.32, 1) both;
   }
 
-  @keyframes chart-mark-enter {
-    from { opacity: 0.45; }
+  .barGrowNegative {
+    clip-path: inset(0 0 100% 0);
+    animation: chart-bar-grow-negative 500ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+
+  .lineDraw {
+    animation: chart-line-draw 550ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  .pointEnter {
+    animation: chart-point-enter 220ms ease-out both;
+  }
+
+  @keyframes chart-bar-grow-positive {
+    to { clip-path: inset(0); }
+  }
+
+  @keyframes chart-bar-grow-negative {
+    to { clip-path: inset(0); }
+  }
+
+  @keyframes chart-line-draw {
+    from { clip-path: inset(-6px calc(100% + 6px) -6px -6px); }
+    to { clip-path: inset(-6px); }
+  }
+
+  @keyframes chart-point-enter {
+    from { opacity: 0; }
     to { opacity: 1; }
   }
 }
