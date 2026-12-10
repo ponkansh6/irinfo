@@ -13,6 +13,7 @@ import {
   getQuarterlyAxisScale,
 } from "./quarterly-axis";
 import styles from "./quarterly-chart.module.css";
+import motionStyles from "./chart-motion.module.css";
 
 export { formatCompactTick, formatTick, getQuarterlyAxisScale } from "./quarterly-axis";
 
@@ -210,7 +211,8 @@ export function QuarterlyChart({ series, movingAveragePoints }: QuarterlyChartPr
               <g key={point.periodId}>
                 {point.value === null ? null : (
                   <rect
-                    className={styles[`bar${yearGroup.label}` as "bar2024" | "bar2025" | "bar2026"] ?? styles.bar2024}
+                    key={mode}
+                    className={`${styles[`bar${yearGroup.label}` as "bar2024" | "bar2025" | "bar2026"] ?? styles.bar2024} ${motionStyles.markEnter}`}
                     x={x}
                     y={top}
                     width={BAR_WIDTH}

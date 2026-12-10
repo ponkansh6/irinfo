@@ -1,5 +1,7 @@
 # irinfo 仕様
 
+## Purpose
+
 企業ページは、主要4指標の2024年度Q1〜2026年度Q2までの四半期単独値を並べた決算概要と、2025年度・2026年度第2四半期中間期累計のセグメント構成前年同期比比較、当期の収益から営業利益までと営業利益から帰属利益までを示す2つのウォーターフォールチャート、前期と当期の見解セクションを表示する。各四半期グラフは四半期値と対象期を含む4期移動平均を個別のタブで切り替えられる。旧「決算プレゼンテーション」節は廃止され、比較セクション末尾の「参考資料」アコーディオンへ統合された。単独値は公式決算短信の累計値から差し引きで算出し、累計値と出典をデータとして保持する。
 
 ## Data Sources
@@ -203,7 +205,8 @@ WHEN `SegmentBandChart` を480px以下で表示すると、THEN 収益・利益�
 WHEN `SegmentBandChart` の利益値が負、0、正のいずれかの場合、THEN 負値は0線より下、正値は上、0値は0線上に描かれ、値の絶対値化・クランプ・欠損の0補完を行わない。
 WHEN `SegmentBandChart` の利益値が正負混在または全て負の場合、THEN 正側・負側の累積端点は独立し、同じ利益パネルの前年同期と今期に共通domainを使用する。棒端は純額合計として説明されない。
 WHEN `QuarterlyChart` を `forced-colors: active` で表示すると、THEN 2024/2025/2026年度の棒は塗り・ストローク・破線によって区別できる。
-WHEN `prefers-reduced-motion: reduce` の場合、THEN 追加したアニメーションは無効化される。
+WHEN `prefers-reduced-motion: reduce` の場合、THEN 追加したアニメーションは無効化され、グラフのデータマークは最終状態を即時に表示する。
+WHEN `QuarterlyChart` または `FcfChart` を初回表示するか表示モードを切り替えると、THEN `QuarterlyChart` の棒と `FcfChart` の棒・線・点は約180msの透明度変化で表示され、軸・ゼロ線・数値ラベルとデータマークの最終的な値や位置は即時に確定している。
 WHEN `FcfChart` を `forced-colors: active` で表示すると、THEN 営業CF棒・設備投資棒・FCF折れ線とマーカー・0線を色だけに依存せず識別できる。
 WHEN `SegmentBandChart` を `forced-colors: active` で表示すると、THEN 4セグメント、前年同期・今期、正負の棒と0線が塗り・輪郭・線種・テキストラベルから識別できる。
 WHEN `FcfChart` にアニメーションがあり `prefers-reduced-motion: reduce` が有効な場合、THEN そのアニメーションは無効化または抑制される。

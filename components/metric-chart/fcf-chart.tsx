@@ -14,6 +14,7 @@ import {
   getQuarterlyAxisScale,
 } from "./quarterly-axis";
 import styles from "./fcf-chart.module.css";
+import motionStyles from "./chart-motion.module.css";
 
 type FcfChartProps = {
   series: FcfSeries<string>;
@@ -442,7 +443,8 @@ export function FcfChart({
             return (
               <g key={point.periodId}>
                 <rect
-                  className={`${point.operatingCashFlow >= 0 ? styles.barOpPositive : styles.barOpNegative} ${styles.barOperating}`}
+                  key={`${effectiveMode}-operating`}
+                  className={`${point.operatingCashFlow >= 0 ? styles.barOpPositive : styles.barOpNegative} ${styles.barOperating} ${motionStyles.markEnter}`}
                   x={opX}
                   y={opTop}
                   width={BAR_WIDTH}
@@ -450,7 +452,8 @@ export function FcfChart({
                   rx="2"
                 />
                 <rect
-                  className={styles.barInvesting}
+                  key={`${effectiveMode}-investing`}
+                  className={`${styles.barInvesting} ${motionStyles.markEnter}`}
                   x={invX}
                   y={capExTop}
                   width={BAR_WIDTH}
@@ -462,22 +465,22 @@ export function FcfChart({
           }) : null}
           {fcfSegments.map((segment, index) => (
             <polyline
-              key={`fcf-line-${index}`}
-              className={styles.line}
+              key={`${effectiveMode}-fcf-line-${index}`}
+              className={`${styles.line} ${motionStyles.markEnter}`}
               points={segment.join(" ")}
             />
           ))}
           {isMovingAverage ? operatingCashFlowSegments.map((segment, index) => (
             <polyline
-              key={`operating-cash-flow-line-${index}`}
-              className={styles.operatingCashFlowLine}
+              key={`${effectiveMode}-operating-cash-flow-line-${index}`}
+              className={`${styles.operatingCashFlowLine} ${motionStyles.markEnter}`}
               points={segment.join(" ")}
             />
           )) : null}
           {isMovingAverage ? capitalExpenditureSegments.map((segment, index) => (
             <polyline
-              key={`capital-expenditure-line-${index}`}
-              className={styles.capExLine}
+              key={`${effectiveMode}-capital-expenditure-line-${index}`}
+              className={`${styles.capExLine} ${motionStyles.markEnter}`}
               points={segment.join(" ")}
             />
           )) : null}
@@ -486,8 +489,8 @@ export function FcfChart({
             const y = yOf(point.value);
             return (
               <circle
-                key={`marker-${point.periodId}`}
-                className={styles.marker}
+                key={`${effectiveMode}-marker-${point.periodId}`}
+                className={`${styles.marker} ${motionStyles.markEnter}`}
                 cx={x}
                 cy={y}
                 r={4}
@@ -508,11 +511,11 @@ export function FcfChart({
               },
             ];
             return (
-              <g key={`average-markers-${point.periodId}`}>
+              <g key={`${effectiveMode}-average-markers-${point.periodId}`}>
                 {markerValues.map(({ key, value, className }) => value === null ? null : (
                   <circle
                     key={key}
-                    className={className}
+                    className={`${className} ${motionStyles.markEnter}`}
                     cx={x}
                     cy={yOf(value)}
                     r={4}

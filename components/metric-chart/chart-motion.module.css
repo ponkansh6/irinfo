@@ -1,0 +1,10 @@
+@media (prefers-reduced-motion: no-preference) {
+  .markEnter {
+    animation: chart-mark-enter 180ms ease-out;
+  }
+
+  @keyframes chart-mark-enter {
+    from { opacity: 0.45; }
+    to { opacity: 1; }
+  }
+}
