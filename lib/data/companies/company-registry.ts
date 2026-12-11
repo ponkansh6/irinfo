@@ -58,6 +58,10 @@ export type CompanyPageEntry = {
     quarterlyMovingAverageSeries: readonly QuarterlyMovingAverageSeries<string>[];
     segmentQuarterlySeries?: readonly QuarterlyChartSeries<string>[];
     segmentQuarterlyMovingAverageSeries?: readonly QuarterlyChartMovingAverageSeries<string>[];
+    segmentQuarterlyContext?: {
+      warning: string;
+      methodology: string;
+    };
     fcfMovingAveragePoints: readonly FcfMovingAveragePoint<string>[];
     fcfFinancialAdjustedMovingAveragePoints?: readonly FcfMovingAveragePoint<string>[];
     fcfReceivablesFinancialAdjustedMovingAveragePoints?: readonly FcfMovingAveragePoint<string>[];
@@ -111,6 +115,12 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       quarterlyMovingAverageSeries: rakutenQuarterlyMovingAverageSeries,
       segmentQuarterlySeries: rakutenSegmentQuarterlySeries,
       segmentQuarterlyMovingAverageSeries: rakutenSegmentQuarterlyMovingAverageSeries,
+      segmentQuarterlyContext: {
+        warning:
+          "FY25はAI費用配賦を遡及修正しています。FY26のポイント事業の一部移管はFY25に反映されていないため、年度をまたぐ比較に注意してください。",
+        methodology:
+          "公式データシートに記載された四半期単独値を使用しています。非IFRS指標のセグメント損益で、累計差分は行っていません。FY26Q3のインターネットサービスは丸めにより決算短信と1百万円差があり、データシート値を採用しています。",
+      },
       fcfMovingAveragePoints: getRakutenFreeCashFlowMovingAverageSeries(),
       fcfReceivablesFinancialAdjustedMovingAveragePoints:
         getRakutenReceivablesFinancialAdjustedFreeCashFlowMovingAverageSeries(),
@@ -118,7 +128,7 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       segmentComposition: rakutenSegmentCompositionView,
       description: {
         periodRange:
-          "主要4指標と主要3セグメントの2024年12月期Q1〜2026年12月期Q3までの四半期単独値を表示しています。セグメント指標は非IFRSのNon-GAAP営業利益（セグメント損益）で、公式データシートの単独値を使い累計差分は行っていません。FY25はAI費用配賦の遡及修正後、FY26はポイント事業の一部移管後の値ですが、FY25には移管が遡及されていないため、FY25/26をまたぐ比較には注意してください。FY26Q3のインターネットサービスはデータシートの丸めにより決算短信掲載値と1百万円差があり、データシート値を使用しています。",
+          "主要4指標と主要3セグメントの2024年12月期Q1〜2026年12月期Q3までの四半期単独値を表示しています。",
         latestNote: "2026年12月期はQ3まで公表済みです。",
       },
     },

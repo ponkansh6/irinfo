@@ -23,6 +23,10 @@ type EarningsSummaryViewProps = {
   quarterlyMovingAverageSeries?: readonly QuarterlyMovingAverageSeries<string>[];
   segmentQuarterlySeries?: readonly QuarterlyChartSeries<string>[];
   segmentQuarterlyMovingAverageSeries?: readonly QuarterlyChartMovingAverageSeries<string>[];
+  segmentQuarterlyContext?: {
+    warning: string;
+    methodology: string;
+  };
   fcfMovingAveragePoints?: readonly FcfMovingAveragePoint<string>[];
   fcfFinancialAdjustedMovingAveragePoints?: readonly FcfMovingAveragePoint<string>[];
   fcfReceivablesFinancialAdjustedMovingAveragePoints?: readonly FcfMovingAveragePoint<string>[];
@@ -42,6 +46,7 @@ export function EarningsSummaryView({
   quarterlyMovingAverageSeries = [],
   segmentQuarterlySeries = [],
   segmentQuarterlyMovingAverageSeries = [],
+  segmentQuarterlyContext,
   fcfMovingAveragePoints = [],
   fcfFinancialAdjustedMovingAveragePoints,
   fcfReceivablesFinancialAdjustedMovingAveragePoints,
@@ -50,6 +55,17 @@ export function EarningsSummaryView({
   segmentComposition,
   description,
 }: EarningsSummaryViewProps) {
+  const segmentCharts = segmentQuarterlySeries.map((item) => (
+    <QuarterlyChart
+      key={item.key}
+      series={item}
+      movingAveragePoints={
+        segmentQuarterlyMovingAverageSeries.find(({ key }) => key === item.key)?.points
+      }
+      includeMethodology={!segmentQuarterlyContext}
+    />
+  ));
+
   return (
     <section aria-labelledby="earnings-summary-heading" className="section">
       <h2 id="earnings-summary-heading" className="sectionTitle">
@@ -71,15 +87,28 @@ export function EarningsSummaryView({
             }
           />
         ))}
-        {segmentQuarterlySeries.map((item) => (
-          <QuarterlyChart
-            key={item.key}
-            series={item}
-            movingAveragePoints={
-              segmentQuarterlyMovingAverageSeries.find(({ key }) => key === item.key)?.points
-            }
-          />
-        ))}
+        {segmentQuarterlySeries.length > 0 ? (
+          segmentQuarterlyContext ? (
+            <section
+              aria-labelledby="segment-quarterly-heading"
+              className={styles.segmentQuarterlyGroup}
+            >
+              <div
+                className={styles.segmentQuarterlyContext}
+              >
+                <h3 id="segment-quarterly-heading">セグメント別Non-GAAP営業利益</h3>
+                <p className={styles.segmentQuarterlyWarning}>{segmentQuarterlyContext.warning}</p>
+                <details className={styles.description}>
+                  <summary>算出方法と補足</summary>
+                  <p>{segmentQuarterlyContext.methodology}</p>
+                </details>
+              </div>
+              <div className={styles.segmentQuarterlyCharts}>{segmentCharts}</div>
+            </section>
+          ) : (
+            segmentCharts
+          )
+        ) : null}
         <FcfChart
           series={fcfSeries}
           movingAveragePoints={fcfMovingAveragePoints}

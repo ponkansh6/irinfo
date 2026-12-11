@@ -21,6 +21,7 @@ export { formatCompactTick, formatTick, getQuarterlyAxisScale } from "./quarterl
 type QuarterlyChartProps = {
   series: QuarterlyChartSeries<string>;
   movingAveragePoints?: readonly QuarterlyMovingAveragePoint<string>[];
+  includeMethodology?: boolean;
 };
 
 const VIEW_WIDTH = 720;
@@ -33,7 +34,11 @@ const BAR_WIDTH = 40;
 const GROUP_GAP = 18;
 const QUARTER_LABELS = ["Q1", "Q2", "Q3", "Q4"] as const;
 
-export function QuarterlyChart({ series, movingAveragePoints }: QuarterlyChartProps) {
+export function QuarterlyChart({
+  series,
+  movingAveragePoints,
+  includeMethodology = true,
+}: QuarterlyChartProps) {
   const [mode, setMode] = useState<ChartViewMode>("quarterly");
   const [svgElement, setSvgElement] = useState<SVGSVGElement | null>(null);
   useChartVisibility(svgElement);
@@ -77,9 +82,11 @@ export function QuarterlyChart({ series, movingAveragePoints }: QuarterlyChartPr
     `単位: ${series.unit}`,
     isMovingAverage
       ? "算出方法: 直近4四半期の単独実績の平均値"
-      : `算出方法: ${series.note}`,
-    latestNote,
-  ].join("。");
+      : includeMethodology
+        ? `算出方法: ${series.note}`
+        : null,
+    includeMethodology ? latestNote : null,
+  ].filter((item): item is string => item !== null).join("。");
 
   return (
     <figure className={styles.figure}>
@@ -254,8 +261,12 @@ export function QuarterlyChart({ series, movingAveragePoints }: QuarterlyChartPr
         </svg>
       </div>
       <figcaption className={styles.caption}>
-        {series.label}（単位: {series.unit}）・
-        {isMovingAverage ? "直近4四半期の単独実績の平均" : series.note}　{latestNote}
+        {series.label}（単位: {series.unit}）
+        {isMovingAverage
+          ? `・直近4四半期の単独実績の平均${includeMethodology ? `　${latestNote}` : ""}`
+          : includeMethodology
+            ? `・${series.note}　${latestNote}`
+            : null}
       </figcaption>
       <div className={styles.visuallyHidden}>
         <table>
@@ -279,8 +290,12 @@ export function QuarterlyChart({ series, movingAveragePoints }: QuarterlyChartPr
           <tfoot>
             <tr>
               <td colSpan={2}>
-                <span>単位: {series.unit}</span>・
-                {isMovingAverage ? "直近4四半期の単独実績の平均" : series.note}
+                <span>単位: {series.unit}</span>
+                {isMovingAverage
+                  ? "・直近4四半期の単独実績の平均"
+                  : includeMethodology
+                    ? `・${series.note}`
+                    : null}
               </td>
             </tr>
           </tfoot>

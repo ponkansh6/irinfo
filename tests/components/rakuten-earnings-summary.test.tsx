@@ -5,18 +5,23 @@ import { companyPageEntries } from "@/lib/data/companies/company-registry";
 
 const rakuten = companyPageEntries.find((entry) => entry.slug === "rakuten")!;
 
-function renderRakuten() {
+function renderCompany(entry = rakuten) {
   return render(
     <EarningsSummaryView
-      summary={rakuten.summary}
-      quarterlySeries={rakuten.earnings.quarterlySeries}
-      fcfSeries={rakuten.earnings.fcfSeries}
-      segmentQuarterlySeries={rakuten.earnings.segmentQuarterlySeries}
-      segmentQuarterlyMovingAverageSeries={rakuten.earnings.segmentQuarterlyMovingAverageSeries}
-      segmentComposition={rakuten.earnings.segmentComposition}
-      description={rakuten.earnings.description}
+      summary={entry.summary}
+      quarterlySeries={entry.earnings.quarterlySeries}
+      fcfSeries={entry.earnings.fcfSeries}
+      segmentQuarterlySeries={entry.earnings.segmentQuarterlySeries}
+      segmentQuarterlyMovingAverageSeries={entry.earnings.segmentQuarterlyMovingAverageSeries}
+      segmentQuarterlyContext={entry.earnings.segmentQuarterlyContext}
+      segmentComposition={entry.earnings.segmentComposition}
+      description={entry.earnings.description}
     />,
   );
+}
+
+function renderRakuten() {
+  return renderCompany(rakuten);
 }
 
 describe("EarningsSummaryView（楽天）", () => {
@@ -29,6 +34,7 @@ describe("EarningsSummaryView（楽天）", () => {
       "売上収益",
       "営業利益",
       "親会社の所有者に帰属する四半期利益",
+      "セグメント別Non-GAAP営業利益",
       "インターネットサービス Non-GAAP営業利益",
       "フィンテック Non-GAAP営業利益",
       "モバイル Non-GAAP営業利益",
@@ -90,6 +96,43 @@ describe("EarningsSummaryView（楽天）", () => {
       within(revenueTable).getByRole("rowheader", { name: "2026年12月期Q3" }),
     ).toBeInTheDocument();
     expect(within(revenueTable).getByText("697,066百万円")).toBeInTheDocument();
+  });
+
+  it("セグメント共通の注意と算出方法を一度だけ示し、NTTには適用しない", () => {
+    const { container } = renderRakuten();
+    const segmentHeading = screen.getByRole("heading", {
+      level: 3,
+      name: "セグメント別Non-GAAP営業利益",
+    });
+    const segmentSection = segmentHeading.closest("section");
+    expect(segmentSection).not.toBeNull();
+
+    const comparisonNote =
+      "FY25はAI費用配賦を遡及修正しています。FY26のポイント事業の一部移管はFY25に反映されていないため、年度をまたぐ比較に注意してください。";
+    expect(within(segmentSection as HTMLElement).getAllByText(comparisonNote, { exact: true })).toHaveLength(1);
+
+    const calculationDetails = within(segmentSection as HTMLElement).getByText("算出方法と補足").closest("details");
+    expect(calculationDetails).not.toBeNull();
+    expect(calculationDetails).not.toHaveAttribute("open");
+    expect(within(calculationDetails as HTMLElement).getByText(/公式データシートに記載された四半期単独値/)).toBeInTheDocument();
+    expect(within(calculationDetails as HTMLElement).getByText(/丸めにより決算短信と1百万円差/)).toBeInTheDocument();
+
+    const segmentFigures = Array.from(segmentSection!.querySelectorAll("figure"));
+    expect(segmentFigures).toHaveLength(3);
+    for (const figure of segmentFigures) {
+      const description = figure.querySelector("svg desc")?.textContent ?? "";
+      const caption = figure.querySelector("figcaption")?.textContent ?? "";
+      expect(description).not.toContain("公式データシートに記載された四半期単独値");
+      expect(description).not.toContain("FY25はAI費用配賦を遡及修正しています");
+      expect(caption).not.toContain("公式データシートの四半期単独Non-GAAP営業利益");
+    }
+    expect(container.textContent?.match(/公式データシートに記載された四半期単独値/g)).toHaveLength(1);
+  });
+
+  it("共通の楽天セグメント注記をNTTには適用しない", () => {
+    renderCompany(companyPageEntries.find((entry) => entry.slug === "ntt")!);
+    expect(screen.queryByRole("heading", { level: 3, name: "セグメント別Non-GAAP営業利益" })).not.toBeInTheDocument();
+    expect(screen.queryByText("算出方法と補足", { exact: true })).not.toBeInTheDocument();
   });
 
   it("説明文と図表注記が12月期・Q3までの楽天表記になる", () => {
