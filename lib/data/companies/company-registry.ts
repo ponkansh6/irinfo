@@ -40,6 +40,10 @@ import {
 } from "./rakuten-quarterly";
 import { rakutenSegmentCompositionView } from "./rakuten-segments";
 import { rakutenPresentationComparison } from "./rakuten-presentation-comparison";
+import {
+  rakutenSegmentQuarterlySeries,
+  rakutenSegmentQuarterlyMovingAverageSeries,
+} from "./rakuten-segment-quarterly";
 
 export type CompanyPageEntry = {
   slug: string;
@@ -105,6 +109,8 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       quarterlySeries: rakutenQuarterlySeries,
       fcfSeries: getRakutenFreeCashFlowSeries(),
       quarterlyMovingAverageSeries: rakutenQuarterlyMovingAverageSeries,
+      segmentQuarterlySeries: rakutenSegmentQuarterlySeries,
+      segmentQuarterlyMovingAverageSeries: rakutenSegmentQuarterlyMovingAverageSeries,
       fcfMovingAveragePoints: getRakutenFreeCashFlowMovingAverageSeries(),
       fcfReceivablesFinancialAdjustedMovingAveragePoints:
         getRakutenReceivablesFinancialAdjustedFreeCashFlowMovingAverageSeries(),
@@ -112,7 +118,7 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       segmentComposition: rakutenSegmentCompositionView,
       description: {
         periodRange:
-          "主要4指標の2024年12月期Q1〜2026年12月期Q3までの四半期単独値と、2025年12月期第3四半期と2026年12月期第3四半期のセグメント構成前年同期比比較を表示しています。",
+          "主要4指標と主要3セグメントの2024年12月期Q1〜2026年12月期Q3までの四半期単独値を表示しています。セグメント指標は非IFRSのNon-GAAP営業利益（セグメント損益）で、公式データシートの単独値を使い累計差分は行っていません。FY25はAI費用配賦の遡及修正後、FY26はポイント事業の一部移管後の値ですが、FY25には移管が遡及されていないため、FY25/26をまたぐ比較には注意してください。FY26Q3のインターネットサービスはデータシートの丸めにより決算短信掲載値と1百万円差があり、データシート値を使用しています。",
         latestNote: "2026年12月期はQ3まで公表済みです。",
       },
     },

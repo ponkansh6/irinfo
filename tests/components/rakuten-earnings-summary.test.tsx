@@ -11,6 +11,8 @@ function renderRakuten() {
       summary={rakuten.summary}
       quarterlySeries={rakuten.earnings.quarterlySeries}
       fcfSeries={rakuten.earnings.fcfSeries}
+      segmentQuarterlySeries={rakuten.earnings.segmentQuarterlySeries}
+      segmentQuarterlyMovingAverageSeries={rakuten.earnings.segmentQuarterlyMovingAverageSeries}
       segmentComposition={rakuten.earnings.segmentComposition}
       description={rakuten.earnings.description}
     />,
@@ -27,15 +29,18 @@ describe("EarningsSummaryView（楽天）", () => {
       "売上収益",
       "営業利益",
       "親会社の所有者に帰属する四半期利益",
+      "インターネットサービス Non-GAAP営業利益",
+      "フィンテック Non-GAAP営業利益",
+      "モバイル Non-GAAP営業利益",
       "フリーキャッシュフロー",
       "セグメント構成前年同期比比較",
       "当期の収益から営業利益まで",
       "当期の営業利益から帰属利益まで",
     ]);
-    expect(screen.getAllByRole("table")).toHaveLength(7);
+    expect(screen.getAllByRole("table")).toHaveLength(10);
     const figures = Array.from(container.querySelectorAll("figure"));
-    const operatingTable = within(figures[5]!).getByRole("table");
-    const attributableTable = within(figures[6]!).getByRole("table");
+    const operatingTable = within(figures[8]!).getByRole("table");
+    const attributableTable = within(figures[9]!).getByRole("table");
     const operatingRows = Array.from(operatingTable.querySelectorAll<HTMLTableRowElement>("tbody tr"));
     const attributableRows = Array.from(attributableTable.querySelectorAll<HTMLTableRowElement>("tbody tr"));
     expect(operatingRows.map((row) => row.cells[1]?.textContent)).toEqual([
@@ -119,15 +124,23 @@ describe("EarningsSummaryView（楽天）", () => {
     expect(container.textContent).not.toContain("外部顧客合計");
   });
 
-  it("出典は楽天の短信11件に dedup され、取得日が表示される", () => {
+  it("出典は楽天の短信と公式データシート12件に dedup され、取得日が表示される", () => {
     const { container } = renderRakuten();
     const sourceLists = screen.getAllByRole("list", { name: "出典" });
     expect(sourceLists).toHaveLength(1);
     const links = within(sourceLists[0]!).getAllByRole("link");
-    expect(links).toHaveLength(11);
+    expect(links).toHaveLength(12);
     for (const link of links) {
       expect(link.getAttribute("href")).toContain("corp.rakuten.co.jp");
     }
+    expect(
+      within(sourceLists[0]!).getByRole("link", {
+        name: "2026年12月期 第3四半期決算データシート（四半期Non-GAAP営業利益。FY26Q3ネットは短信と1百万円差）",
+      }),
+    ).toHaveAttribute(
+      "href",
+      "https://corp.rakuten.co.jp/investors/assets/doc/documents/26Q3Datasheet.xlsx",
+    );
     expect(container.textContent).toContain("取得日: 2026-11-29");
   });
 });

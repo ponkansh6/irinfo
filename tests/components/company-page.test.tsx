@@ -91,6 +91,35 @@ describe("CompanyPage", () => {
     })).toHaveTextContent("281,768.25");
   });
 
+  it("楽天の3セグメントNon-GAAP営業利益を四半期別と4期MAで切り替える", async () => {
+    render(await CompanyPage({ params: Promise.resolve({ slug: "rakuten" }) }));
+
+    const internetFigure = screen.getByRole("heading", {
+      name: "インターネットサービス Non-GAAP営業利益",
+      level: 3,
+    }).closest("figure")!;
+    expect(within(internetFigure).getByRole("table", {
+      name: /インターネットサービス Non-GAAP営業利益の四半期別業績/,
+    })).toHaveTextContent("10,478");
+
+    fireEvent.click(within(internetFigure).getByRole("tab", { name: "4期MA" }));
+    expect(within(internetFigure).getByRole("tab", { name: "4期MA" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(within(internetFigure).getByRole("table", {
+      name: /インターネットサービス Non-GAAP営業利益の4期移動平均/,
+    })).toHaveTextContent("16,456.75");
+
+    const mobileFigure = screen.getByRole("heading", {
+      name: "モバイル Non-GAAP営業利益",
+      level: 3,
+    }).closest("figure")!;
+    expect(within(mobileFigure).getByRole("table", {
+      name: /モバイル Non-GAAP営業利益の四半期別業績/,
+    })).toHaveTextContent("-28,658");
+  });
+
   it("provides in-page links to each existing section heading", async () => {
     const { container } = render(
       await CompanyPage({ params: Promise.resolve({ slug: "ntt" }) }),

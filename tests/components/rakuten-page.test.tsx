@@ -20,7 +20,7 @@ describe("CompanyPage（楽天）", () => {
     expect(
       screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
     ).toEqual(["業績グラフ", "前期と当期の見解"]);
-    expect(screen.getAllByRole("table")).toHaveLength(7);
+    expect(screen.getAllByRole("table")).toHaveLength(10);
 
     expect(container.textContent).toContain("通期黒字化を目指す新ガイダンス");
     expect(container.textContent).toContain("フィンテック再編が10月1日に完了");
