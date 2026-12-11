@@ -1,9 +1,32 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import CompanyPage from "@/app/companies/[slug]/page";
 import { nttPresentation } from "@/lib/data/companies/ntt";
 
 describe("CompanyPage", () => {
+  it("keeps reference information closed until requested, then exposes the ticker and IR link", async () => {
+    const { container } = render(
+      await CompanyPage({ params: Promise.resolve({ slug: "ntt" }) }),
+    );
+    const referenceDetails = container.querySelector<HTMLDetailsElement>(
+      "details.companyReference",
+    );
+
+    expect(referenceDetails).not.toBeNull();
+    expect(referenceDetails?.open).toBe(false);
+
+    const summary = within(referenceDetails as HTMLElement).getByText("参考情報");
+    fireEvent.click(summary);
+
+    expect(referenceDetails?.open).toBe(true);
+    expect(referenceDetails).toHaveTextContent("証券コード: 9432");
+    expect(
+      within(referenceDetails as HTMLElement).getByRole("link", {
+        name: "公式IRページ（新しいタブで開く）",
+      }),
+    ).toHaveAttribute("href", "https://group.ntt/jp/ir/");
+  });
+
   it("shows the earnings summary and comparison sections, without presentation h2 section", async () => {
     const { container } = render(await CompanyPage({ params: Promise.resolve({ slug: "ntt" }) }));
 
@@ -12,7 +35,7 @@ describe("CompanyPage", () => {
         .getAllByRole("heading", { level: 2 })
         .map((heading) => heading.textContent),
     ).toEqual([
-      "決算概要",
+      "業績グラフ",
       "前期と当期の見解",
     ]);
     expect(screen.queryByRole("heading", { name: "決算プレゼンテーション", level: 2 })).toBeNull();
@@ -42,7 +65,7 @@ describe("CompanyPage", () => {
     );
     const navigation = screen.getByRole("navigation", { name: "ページ内目次" });
     const expectedSections = [
-      ["決算概要", "earnings-summary-heading"],
+      ["グラフ", "earnings-summary-heading"],
       ["前期と当期の見解", "presentation-comparison-heading"],
     ];
 

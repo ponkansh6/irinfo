@@ -19,7 +19,7 @@ describe("CompanyPage（楽天）", () => {
     expect(container.textContent).toContain("証券コード: 4755");
     expect(
       screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
-    ).toEqual(["決算概要", "前期と当期の見解"]);
+    ).toEqual(["業績グラフ", "前期と当期の見解"]);
     expect(screen.getAllByRole("table")).toHaveLength(7);
 
     expect(container.textContent).toContain("通期黒字化を目指す新ガイダンス");

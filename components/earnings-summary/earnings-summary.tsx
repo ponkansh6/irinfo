@@ -47,15 +47,14 @@ export function EarningsSummaryView({
   return (
     <section aria-labelledby="earnings-summary-heading" className="section">
       <h2 id="earnings-summary-heading" className="sectionTitle">
-        決算概要
+        業績グラフ
       </h2>
-      <p className={styles.period}>
-        {summary.period.label}
-        {summary.period.isCumulative ? "（累計）" : ""}
-      </p>
-      <p className={styles.description}>
-        {description.periodRange} {description.latestNote}
-      </p>
+      <details className={styles.description}>
+        <summary>対象期間と最新の開示状況</summary>
+        <p>
+          {description.periodRange} · {description.latestNote}
+        </p>
+      </details>
       <div className={styles.chartList}>
         {quarterlySeries.map((item) => (
           <QuarterlyChart

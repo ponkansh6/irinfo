@@ -51,22 +51,11 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
           <span>{entry.company.name}</span>
           <span className="companyTitleSuffix">{entry.period.label} 決算概要</span>
         </h1>
-        <p className="metaRow">
-          <span>証券コード: {entry.company.ticker}</span>
-          <a
-            href={entry.company.officialIrUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="公式IRページ（新しいタブで開く）"
-          >
-            公式IRページ
-          </a>
-        </p>
       </div>
       <nav className="sectionNav" aria-label="ページ内目次">
         <ul>
           <li>
-            <a href="#earnings-summary-heading">決算概要</a>
+            <a href="#earnings-summary-heading">グラフ</a>
           </li>
           <li>
             <a href="#presentation-comparison-heading">前期と当期の見解</a>
@@ -94,6 +83,20 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
         comparison={entry.comparison}
         presentation={entry.presentation}
       />
+      <details className="companyReference">
+        <summary>参考情報</summary>
+        <div className="companyReferenceDetails">
+          <span>証券コード: {entry.company.ticker}</span>
+          <a
+            href={entry.company.officialIrUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="公式IRページ（新しいタブで開く）"
+          >
+            公式IRページ
+          </a>
+        </div>
+      </details>
     </main>
   );
 }
