@@ -41,7 +41,18 @@ describe("CompanyPage", () => {
     expect(screen.queryByRole("heading", { name: "決算プレゼンテーション", level: 2 })).toBeNull();
     expect(screen.queryByText("通期業績予想")).toBeNull();
     expect(screen.queryByText("配当")).toBeNull();
-    expect(screen.getAllByRole("table")).toHaveLength(7);
+    expect(screen.getAllByRole("table")).toHaveLength(10);
+
+    for (const label of [
+      "総合ICTセグメント 営業利益",
+      "グローバル・ソリューションセグメント 営業利益",
+      "地域通信セグメント 営業利益",
+    ]) {
+      const figure = screen.getByRole("heading", { name: label, level: 3 }).closest("figure");
+      expect(figure).toBeInTheDocument();
+      expect(within(figure as HTMLElement).getByRole("tab", { name: "四半期" })).toBeInTheDocument();
+      expect(within(figure as HTMLElement).getByRole("tab", { name: "4期MA" })).toBeInTheDocument();
+    }
 
     // 決算概要の出典が details アコーディオン内にある
     const earningsSummarySection = container.querySelector("section:has(#earnings-summary-heading)");
@@ -57,6 +68,27 @@ describe("CompanyPage", () => {
     expect(
       screen.getByRole("link", { name: "公式資料を開く（PDF）" }),
     ).toHaveAttribute("href", nttPresentation.documentUrl);
+  });
+
+  it("NTTの主要3セグメント営業利益グラフを四半期別と4期MAで切り替える", async () => {
+    render(await CompanyPage({ params: Promise.resolve({ slug: "ntt" }) }));
+
+    const ictFigure = screen.getByRole("heading", {
+      name: "総合ICTセグメント 営業利益",
+      level: 3,
+    }).closest("figure")!;
+    expect(within(ictFigure).getByRole("table", {
+      name: /総合ICTセグメント 営業利益の四半期別業績/,
+    })).toHaveTextContent("277,959");
+
+    fireEvent.click(within(ictFigure).getByRole("tab", { name: "4期MA" }));
+    expect(within(ictFigure).getByRole("tab", { name: "4期MA" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(within(ictFigure).getByRole("table", {
+      name: /総合ICTセグメント 営業利益の4期移動平均/,
+    })).toHaveTextContent("281,768.25");
   });
 
   it("provides in-page links to each existing section heading", async () => {

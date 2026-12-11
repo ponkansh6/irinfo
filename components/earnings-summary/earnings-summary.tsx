@@ -8,6 +8,8 @@ import type {
   QuarterlySeries,
   FcfSeries,
   QuarterlyMovingAverageSeries,
+  QuarterlyChartMovingAverageSeries,
+  QuarterlyChartSeries,
   FcfMovingAveragePoint,
   FcfFinancialAdjustmentScope,
 } from "@/lib/data/quarterly";
@@ -19,6 +21,8 @@ type EarningsSummaryViewProps = {
   quarterlySeries: readonly QuarterlySeries<string>[];
   fcfSeries: FcfSeries<string>;
   quarterlyMovingAverageSeries?: readonly QuarterlyMovingAverageSeries<string>[];
+  segmentQuarterlySeries?: readonly QuarterlyChartSeries<string>[];
+  segmentQuarterlyMovingAverageSeries?: readonly QuarterlyChartMovingAverageSeries<string>[];
   fcfMovingAveragePoints?: readonly FcfMovingAveragePoint<string>[];
   fcfFinancialAdjustedMovingAveragePoints?: readonly FcfMovingAveragePoint<string>[];
   fcfReceivablesFinancialAdjustedMovingAveragePoints?: readonly FcfMovingAveragePoint<string>[];
@@ -36,6 +40,8 @@ export function EarningsSummaryView({
   quarterlySeries,
   fcfSeries,
   quarterlyMovingAverageSeries = [],
+  segmentQuarterlySeries = [],
+  segmentQuarterlyMovingAverageSeries = [],
   fcfMovingAveragePoints = [],
   fcfFinancialAdjustedMovingAveragePoints,
   fcfReceivablesFinancialAdjustedMovingAveragePoints,
@@ -65,6 +71,15 @@ export function EarningsSummaryView({
             }
           />
         ))}
+        {segmentQuarterlySeries.map((item) => (
+          <QuarterlyChart
+            key={item.key}
+            series={item}
+            movingAveragePoints={
+              segmentQuarterlyMovingAverageSeries.find(({ key }) => key === item.key)?.points
+            }
+          />
+        ))}
         <FcfChart
           series={fcfSeries}
           movingAveragePoints={fcfMovingAveragePoints}
@@ -79,6 +94,7 @@ export function EarningsSummaryView({
         <SourceList
           sources={[
             ...quarterlySeries.flatMap((series) => series.sources),
+            ...(segmentQuarterlySeries[0]?.sources ?? []),
             ...fcfSeries.sources,
             ...movingAverageSources,
             segmentComposition.source,

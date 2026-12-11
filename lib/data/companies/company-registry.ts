@@ -3,6 +3,8 @@ import type {
   QuarterlySeries,
   FcfSeries,
   QuarterlyMovingAverageSeries,
+  QuarterlyChartMovingAverageSeries,
+  QuarterlyChartSeries,
   FcfMovingAveragePoint,
   FcfFinancialAdjustmentScope,
 } from "@/lib/data/quarterly";
@@ -22,6 +24,10 @@ import {
   nttQuarterlyMovingAverageSources,
 } from "./ntt-quarterly";
 import { nttSegmentCompositionView } from "./ntt-segments";
+import {
+  nttSegmentQuarterlySeries,
+  nttSegmentQuarterlyMovingAverageSeries,
+} from "./ntt-segment-quarterly";
 
 import { rakutenCompany, rakutenEarningsSummary, rakutenPresentation } from "./rakuten";
 import {
@@ -46,6 +52,8 @@ export type CompanyPageEntry = {
     quarterlySeries: readonly QuarterlySeries<string>[];
     fcfSeries: FcfSeries<string>;
     quarterlyMovingAverageSeries: readonly QuarterlyMovingAverageSeries<string>[];
+    segmentQuarterlySeries?: readonly QuarterlyChartSeries<string>[];
+    segmentQuarterlyMovingAverageSeries?: readonly QuarterlyChartMovingAverageSeries<string>[];
     fcfMovingAveragePoints: readonly FcfMovingAveragePoint<string>[];
     fcfFinancialAdjustedMovingAveragePoints?: readonly FcfMovingAveragePoint<string>[];
     fcfReceivablesFinancialAdjustedMovingAveragePoints?: readonly FcfMovingAveragePoint<string>[];
@@ -71,6 +79,8 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       quarterlySeries: nttQuarterlySeries,
       fcfSeries: getFreeCashFlowSeries(),
       quarterlyMovingAverageSeries: nttQuarterlyMovingAverageSeries,
+      segmentQuarterlySeries: nttSegmentQuarterlySeries,
+      segmentQuarterlyMovingAverageSeries: nttSegmentQuarterlyMovingAverageSeries,
       fcfMovingAveragePoints: getFreeCashFlowMovingAverageSeries(),
       fcfFinancialAdjustedMovingAveragePoints:
         getNttReceivablesBankAdjustedFreeCashFlowMovingAverageSeries(),

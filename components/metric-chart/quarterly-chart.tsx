@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import type {
+  QuarterlyChartSeries,
   QuarterlyMovingAveragePoint,
-  QuarterlySeries,
 } from "@/lib/data/quarterly";
 import { formatAmount } from "@/lib/format/number";
 import { ChartViewTabs, type ChartViewMode } from "./chart-view-tabs";
@@ -19,7 +19,7 @@ import { useChartVisibility } from "./use-chart-visibility";
 export { formatCompactTick, formatTick, getQuarterlyAxisScale } from "./quarterly-axis";
 
 type QuarterlyChartProps = {
-  series: QuarterlySeries<string>;
+  series: QuarterlyChartSeries<string>;
   movingAveragePoints?: readonly QuarterlyMovingAveragePoint<string>[];
 };
 

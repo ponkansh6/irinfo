@@ -154,6 +154,34 @@ export type QuarterlyMovingAverageSeries<PId extends string = QuarterPeriodId> =
   points: readonly QuarterlyMovingAveragePoint<PId>[];
 };
 
+export type QuarterlyChartMovingAverageSeries<PId extends string = string> = {
+  key: string;
+  label: string;
+  unit: "百万円";
+  points: readonly QuarterlyMovingAveragePoint<PId>[];
+};
+
+/** Minimal shape accepted by the quarterly chart, including series with missing quarters. */
+export type QuarterlyChartPoint<PId extends string = string> = {
+  periodId: PId;
+  label: string;
+  fiscalYear: number;
+  quarter: 1 | 2 | 3 | 4;
+  value: number | null;
+  unit: "百万円";
+};
+
+export type QuarterlyChartSeries<PId extends string = string> = {
+  key: string;
+  label: string;
+  unit: "百万円";
+  points: readonly QuarterlyChartPoint<PId>[];
+  note: string;
+  chart: QuarterlyChartConfig;
+  latestNote: string;
+  sources?: readonly SourceRef[];
+};
+
 export type FcfMovingAveragePoint<PId extends string = QuarterPeriodId> = {
   periodId: PId;
   label: string;
