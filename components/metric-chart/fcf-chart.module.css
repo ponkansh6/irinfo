@@ -45,15 +45,6 @@
   margin: 0;
 }
 
-.latestPeriodNote {
-  margin: calc(var(--space-3) * -1) 0 0;
-  color: var(--color-muted);
-  font-size: 0.8125rem;
-  line-height: 1.4;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
 .grid {
   stroke: color-mix(in srgb, var(--color-ink) 35%, var(--color-surface));
   stroke-width: 1;

@@ -150,9 +150,6 @@ export function QuarterlyChart({
               </text>
             );
           })}
-          <text className={styles.groupNote} x={PLOT_RIGHT} y={30} textAnchor="end">
-            {latestNote}
-          </text>
           {ticks.map((tick) => {
             const y = yOf(tick);
             return (
@@ -260,14 +257,6 @@ export function QuarterlyChart({
           })}
         </svg>
       </div>
-      <figcaption className={styles.caption}>
-        {series.label}（単位: {series.unit}）
-        {isMovingAverage
-          ? `・直近4四半期の単独実績の平均${includeMethodology ? `　${latestNote}` : ""}`
-          : includeMethodology
-            ? `・${series.note}　${latestNote}`
-            : null}
-      </figcaption>
       <div className={styles.visuallyHidden}>
         <table>
           <caption>

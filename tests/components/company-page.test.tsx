@@ -290,7 +290,7 @@ describe("CompanyPage", () => {
     const capitalSection = container.querySelector<HTMLElement>("#capital-quarterly-heading")?.parentElement?.parentElement;
 
     expect(capitalSection).toBeInTheDocument();
-    expect(capitalSection).toHaveTextContent("2025年度Q2までは銀行連結前");
+    expect(capitalSection).toHaveTextContent("2025年度Q2まで銀行連結前");
     expect(capitalSection).toHaveTextContent("2025年度Q3以降は金融事業を除く");
     expect(capitalSection).toHaveTextContent("カード事業などを含む");
     expect(capitalSection).toHaveTextContent("参考値");

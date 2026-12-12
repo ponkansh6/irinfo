@@ -176,11 +176,11 @@ describe("FcfChart", () => {
     ).toHaveLength(10);
   });
 
-  it("8. キャプションは算出方法と設備投資棒の符号だけを簡潔に説明する", () => {
+  it("8. キャプションはFCFの式と設備投資の表示符号だけを簡潔に説明する", () => {
     const { container } = render(<FcfChart series={fcfSeries} />);
     const caption = container.querySelector("figcaption");
     expect(caption?.textContent?.trim()).toBe(
-      "FCFは営業CFから設備投資額を差し引いて算出。設備投資の棒は算出に使う設備投資額の符号を反転して表示。",
+      "FCF＝営業CF－設備投資額。設備投資は符号を反転して表示。",
     );
     expect(caption?.textContent).not.toContain("百万円");
     expect(caption?.textContent).not.toContain("2026年度はQ2まで公表済み");
@@ -202,7 +202,7 @@ describe("FcfChart", () => {
     expect(description).not.toContain("2026年度はQ2まで公表済み");
   });
 
-  it("10. 単位はSVG内、最終公表期はfigure内のSVG外に一度ずつ表示する", () => {
+  it("10. 単位はSVG内に表示し、最新公表期をキャプションに重ねない", () => {
     const { container } = render(<FcfChart series={fcfSeries} />);
     const figure = container.querySelector("figure");
     expect(figure).not.toBeNull();
@@ -211,8 +211,7 @@ describe("FcfChart", () => {
     const latestPeriodNotes = Array.from(figure?.querySelectorAll("p") ?? []).filter(
       (text) => text.textContent?.trim() === "2026年度はQ2まで公表済み",
     );
-    expect(latestPeriodNotes).toHaveLength(1);
-    expect(latestPeriodNotes[0]).toBeVisible();
+    expect(latestPeriodNotes).toHaveLength(0);
     expect(figure?.querySelector("svg")?.textContent).not.toContain(
       "2026年度はQ2まで公表済み",
     );

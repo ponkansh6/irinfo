@@ -95,7 +95,8 @@ describe("CompanyPage（楽天）", () => {
     const capitalSection = container.querySelector<HTMLElement>("#capital-quarterly-heading")?.parentElement?.parentElement;
 
     expect(capitalSection).toBeInTheDocument();
-    expect(capitalSection).toHaveTextContent("2024年12月期Q1〜2026年12月期Q3の各四半期末残高");
+    expect(capitalSection).toHaveTextContent("金融事業を除く参考値");
+    expect(capitalSection).toHaveTextContent("四半期末残高");
     expect(capitalSection).toHaveTextContent("金融事業を除く");
     expect(capitalSection).toHaveTextContent("証券・カード・銀行事業の借入金、銀行預金、リース負債等を含まず");
     expect(capitalSection).toHaveTextContent("会社公表の非金融事業総有利子負債");

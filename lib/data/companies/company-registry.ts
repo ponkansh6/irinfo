@@ -112,13 +112,13 @@ export type CompanyPageEntry = {
     };
     expenseQuarterlyContext?: {
       heading: string;
-      warning: string;
-      methodology: string;
+      warning?: string;
+      methodology?: string;
     };
     segmentQuarterlyContext?: {
       heading: string;
-      warning: string;
-      methodology: string;
+      warning?: string;
+      methodology?: string;
     };
     fcfMovingAveragePoints: readonly FcfMovingAveragePoint<string>[];
     fcfFinancialAdjustedMovingAveragePoints?: readonly FcfMovingAveragePoint<string>[];
@@ -128,7 +128,7 @@ export type CompanyPageEntry = {
     segmentComposition: SegmentCompositionView<SegmentKey | RakutenSegmentKey>;
     description: {
       periodRange: string;
-      latestNote: string;
+      methodology: string;
     };
   };
 };
@@ -156,25 +156,20 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       capitalSources: nttCapitalCharts.sources,
       capitalContext: {
         heading: "投下資本の内訳",
-        warning: "2025年度Q2までは銀行連結前の連結値（カード事業などを含む）、2025年度Q3以降は金融事業を除く有利子負債を表示しています。自己資本は全期間で金融事業を含む連結値です。",
+        warning: "有利子負債は2025年度Q2まで銀行連結前（カード事業などを含む）、Q3以降は金融事業を除く値です。自己資本は全期間で金融事業を含みます。",
         methodology:
-          "有利子負債は2025年度Q2まで銀行連結前の連結貸借対照表の短期・長期借入債務合計、2025年度Q3以降は金融事業を除く残高です。2025年度Q3は連結有利子負債から資料記載の金融事業額を差し引いた参考値です。2025年度Q4以降は会社公表値で、2025年度Q4と2026年度Q1は事業運営体制変更を反映した再分類参考値です。自己資本は金融事業を含む連結貸借対照表の株主資本合計です。単位は百万円です。",
+          "いずれも四半期末残高です。有利子負債は2025年度Q2まで銀行連結前の連結貸借対照表の短期・長期借入債務合計、2025年度Q3以降は金融事業を除く残高です。2025年度Q3は連結有利子負債から資料記載の金融事業額を差し引いた参考値です。2025年度Q4以降は会社公表値で、2025年度Q4と2026年度Q1は事業運営体制変更を反映した再分類参考値です。自己資本は金融事業を含む連結貸借対照表の株主資本合計です。",
       },
       earningsAdjustmentQuarterlyContext: {
         heading: "金融収益費用・法人税等の四半期推移",
-        warning: "2024年度Q1〜2026年度Q2を表示しています。調整後支払利息（推計）は営業CF調整の支払利息から推定したリース負債金利を控除した参考値です。四半期リース金利は有価証券報告書の年額を4等分し、2026年度は2025年度額を仮置きしています。金融事業を含む連結CF項目を用いた推計で、非金融事業の現金支払利息の実績ではありません。",
-        methodology: "各科目の累計値から単独四半期値を算出します。金融収益・費用と法人税等は帰属利益への符号付き寄与額（百万円）です。調整後支払利息（推計）は、営業CF調整項目の支払利息の累計差分から、年次リース負債金利費用を四等分した推計額を控除します。4期MAは直近4四半期の単独値の等重み平均です。",
+        warning: "調整後支払利息は営業CF調整の支払利息から推定リース負債金利を控除した参考値です。",
+        methodology: "金融収益・費用と法人税等は帰属利益への符号付き寄与額です。調整後支払利息は非金融事業の現金支払利息の実績ではありません。リース金利は有価証券報告書の年額を4等分し、2026年度は2025年度額を仮置きしています。金融事業を含む連結CF項目に基づきます。",
       },
       expenseQuarterlyContext: {
         heading: "営業費用の四半期推移",
-        warning: "人件費・減価償却費及び除却費・経費を表示しています。2026年度はQ2まで公表済みです。",
-        methodology: "Q1は累計値、Q2以降は当該累計値から直前四半期までの累計値を差し引いています。4期MAは連続する四半期単独値の等重み平均です。",
       },
       segmentQuarterlyContext: {
         heading: "セグメント別営業利益",
-        warning: "2026年度はQ2まで公表済みです。",
-        methodology:
-          "Q1は累計営業利益を表示し、Q2以降は同一年度の直前四半期までの累計値との差から四半期単独値を算出しています。4期MAは四半期単独値の直近4期平均です。",
       },
       fcfMovingAveragePoints: getFreeCashFlowMovingAverageSeries(),
       fcfFinancialAdjustedMovingAveragePoints:
@@ -183,9 +178,8 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       movingAverageSources: nttQuarterlyMovingAverageSources,
       segmentComposition: nttSegmentCompositionView,
       description: {
-        periodRange:
-          "主要4指標の2024年度Q1〜2026年度Q2までの四半期単独値と、2025年度 第2四半期と2026年度 第2四半期のセグメント構成前年同期比比較を表示しています。",
-        latestNote: "2026年度はQ2まで公表済みです。",
+        periodRange: "対象期間は2024年度Q1〜2026年度Q2です。",
+        methodology: "損益・営業費用・セグメント利益はQ1が累計値、Q2以降は直前四半期までの累計値との差です。",
       },
     },
   },
@@ -211,19 +205,18 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       capitalSources: rakutenCapitalCharts.sources,
       capitalContext: {
         heading: "投下資本の内訳",
-        warning: "有利子負債は金融事業を除く参考値です。自己資本は金融事業を含む連結値です。2024年12月期Q1〜2026年12月期Q3の各四半期末残高を表示しています。",
+        warning: "有利子負債は金融事業を除く参考値です。自己資本は金融事業を含む連結値です。いずれも四半期末残高です。",
         methodology:
           "有利子負債は連結貸借対照表の社債及び借入金のみを使用した参考値です。証券・カード・銀行事業の借入金、銀行預金、リース負債等を含まず、会社公表の非金融事業総有利子負債（社債及び借入金＋リース負債）とは範囲が異なります。自己資本は金融事業を含む連結貸借対照表の親会社所有者帰属持分です。単位は百万円です。",
       },
       earningsAdjustmentQuarterlyContext: {
         heading: "金融収益費用・法人税等の四半期推移",
-        warning: "2024年Q1〜2026年Q3を表示しています。調整後支払利息（推計）は金融費用の支払利息からLyft関連金利とリース負債金利を控除した参考値です。四半期リース金利は年額を4等分し、2026年は2025年額を仮置き、Lyft関連金利は2026年を0と仮定しています。非金融事業の現金支払利息の実績ではありません。",
-        methodology: "金融収益・費用と法人税等は累計値から単独四半期値を算出した帰属利益への符号付き寄与額（百万円）です。調整後支払利息は各四半期の支払利息とLyft関連金利の累計差分から単独額を算出し、推定した四半期リース金利を控除しています。4期MAは直近4四半期の単独値の等重み平均です。",
+        warning: "調整後支払利息は支払利息からLyft関連金利と推定リース負債金利を控除した参考値です。",
+        methodology: "金融収益・費用と法人税等は帰属利益への符号付き寄与額です。調整後支払利息は非金融事業の現金支払利息の実績ではありません。リース金利は年額を4等分し、2026年は2025年額を仮置きしています。Lyft関連金利は2026年を0と仮定しています。",
       },
       expenseQuarterlyContext: {
         heading: "営業費用の四半期推移",
-        warning: "原価・人件費・減価償却費・広告など販促を表示しています。2026年12月期はQ3まで公表済みです。",
-        methodology: "Q1は累計値、Q2以降は当該累計値から直前四半期までの累計値を差し引いています。4期MAは連続する四半期単独値の等重み平均で、窓内に欠損があれば表示しません。費用は負値で表示しています。",
+        methodology: "費用は負値で表示します。欠損を含む4期MAは表示しません。",
       },
       segmentQuarterlyContext: {
         heading: "セグメント別Non-GAAP営業利益",
@@ -238,9 +231,8 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       movingAverageSources: rakutenQuarterlyMovingAverageSources,
       segmentComposition: rakutenSegmentCompositionView,
       description: {
-        periodRange:
-          "主要4指標と主要3セグメントの2024年12月期Q1〜2026年12月期Q3までの四半期単独値を表示しています。",
-        latestNote: "2026年12月期はQ3まで公表済みです。",
+        periodRange: "対象期間は2024年12月期Q1〜2026年12月期Q3です。",
+        methodology: "損益・営業費用はQ1が累計値、Q2以降は直前四半期までの累計値との差です。セグメント損益は公式データシートの四半期単独値です。",
       },
     },
   },

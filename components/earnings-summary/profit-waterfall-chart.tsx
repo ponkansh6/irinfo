@@ -115,6 +115,11 @@ function ProfitWaterfallFigure({
     candidateItems!.every((item) => Number.isFinite(item.value)) &&
     candidateItems!.reduce((sum, item) => sum + item.value, 0) === difference;
   const items = itemsMatchDifference ? candidateItems : undefined;
+  const caption = !items
+    ? "内訳がないため、区間差額をまとめて表示しています。"
+    : stage === "attributable" && items.some((item) => item.label === "持分関連")
+      ? "「持分関連」は持分法損益と非支配持分への利益配分の合計です。"
+      : null;
   const group = stage === "operating" ? "収益→営業利益" : "営業利益→帰属利益";
   const steps: WaterfallStep[] = [
     {
@@ -278,14 +283,7 @@ function ProfitWaterfallFigure({
           })}
         </ol>
       </div>
-      <figcaption className={styles.caption}>
-        {items
-          ? "金額は決算短信の開示科目に基づいています。"
-          : "内訳が確認できないため、区間差額をまとめて表示しています。"}
-        {stage === "attributable" && items?.some((item) => item.label === "持分関連")
-          ? "「持分関連」は持分法損益と非支配持分への利益配分をまとめています。"
-          : null}
-      </figcaption>
+      {caption ? <figcaption className={styles.caption}>{caption}</figcaption> : null}
       <div className={styles.visuallyHidden}>
         <table>
           <caption>{summary.period.label} {title}、単位: {unitName}</caption>

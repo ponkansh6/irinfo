@@ -134,7 +134,6 @@ export function FcfChart({
     { label: "2025", suffix: "年度", startIndex: 4, endIndex: 8 },
     { label: "2026", suffix: "年度", startIndex: 8, endIndex: series.points.length },
   ];
-  const latestNote = series.latestNote ?? series.chart?.latestNote ?? "2026年度はQ2まで公表済み";
   const rangeLabel = series.chart?.rangeLabel ?? "2024年度Q1〜2026年度Q2";
   const slotWidth =
     (PLOT_RIGHT - PLOT_LEFT - GROUP_GAP * (yearGroups.length - 1)) / series.points.length;
@@ -268,7 +267,6 @@ export function FcfChart({
           receivablesFinancialAdjustedLabel="調整後4期MA"
         />
       ) : null}
-      <p className={styles.latestPeriodNote}>{latestNote}</p>
       <div
         ref={viewportRef}
         id={hasAnyMovingAverage ? `${chartId}-panel` : undefined}
@@ -572,14 +570,14 @@ export function FcfChart({
       </div>
       <figcaption className={styles.caption}>
         {isBankAdjustedMovingAverage
-          ? "営業債権及びその他の債権、非流動の携帯端末等割賦債権、銀行連結後の貸出金・預金・借入金の増減額を符号付きで連結営業CFから控除。通常の請求・回収による債権の変動も含みます。FCFは調整後営業CFから連結設備投資を差し引いて算出。"
+          ? "連結営業CFから営業債権及びその他の債権、非流動の携帯端末等割賦債権、銀行連結後の貸出金・預金・借入金の増減を符号付きで控除。通常の請求・回収による債権変動も含みます。FCF＝調整後営業CF－連結設備投資額。"
           : isReceivablesFinancialAdjustedMovingAverage
-            ? "営業債権と銀行・カード・証券のCF6項目を符号付きで連結営業CFから控除。通常の請求・回収による債権の変動も含みます。FCFは調整後営業CFから連結設備投資を差し引いて算出。"
+            ? "連結営業CFから営業債権と銀行・カード・証券のCF6項目を符号付きで控除。通常の請求・回収による債権変動も含みます。FCF＝調整後営業CF－連結設備投資額。"
             : isFinancialAdjustedMovingAverage
               ? "連結営業CFから銀行・カード・証券のCF6項目を控除。設備投資は連結値で、支出額の符号を反転して表示。"
-            : isMovingAverage
-              ? "設備投資は符号を反転して表示。"
-              : "FCFは営業CFから設備投資額を差し引いて算出。設備投資の棒は算出に使う設備投資額の符号を反転して表示。"}
+              : isMovingAverage
+                ? "設備投資は符号を反転して表示。"
+                : "FCF＝営業CF－設備投資額。設備投資は符号を反転して表示。"}
       </figcaption>
       <div className={styles.visuallyHidden}>
         <table>

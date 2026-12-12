@@ -64,14 +64,15 @@ describe("QuarterlyChart", () => {
     expect(x[8]! - x[7]!).toBeGreaterThan(x[1]! - x[0]!);
   });
 
-  it("年度Group見出しが3つあり、2026年度がQ2までであることを示す", () => {
+  it("年度見出しと最終期を軸と説明で示し、重複注記を表示しない", () => {
     const { container } = render(<QuarterlyChart series={revenue} />);
     const texts = ticksOf(container);
     for (const label of ["2024年度", "2025年度", "2026年度"]) {
       expect(texts.filter((text) => text === label)).toHaveLength(1);
     }
-    expect(texts.join(" ")).toContain("2026年度はQ2まで公表済み");
-    expect(container.textContent).toContain("2026年度はQ2まで公表済み");
+    expect(texts).toContain("Q2");
+    expect(texts.join(" ")).not.toContain("2026年度はQ2まで公表済み");
+    expect(container.querySelector("svg desc")?.textContent).toContain("2026年度はQ2まで公表済み");
   });
 
   it("x軸に年度と四半期の2段ラベルがあり、色以外でも判別できる", () => {
@@ -225,15 +226,13 @@ describe("QuarterlyChart", () => {
     ).toBeInTheDocument();
   });
 
-  it("キャプションには単位と算出方法の短い注記のみを表示し、出典リストを繰り返さない", () => {
+  it("タイトルとSVG説明に指標名・期間・単位・算出方法を含み、表示キャプションを重ねない", () => {
     const { container } = render(<QuarterlyChart series={revenue} />);
-    const caption = container.querySelector("figcaption")!;
-    expect(caption.textContent).toContain("単位: 百万円");
-    expect(caption.textContent).toContain("累計値の差し引き");
-    expect(caption.textContent).not.toContain("https://");
-    expect(caption.textContent).not.toContain("2024年度 第1四半期決算短信");
-    expect(caption.textContent).not.toContain("2026-11-26");
-    expect(caption.querySelectorAll("a")).toHaveLength(0);
+    expect(container.querySelector("figcaption")).toBeNull();
+    expect(container.querySelector("svg title")?.textContent).toContain("営業収益");
+    const description = container.querySelector("svg desc")?.textContent ?? "";
+    expect(description).toContain("単位: 百万円");
+    expect(description).toContain("累計値の差し引き");
   });
 
   it("4期移動平均タブは表示値を切り替え、別チャートの選択状態と独立する", () => {

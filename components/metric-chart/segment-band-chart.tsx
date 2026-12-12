@@ -174,8 +174,6 @@ export function SegmentBandChart({ composition }: SegmentBandChartProps) {
   const legendItems = current.segments;
   const revenueLabel = composition.display?.labels?.revenue ?? "営業収益";
   const profitLabel = composition.display?.labels?.profit ?? "営業利益";
-  const captionRevenueLabel = composition.display?.labels?.captionRevenue ?? "営業収益";
-  const captionProfitLabel = composition.display?.labels?.captionProfit ?? "セグメント利益";
   const revenueNote = composition.display?.notes?.revenueNote !== undefined
     ? composition.display.notes.revenueNote
     : "営業収益は外部顧客向けの金額です。利益の棒はセグメント利益合計で、消去額を含みません。";
@@ -210,7 +208,6 @@ export function SegmentBandChart({ composition }: SegmentBandChartProps) {
         })}
       </ul>
       <figcaption className={styles.caption}>
-        <p>{captionRevenueLabel}と{captionProfitLabel}を前年同期と比較します。</p>
         <details className={styles.details}>
           <summary className={styles.detailsSummary}>詳細と注釈</summary>
           <div className={styles.detailsContent}>

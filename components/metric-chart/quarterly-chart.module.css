@@ -68,7 +68,6 @@
 .quarterLabel,
 .shortLabel,
 .groupLabel,
-.groupNote,
 .unitLabel {
   fill: var(--color-muted);
   font-family: var(--font-sans);
@@ -83,10 +82,6 @@
 .groupLabel {
   fill: var(--color-ink);
   font-weight: 600;
-}
-
-.groupNote {
-  font-size: 10px;
 }
 
 .unitLabel {
@@ -111,16 +106,6 @@
 
 .bar2026 {
   fill: var(--color-accent);
-}
-
-.caption {
-  color: var(--color-muted);
-  font-size: 0.875rem;
-  line-height: 1.6;
-}
-
-.caption a {
-  font-size: 0.875rem;
 }
 
 .visuallyHidden {
@@ -152,8 +137,7 @@
   }
 
   .yearTickLabel,
-  .quarterLabel,
-  .groupNote {
+  .quarterLabel {
     display: none;
   }
 
@@ -229,7 +213,6 @@
   .quarterLabel,
   .shortLabel,
   .groupLabel,
-  .groupNote,
   .unitLabel {
     fill: CanvasText;
   }

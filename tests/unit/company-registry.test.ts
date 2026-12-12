@@ -24,7 +24,9 @@ describe("companyPageEntries", () => {
     expect(ntt.earnings.quarterlySeries[0]!.points).toHaveLength(10);
     expect(ntt.earnings.fcfSeries.points).toHaveLength(10);
     expect(ntt.earnings.description.periodRange).toContain("2024年度Q1〜2026年度Q2");
-    expect(ntt.earnings.description.latestNote).toBe("2026年度はQ2まで公表済みです。");
+    expect(ntt.earnings.description.periodRange).not.toContain("公表済み");
+    expect(ntt.earnings.description.methodology).toContain("Q1が累計値");
+    expect(ntt.earnings.description.methodology).toContain("Q2以降は直前四半期までの累計値との差");
   });
 
   it("楽天 entry は楽天のデータ一式を参照する", () => {
@@ -38,7 +40,8 @@ describe("companyPageEntries", () => {
     expect(rakuten.earnings.fcfSeries.points).toHaveLength(11);
     expect(rakuten.earnings.segmentComposition.periods).toHaveLength(2);
     expect(rakuten.earnings.description.periodRange).toContain("2024年12月期Q1〜2026年12月期Q3");
-    expect(rakuten.earnings.description.latestNote).toBe("2026年12月期はQ3まで公表済みです。");
+    expect(rakuten.earnings.description.periodRange).not.toContain("公表済み");
+    expect(rakuten.earnings.description.methodology).toContain("公式データシート");
   });
 
   it("会社間で出典URLが交差しない", () => {

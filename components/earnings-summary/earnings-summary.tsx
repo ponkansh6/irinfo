@@ -42,13 +42,13 @@ type EarningsSummaryViewProps = {
   };
   segmentQuarterlyContext?: {
     heading: string;
-    warning: string;
-    methodology: string;
+    warning?: string;
+    methodology?: string;
   };
   expenseQuarterlyContext?: {
     heading: string;
-    warning: string;
-    methodology: string;
+    warning?: string;
+    methodology?: string;
   };
   fcfMovingAveragePoints?: readonly FcfMovingAveragePoint<string>[];
   fcfFinancialAdjustedMovingAveragePoints?: readonly FcfMovingAveragePoint<string>[];
@@ -58,7 +58,7 @@ type EarningsSummaryViewProps = {
   segmentComposition: SegmentCompositionView<string>;
   description: {
     periodRange: string;
-    latestNote: string;
+    methodology: string;
   };
 };
 
@@ -125,9 +125,9 @@ export function EarningsSummaryView({
         業績グラフ
       </h2>
       <details className={styles.description}>
-        <summary>対象期間と最新の開示状況</summary>
+        <summary>対象期間と算出方法</summary>
         <p>
-          {description.periodRange} · {description.latestNote}
+          {description.periodRange} {description.methodology} 4期MAは直近4四半期の単独値の平均です。
         </p>
       </details>
       <div className={styles.chartList}>
@@ -148,11 +148,15 @@ export function EarningsSummaryView({
             >
               <div className={styles.segmentQuarterlyContext}>
                 <h3 id="segment-quarterly-heading">{segmentQuarterlyContext.heading}</h3>
-                <p className={styles.segmentQuarterlyWarning}>{segmentQuarterlyContext.warning}</p>
-                <details className={styles.description}>
-                  <summary>算出方法と補足</summary>
-                  <p>{segmentQuarterlyContext.methodology}</p>
-                </details>
+                {segmentQuarterlyContext.warning ? (
+                  <p className={styles.segmentQuarterlyWarning}>{segmentQuarterlyContext.warning}</p>
+                ) : null}
+                {segmentQuarterlyContext.methodology ? (
+                  <details className={styles.description}>
+                    <summary>算出方法と補足</summary>
+                    <p>{segmentQuarterlyContext.methodology}</p>
+                  </details>
+                ) : null}
               </div>
               <div className={styles.segmentQuarterlyCharts}>{segmentCharts}</div>
             </section>
@@ -165,17 +169,15 @@ export function EarningsSummaryView({
               <h3 id="expense-quarterly-heading">
                 {expenseQuarterlyContext?.heading ?? "営業費用の四半期推移"}
               </h3>
-              <p className={styles.segmentQuarterlyWarning}>
-                {expenseQuarterlyContext?.warning ??
-                  "人件費・減価償却費及び除却費・経費を表示しています。2026年度はQ2まで公表済みです。"}
-              </p>
-              <details className={styles.description}>
-                <summary>算出方法と補足</summary>
-                <p>
-                  {expenseQuarterlyContext?.methodology ??
-                    "Q1は累計値、Q2以降は当四半期までの累計値から直前四半期までの累計値を差し引いています。4期MAは連続する四半期単独値の等重み平均です。"}
-                </p>
-              </details>
+              {expenseQuarterlyContext?.warning ? (
+                <p className={styles.segmentQuarterlyWarning}>{expenseQuarterlyContext.warning}</p>
+              ) : null}
+              {expenseQuarterlyContext?.methodology ? (
+                <details className={styles.description}>
+                  <summary>算出方法と補足</summary>
+                  <p>{expenseQuarterlyContext.methodology}</p>
+                </details>
+              ) : null}
             </div>
             <div className={styles.segmentQuarterlyCharts}>{expenseCharts}</div>
           </section>
