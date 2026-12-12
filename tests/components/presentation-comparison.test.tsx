@@ -32,19 +32,36 @@ describe("PresentationComparison", () => {
       nttPresentation.documentUrl,
     );
     expect(within(details as HTMLElement).getByRole("heading", { name: "見解とトピックの出典" })).toBeInTheDocument();
-    expect(within(details as HTMLElement).getAllByRole("link").length).toBeGreaterThan(1);
+    const sourceLinks = within(details as HTMLElement).getAllByRole("link").map((link) => link.getAttribute("href"));
+    for (const { current } of presentationComparison) {
+      expect(sourceLinks).toContain(current.source.url);
+      for (const source of current.additionalSources ?? []) {
+        expect(sourceLinks).toContain(source.url);
+      }
+    }
     expect(container.textContent).not.toContain("当期（当期）");
+    expect(screen.getAllByRole("heading", { level: 5 }).length).toBeGreaterThan(2);
+    expect(container.textContent).toContain(presentationComparison[0].current.lead[0].text);
   });
 
-  it("楽天の当期説明は事業上の背景を示し、図表で説明する利益ブリッジを繰り返さない", () => {
+  it("楽天の構造化説明と質疑応答を含む出典を表示する", () => {
     const { container } = render(
       <PresentationComparison comparison={rakutenPresentationComparison} presentation={rakutenPresentation} />,
     );
 
-    expect(container.textContent).toContain("インターネットサービス");
-    expect(container.textContent).not.toContain("金融損益");
-    expect(container.textContent).not.toContain("税金費用");
+    expect(screen.getAllByRole("heading", { level: 5 }).length).toBeGreaterThan(2);
+    expect(container.textContent).toContain(rakutenPresentationComparison[0].current.lead[0].text);
     expect(container.textContent).not.toContain("今後の予想スタンス");
-    expect(container.textContent).not.toContain("通期黒字化を目指す新ガイダンス");
+
+    const details = screen.getByText("参考資料").closest("details");
+    expect(details).not.toBeNull();
+    fireEvent.click(within(details as HTMLElement).getByText("参考資料"));
+    const sourceLinks = within(details as HTMLElement).getAllByRole("link").map((link) => link.getAttribute("href"));
+    for (const { current } of rakutenPresentationComparison) {
+      expect(sourceLinks).toContain(current.source.url);
+      for (const source of current.additionalSources ?? []) {
+        expect(sourceLinks).toContain(source.url);
+      }
+    }
   });
 });

@@ -5,6 +5,9 @@ export const PRESENTATION_COMPARISON_SOURCE_URLS = {
   current: "https://group.ntt/jp/ir/library/presentation/2026/261104.pdf",
   currentConference:
     "https://group.ntt/jp/corporate/press_conference/2026/11/261104.html",
+  currentQa: "https://ntt-ir.webcdn.stream.ne.jp/20261104/text/jp/Gx82rKWa/index.html",
+  currentTranscript:
+    "https://earningsapi.io/transcripts/ntt-inc_9432_earnings_call_transcript_2026-11-04",
 } as const;
 
 export const RAKUTEN_PRESENTATION_COMPARISON_SOURCE_URLS = {
@@ -44,12 +47,27 @@ export function structuredStatement(entry: StructuredStatementShape): string {
 
 export function createPresentationComparisonSchema<TSource extends string = "2026-11-26">(
   retrievedAtLiteral: TSource = "2026-11-26" as TSource,
+  additionalRetrievedAtByUrl: Readonly<Record<string, string>> = {},
 ) {
-  const sourceRefSchema = z.object({
+  const sourceRefBaseSchema = z.object({
     label: z.string().min(1),
     url: httpUrlSchema,
-    retrievedAt: z.literal(retrievedAtLiteral),
     docType: z.enum(["決算短信", "決算説明資料", "その他"]).optional(),
+  });
+  const sourceRefSchema = sourceRefBaseSchema.extend({
+    retrievedAt: z.literal(retrievedAtLiteral),
+  });
+  const additionalSourceRefSchema = sourceRefBaseSchema.extend({
+    retrievedAt: z.string(),
+  }).superRefine((source, ctx) => {
+    const expectedRetrievedAt = additionalRetrievedAtByUrl[source.url] ?? retrievedAtLiteral;
+    if (source.retrievedAt !== expectedRetrievedAt) {
+      ctx.addIssue({
+        code: "custom",
+        message: `出典URLに登録された取得日（${expectedRetrievedAt}）と一致しません`,
+        path: ["retrievedAt"],
+      });
+    }
   });
 
   const comparisonEntrySchema = z
@@ -62,7 +80,7 @@ export function createPresentationComparisonSchema<TSource extends string = "202
       blocks: z.array(statementBlockSchema),
       source: sourceRefSchema,
       note: z.string().min(1).optional(),
-      additionalSources: z.array(sourceRefSchema).optional(),
+      additionalSources: z.array(additionalSourceRefSchema).optional(),
     })
     .strict()
     .superRefine((entry, ctx) => {
@@ -90,8 +108,13 @@ export function createPresentationComparisonSchema<TSource extends string = "202
   });
 }
 
-export const presentationComparisonSchema = createPresentationComparisonSchema("2026-11-26");
-export const rakutenPresentationComparisonSchema = createPresentationComparisonSchema("2026-11-29");
+export const presentationComparisonSchema = createPresentationComparisonSchema("2026-11-26", {
+  [PRESENTATION_COMPARISON_SOURCE_URLS.currentQa]: "2026-12-12",
+  [PRESENTATION_COMPARISON_SOURCE_URLS.currentTranscript]: "2026-12-12",
+});
+export const rakutenPresentationComparisonSchema = createPresentationComparisonSchema("2026-11-29", {
+  "https://corp.rakuten.co.jp/investors/assets/doc/documents/26Q3tanshin_J.pdf": "2026-12-12",
+});
 
 export type SourceRef<TSource extends string = "2026-11-26"> = {
   label: string;
@@ -123,14 +146,78 @@ const currentConferenceSource: SourceRef = {
   retrievedAt: "2026-11-26",
 };
 
-const stanceOnResultsParagraphs = [
-  "前年度のデータセンターREIT化による一時利益の反動が、当期の減益要因となった。会社はその反動を除けばグローバル・ソリューション事業も増益基調と説明している。",
-  "ドコモでは顧客一人あたりの収入改善と携帯電話番号持ち運び制度での契約純増が続き、モバイル通信収入を支えた。",
+const currentQaSource: SourceRef<string> = {
+  label: "2026年度第2四半期決算説明会 質疑応答",
+  url: PRESENTATION_COMPARISON_SOURCE_URLS.currentQa,
+  retrievedAt: "2026-12-12",
+  docType: "その他",
+};
+
+const currentTranscriptSource: SourceRef<string> = {
+  label: "2026年度第2四半期決算説明会トランスクリプト（EarningsAPI、非公式）",
+  url: PRESENTATION_COMPARISON_SOURCE_URLS.currentTranscript,
+  retrievedAt: "2026-12-12",
+  docType: "その他",
+};
+
+const stanceOnResultsLead =
+  "ドコモの回復が総合ICT事業を支えた一方、グローバル・ソリューション事業では前年の一時利益の反動が大きく、連結では減益となった。";
+
+const stanceOnResultsBlocks = [
+  {
+    label: "調整後の増益は下期も続くか",
+    paragraphs: [
+      "前年度のデータセンターREIT化に伴う利益の反動が減益の主因となった。会社はこの影響を除けば増益基調と説明しているが、案件構成で成長率が振れ、顧客との関係から下期の詳細をまだ開示できないとしている。",
+    ],
+  },
+  {
+    label: "ドコモの顧客基盤と収入",
+    paragraphs: [
+      "ドコモ MAXなどの料金プランを通じて顧客単価が改善し、他社からの契約流入も通信収入を支えた。",
+    ],
+  },
+  {
+    label: "通信事業を支える金融サービス",
+    paragraphs: [
+      "通信品質の改善や顧客獲得に費用がかかるなか、金融を中心とするスマートライフ事業の成長が総合ICT事業の収益を補った。",
+    ],
+  },
 ];
 
-const topicsParagraphs = [
-  "GPUaaSやStarlink Directの国際ローミングなど、中期経営戦略に沿ったサービス展開が進んだ。",
-  "金融事業はNTTドコモ・フィナンシャルグループ体制へ移行し、事業運営を再編した。",
+const topicsLead =
+  "質疑応答では、通信事業の回復を継続的な利益成長につなげられるか、またデータセンター移管益が今後も続くかが焦点となった。";
+
+const topicsBlocks = [
+  {
+    label: "販促費を抑えながら契約純増を維持できるか",
+    paragraphs: [
+      "ドコモは顧客単価とMNP純増の改善を進めている。会社は前年を大きく上回る販促費を想定していないと説明したが、競合の施策と下期の市場環境を見極めるとしており、獲得効率の改善が定着したかは今後の確認点となる。",
+    ],
+  },
+  {
+    label: "料金改定はコスト増を補えるか",
+    paragraphs: [
+      "質疑応答で経営陣は、料金改定の背景にコスト上昇への対応を挙げた。通信量の増加に備えてネットワーク品質改善への投資も増やしており、値上げ分がそのまま利益増になる構造ではない。",
+    ],
+  },
+  {
+    label: "データセンター移管益は来期も続くか",
+    paragraphs: [
+      "当期にも移管益が含まれていた。質疑応答では翌年度以降の具体的な移管計画は示されず、調整後の増益を毎期続く成長と同一視できない。",
+    ],
+  },
+  {
+    label: "金融事業の運営をどう再編するか",
+    paragraphs: [
+      "NTTドコモ・フィナンシャルグループ体制へ移行し、金融サービスの事業運営を再編した。",
+    ],
+  },
+  {
+    label: "AI・衛星通信サービスをどう広げるか",
+    paragraphs: [
+      "GPUaaSやStarlink Directの国際ローミングなど、中期経営戦略に沿ったサービス展開が進んだ。",
+    ],
+  },
 ];
 
 export const presentationComparison: PresentationComparison = presentationComparisonSchema.parse([
@@ -141,15 +228,14 @@ export const presentationComparison: PresentationComparison = presentationCompar
       term: "current",
       termLabel: "当期",
       periodLabel: "2026年度第2四半期",
-      statement: stanceOnResultsParagraphs.join(""),
-      blocks: [
-        {
-          label: "当期の業績要因",
-          paragraphs: stanceOnResultsParagraphs.map((paragraph) => [text(paragraph)]),
-        },
-      ],
+      statement: stanceOnResultsLead + stanceOnResultsBlocks.flatMap((block) => block.paragraphs).join(""),
+      lead: [text(stanceOnResultsLead)],
+      blocks: stanceOnResultsBlocks.map((block) => ({
+        label: block.label,
+        paragraphs: block.paragraphs.map((paragraph) => [text(paragraph)]),
+      })),
       source: currentSource,
-      additionalSources: [currentConferenceSource],
+      additionalSources: [currentConferenceSource, currentQaSource, currentTranscriptSource],
     },
   },
   {
@@ -159,14 +245,14 @@ export const presentationComparison: PresentationComparison = presentationCompar
       term: "current",
       termLabel: "当期",
       periodLabel: "2026年度第2四半期",
-      statement: topicsParagraphs.join(""),
-      blocks: [
-        {
-          paragraphs: [],
-          items: topicsParagraphs.map((paragraph) => [text(paragraph)]),
-        },
-      ],
+      statement: topicsLead + topicsBlocks.flatMap((block) => block.paragraphs).join(""),
+      lead: [text(topicsLead)],
+      blocks: topicsBlocks.map((block) => ({
+        label: block.label,
+        paragraphs: block.paragraphs.map((paragraph) => [text(paragraph)]),
+      })),
       source: currentSource,
+      additionalSources: [currentQaSource, currentTranscriptSource, currentConferenceSource],
     },
   },
 ]);

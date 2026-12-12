@@ -66,6 +66,9 @@ function ComparisonTerm({ entry, viewpointId }: ComparisonTermProps) {
       <h4 className={styles.termTitle}>
         {entry.termLabel}（{entry.periodLabel}）
       </h4>
+      {entry.lead.length > 0 ? (
+        <p className={styles.lead}>{renderSegments(entry.lead)}</p>
+      ) : null}
       {entry.blocks.map((block, blockIndex) => (
         <div className={styles.block} key={blockIndex}>
           {block.label ? <h5 className={styles.blockTitle}>{block.label}</h5> : null}

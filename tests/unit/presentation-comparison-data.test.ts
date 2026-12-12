@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  PRESENTATION_COMPARISON_SOURCE_URLS as URLS,
   presentationComparison,
   presentationComparisonSchema,
   structuredStatement,
@@ -23,6 +24,23 @@ describe("presentationComparison データ", () => {
       expect(current.source.url).toMatch(/^https:\/\/group\.ntt\//);
       expect(current.source.retrievedAt).toBe("2026-11-26");
       expect(structuredStatement(current)).toBe(current.statement);
+      expect(current.lead.length).toBeGreaterThan(0);
+      expect(current.blocks.length).toBeGreaterThan(1);
+      expect(current.blocks.every(({ label }) => Boolean(label))).toBe(true);
+    }
+  });
+
+  it("追加資料の公式質疑と書き起こしのURL・取得日を保持する", () => {
+    const expectedSources = [
+      { url: URLS.currentQa, retrievedAt: "2026-12-12" },
+      { url: URLS.currentTranscript, retrievedAt: "2026-12-12" },
+    ];
+
+    for (const { current } of presentationComparison) {
+      const additionalSources = current.additionalSources ?? [];
+      for (const expectedSource of expectedSources) {
+        expect(additionalSources).toContainEqual(expect.objectContaining(expectedSource));
+      }
     }
   });
 
@@ -30,6 +48,10 @@ describe("presentationComparison データ", () => {
     const invalidDate = structuredClone(presentationComparison);
     invalidDate[0].current.source.retrievedAt = "2026-11-25" as "2026-11-26";
     expect(presentationComparisonSchema.safeParse(invalidDate).success).toBe(false);
+
+    const invalidAdditionalDate = structuredClone(presentationComparison);
+    invalidAdditionalDate[0].current.additionalSources![1]!.retrievedAt = "2026-12-11" as "2026-11-26";
+    expect(presentationComparisonSchema.safeParse(invalidAdditionalDate).success).toBe(false);
 
     const invalidStatement = structuredClone(presentationComparison);
     invalidStatement[0].current.statement += "追記";
