@@ -41,7 +41,7 @@ describe("CompanyPage", () => {
     expect(screen.queryByRole("heading", { name: "決算プレゼンテーション", level: 2 })).toBeNull();
     expect(screen.queryByText("通期業績予想")).toBeNull();
     expect(screen.queryByText("配当")).toBeNull();
-    expect(screen.getAllByRole("table")).toHaveLength(10);
+    expect(screen.getAllByRole("table")).toHaveLength(13);
 
     for (const label of [
       "総合ICTセグメント 営業利益",
@@ -89,6 +89,48 @@ describe("CompanyPage", () => {
     expect(within(ictFigure).getByRole("table", {
       name: /総合ICTセグメント 営業利益の4期移動平均/,
     })).toHaveTextContent("281,768.25");
+  });
+
+  it("NTTの営業費用3科目を四半期別と4期MAで表示する", async () => {
+    render(await CompanyPage({ params: Promise.resolve({ slug: "ntt" }) }));
+
+    const expectedFigures = [
+      {
+        label: "人件費",
+        quarterlyValue: "-785,500",
+        movingAverageValue: "-803,721.75",
+      },
+      {
+        label: "減価償却費・除却費",
+        quarterlyValue: "-458,076",
+        movingAverageValue: "-477,691.25",
+      },
+      {
+        label: "経費",
+        quarterlyValue: "-1,571,049",
+        movingAverageValue: "-1,801,979.5",
+      },
+    ];
+
+    for (const { label, quarterlyValue, movingAverageValue } of expectedFigures) {
+      const figure = screen.getByRole("heading", { name: label, level: 3 }).closest("figure")!;
+      const quarterlyTable = within(figure).getByRole("table", {
+        name: new RegExp(`${label}の四半期別業績`),
+      });
+      expect(quarterlyTable).toHaveTextContent(quarterlyValue);
+      expect(within(figure).getByRole("tab", { name: "四半期" })).toBeInTheDocument();
+
+      fireEvent.click(within(figure).getByRole("tab", { name: "4期MA" }));
+      expect(within(figure).getByRole("tab", { name: "4期MA" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+      expect(
+        within(figure).getByRole("table", {
+          name: new RegExp(`${label}の4期移動平均`),
+        }),
+      ).toHaveTextContent(movingAverageValue);
+    }
   });
 
   it("楽天の3セグメントNon-GAAP営業利益を四半期別と4期MAで切り替える", async () => {

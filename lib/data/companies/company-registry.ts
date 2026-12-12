@@ -28,6 +28,10 @@ import {
   nttSegmentQuarterlySeries,
   nttSegmentQuarterlyMovingAverageSeries,
 } from "./ntt-segment-quarterly";
+import {
+  nttCostQuarterlySeries,
+  nttCostQuarterlyMovingAverageSeries,
+} from "./ntt-cost-quarterly";
 
 import { rakutenCompany, rakutenEarningsSummary, rakutenPresentation } from "./rakuten";
 import {
@@ -58,6 +62,8 @@ export type CompanyPageEntry = {
     quarterlyMovingAverageSeries: readonly QuarterlyMovingAverageSeries<string>[];
     segmentQuarterlySeries?: readonly QuarterlyChartSeries<string>[];
     segmentQuarterlyMovingAverageSeries?: readonly QuarterlyChartMovingAverageSeries<string>[];
+    expenseQuarterlySeries?: readonly QuarterlyChartSeries<string>[];
+    expenseQuarterlyMovingAverageSeries?: readonly QuarterlyChartMovingAverageSeries<string>[];
     segmentQuarterlyContext?: {
       heading: string;
       warning: string;
@@ -90,6 +96,8 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       quarterlyMovingAverageSeries: nttQuarterlyMovingAverageSeries,
       segmentQuarterlySeries: nttSegmentQuarterlySeries,
       segmentQuarterlyMovingAverageSeries: nttSegmentQuarterlyMovingAverageSeries,
+      expenseQuarterlySeries: nttCostQuarterlySeries,
+      expenseQuarterlyMovingAverageSeries: nttCostQuarterlyMovingAverageSeries,
       segmentQuarterlyContext: {
         heading: "セグメント別営業利益",
         warning: "2026年度はQ2まで公表済みです。",

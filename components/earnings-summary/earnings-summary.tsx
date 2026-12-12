@@ -23,6 +23,8 @@ type EarningsSummaryViewProps = {
   quarterlyMovingAverageSeries?: readonly QuarterlyMovingAverageSeries<string>[];
   segmentQuarterlySeries?: readonly QuarterlyChartSeries<string>[];
   segmentQuarterlyMovingAverageSeries?: readonly QuarterlyChartMovingAverageSeries<string>[];
+  expenseQuarterlySeries?: readonly QuarterlyChartSeries<string>[];
+  expenseQuarterlyMovingAverageSeries?: readonly QuarterlyChartMovingAverageSeries<string>[];
   segmentQuarterlyContext?: {
     heading: string;
     warning: string;
@@ -47,6 +49,8 @@ export function EarningsSummaryView({
   quarterlyMovingAverageSeries = [],
   segmentQuarterlySeries = [],
   segmentQuarterlyMovingAverageSeries = [],
+  expenseQuarterlySeries = [],
+  expenseQuarterlyMovingAverageSeries = [],
   segmentQuarterlyContext,
   fcfMovingAveragePoints = [],
   fcfFinancialAdjustedMovingAveragePoints,
@@ -64,6 +68,16 @@ export function EarningsSummaryView({
         segmentQuarterlyMovingAverageSeries.find(({ key }) => key === item.key)?.points
       }
       includeMethodology={!segmentQuarterlyContext}
+    />
+  ));
+  const expenseCharts = expenseQuarterlySeries.map((item) => (
+    <QuarterlyChart
+      key={item.key}
+      series={item}
+      movingAveragePoints={
+        expenseQuarterlyMovingAverageSeries.find(({ key }) => key === item.key)?.points
+      }
+      includeMethodology={false}
     />
   ));
 
@@ -110,6 +124,21 @@ export function EarningsSummaryView({
             segmentCharts
           )
         ) : null}
+        {expenseCharts.length > 0 ? (
+          <section aria-labelledby="expense-quarterly-heading" className={styles.segmentQuarterlyGroup}>
+            <div className={styles.segmentQuarterlyContext}>
+              <h3 id="expense-quarterly-heading">営業費用の四半期推移</h3>
+              <p className={styles.segmentQuarterlyWarning}>
+                人件費・減価償却費及び除却費・経費を表示しています。2026年度はQ2まで公表済みです。
+              </p>
+              <details className={styles.description}>
+                <summary>算出方法と補足</summary>
+                <p>Q1は累計値、Q2以降は当四半期までの累計値から直前四半期までの累計値を差し引いています。4期MAは連続する四半期単独値の等重み平均です。</p>
+              </details>
+            </div>
+            <div className={styles.segmentQuarterlyCharts}>{expenseCharts}</div>
+          </section>
+        ) : null}
         <FcfChart
           series={fcfSeries}
           movingAveragePoints={fcfMovingAveragePoints}
@@ -125,6 +154,7 @@ export function EarningsSummaryView({
           sources={[
             ...quarterlySeries.flatMap((series) => series.sources),
             ...(segmentQuarterlySeries[0]?.sources ?? []),
+            ...(expenseQuarterlySeries[0]?.sources ?? []),
             ...fcfSeries.sources,
             ...movingAverageSources,
             segmentComposition.source,
