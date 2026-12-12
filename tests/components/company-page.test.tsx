@@ -177,13 +177,13 @@ describe("CompanyPage", () => {
       "presentation-comparison-heading",
     ];
     const expectedLabels = [
-      "業績グラフ",
-      "セグメント別四半期",
+      "業績",
+      "事業別利益",
       "営業費用",
       "FCF",
-      "セグメント構成",
+      "構成比",
       "利益要因",
-      "前期と当期の見解",
+      "見解",
     ];
     const links = Array.from(navigation.querySelectorAll<HTMLAnchorElement>("a"));
 

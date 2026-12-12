@@ -43,19 +43,19 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
   }
 
   const sectionNavItems = [
-    { id: "earnings-summary-heading", label: "業績グラフ" },
+    { id: "earnings-summary-heading", label: "業績" },
     ...(entry.earnings.segmentQuarterlySeries?.length && entry.earnings.segmentQuarterlyContext
-      ? [{ id: "segment-quarterly-heading", label: "セグメント別四半期" }]
+      ? [{ id: "segment-quarterly-heading", label: "事業別利益" }]
       : []),
     ...(entry.earnings.expenseQuarterlySeries?.length
       ? [{ id: "expense-quarterly-heading", label: "営業費用" }]
       : []),
     { id: "free-cash-flow-chart", label: "FCF" },
     ...(entry.earnings.segmentComposition.periods.length > 0
-      ? [{ id: "segment-composition-heading", label: "セグメント構成" }]
+      ? [{ id: "segment-composition-heading", label: "構成比" }]
       : []),
     { id: "profit-waterfall-operating-chart", label: "利益要因" },
-    { id: "presentation-comparison-heading", label: "前期と当期の見解" },
+    { id: "presentation-comparison-heading", label: "見解" },
   ];
 
   return (
