@@ -37,7 +37,7 @@ describe("チャート表示タブのモーション", () => {
 describe("details アコーディオンのモーション", () => {
   const modules: Array<[string, string]> = [
     ["セグメント構成比", "components/metric-chart/segment-band-chart.module.css"],
-    ["前期と当期の見解", "components/presentation-comparison/presentation-comparison.module.css"],
+    ["当期の見解とトピック", "components/presentation-comparison/presentation-comparison.module.css"],
     ["出典リスト", "components/source-citation/source-list.module.css"],
   ];
 

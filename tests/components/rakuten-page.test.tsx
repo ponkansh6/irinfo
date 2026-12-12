@@ -19,11 +19,12 @@ describe("CompanyPage（楽天）", () => {
     expect(container.textContent).toContain("証券コード: 4755");
     expect(
       screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
-    ).toEqual(["業績グラフ", "前期と当期の見解"]);
+    ).toEqual(["業績グラフ", "当期の見解とトピック"]);
     expect(screen.getAllByRole("table")).toHaveLength(14);
 
-    expect(container.textContent).toContain("通期黒字化を目指す新ガイダンス");
-    expect(container.textContent).toContain("フィンテック再編が10月1日に完了");
+    expect(container.textContent).not.toContain("フィンテック再編が10月1日に完了");
+    expect(container.textContent).not.toContain("金融損益");
+    expect(container.textContent).not.toContain("税金費用");
     expect(screen.getAllByText(rakutenPresentation.title).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByRole("link", { name: "公式資料を開く（PDF）" })).toHaveAttribute(
       "href",

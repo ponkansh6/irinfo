@@ -36,7 +36,7 @@ describe("CompanyPage", () => {
         .map((heading) => heading.textContent),
     ).toEqual([
       "業績グラフ",
-      "前期と当期の見解",
+      "当期の見解とトピック",
     ]);
     expect(screen.queryByRole("heading", { name: "決算プレゼンテーション", level: 2 })).toBeNull();
     expect(screen.queryByText("通期業績予想")).toBeNull();
