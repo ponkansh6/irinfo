@@ -69,24 +69,31 @@ function ComparisonTerm({ entry, viewpointId }: ComparisonTermProps) {
       {entry.lead.length > 0 ? (
         <p className={styles.lead}>{renderSegments(entry.lead)}</p>
       ) : null}
-      {entry.blocks.map((block, blockIndex) => (
-        <div className={styles.block} key={blockIndex}>
-          {block.label ? <h5 className={styles.blockTitle}>{block.label}</h5> : null}
-          {block.paragraphs.map((paragraph, paragraphIndex) => (
-            <p className={styles.statement} key={paragraphIndex}>
-              {renderSegments(paragraph)}
-            </p>
-          ))}
-          {block.items ? (
-            <ul className={styles.topicList}>
-              {block.items.map((item, itemIndex) => (
-                <li key={itemIndex}>{renderSegments(item)}</li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
-      ))}
-      {entry.note ? <p className={styles.note}>{entry.note}</p> : null}
+      {entry.blocks.length > 0 || entry.note ? (
+        <details className={styles.detailDisclosure}>
+          <summary className={styles.detailSummary}>論点の詳細を見る</summary>
+          <div className={styles.detailContent}>
+            {entry.blocks.map((block, blockIndex) => (
+              <div className={styles.block} key={blockIndex}>
+                {block.label ? <h5 className={styles.blockTitle}>{block.label}</h5> : null}
+                {block.paragraphs.map((paragraph, paragraphIndex) => (
+                  <p className={styles.statement} key={paragraphIndex}>
+                    {renderSegments(paragraph)}
+                  </p>
+                ))}
+                {block.items ? (
+                  <ul className={styles.topicList}>
+                    {block.items.map((item, itemIndex) => (
+                      <li key={itemIndex}>{renderSegments(item)}</li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+            ))}
+            {entry.note ? <p className={styles.note}>{entry.note}</p> : null}
+          </div>
+        </details>
+      ) : null}
     </article>
   );
 }

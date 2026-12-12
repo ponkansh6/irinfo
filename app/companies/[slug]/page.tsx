@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { EarningsSummaryView } from "@/components/earnings-summary/earnings-summary";
 import { SectionNav } from "@/components/section-nav/section-nav";
+import { EarningsSnapshot } from "@/components/earnings-summary/earnings-snapshot";
 import { companyPageEntries } from "@/lib/data/companies/company-registry";
 
 type CompanyPageProps = {
@@ -43,7 +44,8 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
   }
 
   const sectionNavItems = [
-    { id: "earnings-summary-heading", label: "業績" },
+    { id: "earnings-snapshot-heading", label: "業績概要" },
+    { id: "earnings-summary-heading", label: "業績グラフ" },
     ...(entry.earnings.capitalQuarterlySeries?.length
       ? [{ id: "capital-quarterly-heading", label: "投下資本" }]
       : []),
@@ -79,6 +81,7 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
         </h1>
       </div>
       <SectionNav items={sectionNavItems} />
+      <EarningsSnapshot summary={entry.summary} />
       <EarningsSummaryView
         summary={entry.summary}
         quarterlySeries={entry.earnings.quarterlySeries}

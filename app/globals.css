@@ -402,7 +402,7 @@ a:active {
   border-bottom: 1px solid var(--color-border);
   margin: 0 calc(-1 * var(--space-5)) var(--space-4);
   position: sticky;
-  top: 0;
+  top: env(safe-area-inset-top, 0px);
   z-index: 20;
   transition: box-shadow 180ms ease;
 }
@@ -489,7 +489,7 @@ a:active {
 
 .irDetail [id$="-heading"],
 .irDetail [id$="-chart"] {
-  scroll-margin-top: 3.75rem;
+  scroll-margin-top: calc(3.75rem + env(safe-area-inset-top, 0px));
 }
 
 .sectionNav a:focus-visible {

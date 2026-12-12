@@ -40,8 +40,20 @@ describe("PresentationComparison", () => {
       }
     }
     expect(container.textContent).not.toContain("当期（当期）");
-    expect(screen.getAllByRole("heading", { level: 5 }).length).toBeGreaterThan(2);
+    const disclosures = Array.from(container.querySelectorAll<HTMLDetailsElement>("details")).filter(
+      (details) => details.querySelector("summary")?.textContent === "論点の詳細を見る",
+    );
+    expect(disclosures).toHaveLength(
+      presentationComparison.filter(({ current }) => current.blocks.length > 0 || current.note).length,
+    );
+    expect(disclosures.every((disclosure) => !disclosure.open)).toBe(true);
+    expect(screen.getAllByText("論点の詳細を見る")).toHaveLength(disclosures.length);
+    const firstDetailHeading = within(disclosures[0]).getAllByRole("heading", { level: 5 })[0];
+    expect(firstDetailHeading).not.toBeVisible();
     expect(container.textContent).toContain(presentationComparison[0].current.lead[0].text);
+    fireEvent.click(screen.getAllByText("論点の詳細を見る")[0]);
+    expect(disclosures[0].open).toBe(true);
+    expect(firstDetailHeading).toBeVisible();
   });
 
   it("楽天の構造化説明と質疑応答を含む出典を表示する", () => {
@@ -49,7 +61,13 @@ describe("PresentationComparison", () => {
       <PresentationComparison comparison={rakutenPresentationComparison} presentation={rakutenPresentation} />,
     );
 
-    expect(screen.getAllByRole("heading", { level: 5 }).length).toBeGreaterThan(2);
+    const disclosures = Array.from(container.querySelectorAll<HTMLDetailsElement>("details")).filter(
+      (details) => details.querySelector("summary")?.textContent === "論点の詳細を見る",
+    );
+    expect(disclosures).toHaveLength(
+      rakutenPresentationComparison.filter(({ current }) => current.blocks.length > 0 || current.note).length,
+    );
+    expect(disclosures.every((disclosure) => !disclosure.open)).toBe(true);
     expect(container.textContent).toContain(rakutenPresentationComparison[0].current.lead[0].text);
     expect(container.textContent).not.toContain("今後の予想スタンス");
 

@@ -35,6 +35,7 @@ describe("CompanyPage", () => {
         .getAllByRole("heading", { level: 2 })
         .map((heading) => heading.textContent),
     ).toEqual([
+      "業績サマリー",
       "業績グラフ",
       "当期の見解とトピック",
     ]);
@@ -196,6 +197,7 @@ describe("CompanyPage", () => {
     );
     const navigation = screen.getByRole("navigation", { name: "ページ内目次" });
     const expectedIds = [
+      "earnings-snapshot-heading",
       "earnings-summary-heading",
       "capital-quarterly-heading",
       "cash-quarterly-heading",
@@ -208,7 +210,8 @@ describe("CompanyPage", () => {
       "presentation-comparison-heading",
     ];
     const expectedLabels = [
-      "業績",
+      "業績概要",
+      "業績グラフ",
       "投下資本",
       "現金等",
       "事業別利益",
@@ -226,6 +229,13 @@ describe("CompanyPage", () => {
     for (const headingId of expectedIds) {
       expect(container.querySelectorAll(`#${headingId}`)).toHaveLength(1);
     }
+    const snapshot = screen.getByRole("region", { name: "業績サマリー" });
+    expect(within(snapshot).getByText("前年同期比")).toBeInTheDocument();
+    expect(within(snapshot).getByText(/2026年度 第2四半期/)).toBeInTheDocument();
+    expect(within(snapshot).getByText("営業収益")).toBeInTheDocument();
+    expect(within(snapshot).getByText("営業利益")).toBeInTheDocument();
+    expect(within(snapshot).getByText("当社に帰属する中間利益")).toBeInTheDocument();
+    expect(within(snapshot).getByText("↑ 8.7%")).toBeInTheDocument();
   });
 
   it("楽天の営業費用リンクと4系列の四半期値・4期MAを表示する", async () => {
