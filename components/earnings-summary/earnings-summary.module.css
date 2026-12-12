@@ -11,6 +11,7 @@
   display: inline-flex;
   min-height: 44px;
   list-style: none;
+  font-weight: 550;
 }
 
 .description > summary::-webkit-details-marker {
@@ -52,6 +53,7 @@
 .segmentQuarterlyContext {
   border-left: 3px solid var(--color-accent);
   padding: var(--space-2) 0 var(--space-2) var(--space-4);
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
 }
 
 .segmentQuarterlyContext h3 {
