@@ -25,6 +25,14 @@ type EarningsSummaryViewProps = {
   segmentQuarterlyMovingAverageSeries?: readonly QuarterlyChartMovingAverageSeries<string>[];
   expenseQuarterlySeries?: readonly QuarterlyChartSeries<string>[];
   expenseQuarterlyMovingAverageSeries?: readonly QuarterlyChartMovingAverageSeries<string>[];
+  earningsAdjustmentQuarterlySeries?: readonly QuarterlyChartSeries<string>[];
+  earningsAdjustmentQuarterlyMovingAverageSeries?: readonly QuarterlyChartMovingAverageSeries<string>[];
+  earningsAdjustmentSources?: readonly SourceRef[];
+  earningsAdjustmentQuarterlyContext?: {
+    heading: string;
+    warning: string;
+    methodology: string;
+  };
   segmentQuarterlyContext?: {
     heading: string;
     warning: string;
@@ -56,6 +64,10 @@ export function EarningsSummaryView({
   segmentQuarterlyMovingAverageSeries = [],
   expenseQuarterlySeries = [],
   expenseQuarterlyMovingAverageSeries = [],
+  earningsAdjustmentQuarterlySeries = [],
+  earningsAdjustmentQuarterlyMovingAverageSeries = [],
+  earningsAdjustmentSources = [],
+  earningsAdjustmentQuarterlyContext,
   segmentQuarterlyContext,
   expenseQuarterlyContext,
   fcfMovingAveragePoints = [],
@@ -82,6 +94,16 @@ export function EarningsSummaryView({
       series={item}
       movingAveragePoints={
         expenseQuarterlyMovingAverageSeries.find(({ key }) => key === item.key)?.points
+      }
+      includeMethodology={false}
+    />
+  ));
+  const earningsAdjustmentCharts = earningsAdjustmentQuarterlySeries.map((item) => (
+    <QuarterlyChart
+      key={item.key}
+      series={item}
+      movingAveragePoints={
+        earningsAdjustmentQuarterlyMovingAverageSeries.find(({ key }) => key === item.key)?.points
       }
       includeMethodology={false}
     />
@@ -159,6 +181,30 @@ export function EarningsSummaryView({
           financialAdjustmentScope={fcfFinancialAdjustmentScope}
         />
         <SegmentBandChart composition={segmentComposition} />
+        {earningsAdjustmentCharts.length > 0 ? (
+          <section
+            aria-labelledby="earnings-adjustment-quarterly-heading"
+            className={styles.segmentQuarterlyGroup}
+          >
+            <div className={styles.segmentQuarterlyContext}>
+              <h3 id="earnings-adjustment-quarterly-heading">
+                {earningsAdjustmentQuarterlyContext?.heading ?? "金融収益費用・法人税等の四半期推移"}
+              </h3>
+              {earningsAdjustmentQuarterlyContext?.warning ? (
+                <p className={styles.segmentQuarterlyWarning}>
+                  {earningsAdjustmentQuarterlyContext.warning}
+                </p>
+              ) : null}
+              {earningsAdjustmentQuarterlyContext?.methodology ? (
+                <details className={styles.description}>
+                  <summary>算出方法と補足</summary>
+                  <p>{earningsAdjustmentQuarterlyContext.methodology}</p>
+                </details>
+              ) : null}
+            </div>
+            <div className={styles.segmentQuarterlyCharts}>{earningsAdjustmentCharts}</div>
+          </section>
+        ) : null}
         <ProfitWaterfallChart summary={summary} />
       </div>
       <div className="sourceList">
@@ -167,6 +213,7 @@ export function EarningsSummaryView({
             ...quarterlySeries.flatMap((series) => series.sources),
             ...(segmentQuarterlySeries[0]?.sources ?? []),
             ...(expenseQuarterlySeries[0]?.sources ?? []),
+            ...earningsAdjustmentSources,
             ...fcfSeries.sources,
             ...movingAverageSources,
             segmentComposition.source,

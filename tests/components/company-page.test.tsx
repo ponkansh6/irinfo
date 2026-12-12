@@ -41,7 +41,7 @@ describe("CompanyPage", () => {
     expect(screen.queryByRole("heading", { name: "決算プレゼンテーション", level: 2 })).toBeNull();
     expect(screen.queryByText("通期業績予想")).toBeNull();
     expect(screen.queryByText("配当")).toBeNull();
-    expect(screen.getAllByRole("table")).toHaveLength(13);
+    expect(screen.getAllByRole("table")).toHaveLength(15);
 
     for (const label of [
       "総合ICTセグメント 営業利益",
@@ -174,6 +174,7 @@ describe("CompanyPage", () => {
       "expense-quarterly-heading",
       "free-cash-flow-chart",
       "segment-composition-heading",
+      "earnings-adjustment-quarterly-heading",
       "profit-waterfall-operating-chart",
       "presentation-comparison-heading",
     ];
@@ -183,6 +184,7 @@ describe("CompanyPage", () => {
       "営業費用",
       "FCF",
       "構成比",
+      "金融・税",
       "利益要因",
       "見解",
     ];

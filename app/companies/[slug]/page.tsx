@@ -54,6 +54,9 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
     ...(entry.earnings.segmentComposition.periods.length > 0
       ? [{ id: "segment-composition-heading", label: "構成比" }]
       : []),
+    ...(entry.earnings.earningsAdjustmentQuarterlySeries?.length
+      ? [{ id: "earnings-adjustment-quarterly-heading", label: "金融・税" }]
+      : []),
     { id: "profit-waterfall-operating-chart", label: "利益要因" },
     { id: "presentation-comparison-heading", label: "見解" },
   ];
@@ -79,6 +82,10 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
         segmentQuarterlyMovingAverageSeries={entry.earnings.segmentQuarterlyMovingAverageSeries}
         expenseQuarterlySeries={entry.earnings.expenseQuarterlySeries}
         expenseQuarterlyMovingAverageSeries={entry.earnings.expenseQuarterlyMovingAverageSeries}
+        earningsAdjustmentQuarterlySeries={entry.earnings.earningsAdjustmentQuarterlySeries}
+        earningsAdjustmentQuarterlyMovingAverageSeries={entry.earnings.earningsAdjustmentQuarterlyMovingAverageSeries}
+        earningsAdjustmentSources={entry.earnings.earningsAdjustmentSources}
+        earningsAdjustmentQuarterlyContext={entry.earnings.earningsAdjustmentQuarterlyContext}
         expenseQuarterlyContext={entry.earnings.expenseQuarterlyContext}
         segmentQuarterlyContext={entry.earnings.segmentQuarterlyContext}
         fcfMovingAveragePoints={entry.earnings.fcfMovingAveragePoints}

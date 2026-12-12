@@ -52,6 +52,10 @@ import {
   rakutenExpenseQuarterlySeries,
   rakutenExpenseQuarterlyMovingAverageSeries,
 } from "./rakuten-expense-quarterly";
+import {
+  nttEarningsAdjustmentQuarterlyData,
+  rakutenEarningsAdjustmentQuarterlyData,
+} from "./earnings-adjustment-data";
 
 export type CompanyPageEntry = {
   slug: string;
@@ -68,6 +72,14 @@ export type CompanyPageEntry = {
     segmentQuarterlyMovingAverageSeries?: readonly QuarterlyChartMovingAverageSeries<string>[];
     expenseQuarterlySeries?: readonly QuarterlyChartSeries<string>[];
     expenseQuarterlyMovingAverageSeries?: readonly QuarterlyChartMovingAverageSeries<string>[];
+    earningsAdjustmentQuarterlySeries?: readonly QuarterlyChartSeries<string>[];
+    earningsAdjustmentQuarterlyMovingAverageSeries?: readonly QuarterlyChartMovingAverageSeries<string>[];
+    earningsAdjustmentSources?: readonly SourceRef[];
+    earningsAdjustmentQuarterlyContext?: {
+      heading: string;
+      warning: string;
+      methodology: string;
+    };
     expenseQuarterlyContext?: {
       heading: string;
       warning: string;
@@ -107,6 +119,14 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       segmentQuarterlyMovingAverageSeries: nttSegmentQuarterlyMovingAverageSeries,
       expenseQuarterlySeries: nttCostQuarterlySeries,
       expenseQuarterlyMovingAverageSeries: nttCostQuarterlyMovingAverageSeries,
+      earningsAdjustmentQuarterlySeries: nttEarningsAdjustmentQuarterlyData.quarterlySeries,
+      earningsAdjustmentQuarterlyMovingAverageSeries: nttEarningsAdjustmentQuarterlyData.movingAverageSeries,
+      earningsAdjustmentSources: nttEarningsAdjustmentQuarterlyData.sources,
+      earningsAdjustmentQuarterlyContext: {
+        heading: "金融収益費用・法人税等の四半期推移",
+        warning: "2024年度Q1〜2026年度Q2を表示しています。2023年度の値がないため4期MAは2024年度Q4から表示します。",
+        methodology: "各科目の累計値から単独四半期値を算出します。金融収益・費用と法人税等は帰属利益への符号付き寄与額（百万円）です。4期MAは直近4四半期の単独値の等重み平均です。",
+      },
       expenseQuarterlyContext: {
         heading: "営業費用の四半期推移",
         warning: "人件費・減価償却費及び除却費・経費を表示しています。2026年度はQ2まで公表済みです。",
@@ -146,6 +166,14 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       segmentQuarterlyMovingAverageSeries: rakutenSegmentQuarterlyMovingAverageSeries,
       expenseQuarterlySeries: rakutenExpenseQuarterlySeries,
       expenseQuarterlyMovingAverageSeries: rakutenExpenseQuarterlyMovingAverageSeries,
+      earningsAdjustmentQuarterlySeries: rakutenEarningsAdjustmentQuarterlyData.quarterlySeries,
+      earningsAdjustmentQuarterlyMovingAverageSeries: rakutenEarningsAdjustmentQuarterlyData.movingAverageSeries,
+      earningsAdjustmentSources: rakutenEarningsAdjustmentQuarterlyData.sources,
+      earningsAdjustmentQuarterlyContext: {
+        heading: "金融収益費用・法人税等の四半期推移",
+        warning: "2024年Q1〜2026年Q3を表示しています。2023年の値がないため4期MAは2024年Q4から表示します。",
+        methodology: "各科目の累計値から単独四半期値を算出します。金融収益・費用と法人税等は帰属利益への符号付き寄与額（百万円）です。4期MAは直近4四半期の単独値の等重み平均です。",
+      },
       expenseQuarterlyContext: {
         heading: "営業費用の四半期推移",
         warning: "原価・人件費・減価償却費・広告など販促を表示しています。2026年12月期はQ3まで公表済みです。",
