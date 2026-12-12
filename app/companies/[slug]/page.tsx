@@ -47,6 +47,9 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
     ...(entry.earnings.capitalQuarterlySeries?.length
       ? [{ id: "capital-quarterly-heading", label: "投下資本" }]
       : []),
+    ...(entry.earnings.cashQuarterlySeries
+      ? [{ id: "cash-quarterly-heading", label: "現金等" }]
+      : []),
     ...(entry.earnings.segmentQuarterlySeries?.length && entry.earnings.segmentQuarterlyContext
       ? [{ id: "segment-quarterly-heading", label: "事業別利益" }]
       : []),
@@ -91,6 +94,9 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
         capitalQuarterlySeries={entry.earnings.capitalQuarterlySeries}
         capitalSources={entry.earnings.capitalSources}
         capitalContext={entry.earnings.capitalContext}
+        cashQuarterlySeries={entry.earnings.cashQuarterlySeries}
+        cashSources={entry.earnings.cashSources}
+        cashContext={entry.earnings.cashContext}
         earningsAdjustmentQuarterlyContext={entry.earnings.earningsAdjustmentQuarterlyContext}
         expenseQuarterlyContext={entry.earnings.expenseQuarterlyContext}
         segmentQuarterlyContext={entry.earnings.segmentQuarterlyContext}

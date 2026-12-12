@@ -35,6 +35,12 @@ type EarningsSummaryViewProps = {
     warning: string;
     methodology: string;
   };
+  cashQuarterlySeries?: QuarterlyChartSeries<string>;
+  cashSources?: readonly SourceRef[];
+  cashContext?: {
+    warning: string;
+    methodology: string;
+  };
   earningsAdjustmentQuarterlyContext?: {
     heading: string;
     warning: string;
@@ -77,6 +83,9 @@ export function EarningsSummaryView({
   capitalQuarterlySeries = [],
   capitalSources = [],
   capitalContext,
+  cashQuarterlySeries,
+  cashSources = [],
+  cashContext,
   earningsAdjustmentQuarterlyContext,
   segmentQuarterlyContext,
   expenseQuarterlyContext,
@@ -160,6 +169,28 @@ export function EarningsSummaryView({
               {capitalQuarterlySeries.map((item) => (
                 <QuarterlyChart key={item.key} series={item} includeMethodology={false} />
               ))}
+            </div>
+          </section>
+        ) : null}
+        {cashQuarterlySeries ? (
+          <section
+            aria-labelledby="cash-quarterly-heading"
+            className={styles.segmentQuarterlyGroup}
+          >
+            <div className={styles.segmentQuarterlyContext}>
+              <h3 id="cash-quarterly-heading">現金等</h3>
+              {cashContext?.warning ? (
+                <p className={styles.segmentQuarterlyWarning}>{cashContext.warning}</p>
+              ) : null}
+              {cashContext?.methodology ? (
+                <details className={styles.description}>
+                  <summary>算出方法と補足</summary>
+                  <p>{cashContext.methodology}</p>
+                </details>
+              ) : null}
+            </div>
+            <div className={styles.segmentQuarterlyCharts}>
+              <QuarterlyChart series={cashQuarterlySeries} includeMethodology={false} />
             </div>
           </section>
         ) : null}
@@ -248,6 +279,7 @@ export function EarningsSummaryView({
             ...(expenseQuarterlySeries[0]?.sources ?? []),
             ...earningsAdjustmentSources,
             ...capitalSources,
+            ...cashSources,
             ...fcfSeries.sources,
             ...movingAverageSources,
             segmentComposition.source,

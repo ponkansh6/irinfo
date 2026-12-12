@@ -41,9 +41,14 @@ describe("CompanyPage", () => {
     expect(screen.queryByRole("heading", { name: "決算プレゼンテーション", level: 2 })).toBeNull();
     expect(screen.queryByText("通期業績予想")).toBeNull();
     expect(screen.queryByText("配当")).toBeNull();
-    expect(screen.getAllByRole("table")).toHaveLength(17);
+    expect(screen.getAllByRole("table")).toHaveLength(18);
     expect(screen.getByRole("heading", { name: "投下資本の内訳", level: 3 })).toBeInTheDocument();
-    expect(screen.getByRole("table", { name: /有利子負債の四半期別業績/ })).toHaveTextContent("10,577,025");
+    const debtTable = screen.getByRole("table", {
+      name: /有利子負債（金融事業を除く）の四半期別業績/,
+    });
+    expect(debtTable).toHaveTextContent("14,931,200");
+    expect(debtTable).toHaveTextContent("10,577,025");
+    expect(within(debtTable).queryAllByText("—")).toHaveLength(0);
     expect(screen.getByRole("table", { name: /自己資本の四半期別業績/ })).toHaveTextContent("9,968,123");
 
     for (const label of [
@@ -174,6 +179,7 @@ describe("CompanyPage", () => {
     const expectedIds = [
       "earnings-summary-heading",
       "capital-quarterly-heading",
+      "cash-quarterly-heading",
       "segment-quarterly-heading",
       "expense-quarterly-heading",
       "free-cash-flow-chart",
@@ -185,6 +191,7 @@ describe("CompanyPage", () => {
     const expectedLabels = [
       "業績",
       "投下資本",
+      "現金等",
       "事業別利益",
       "営業費用",
       "FCF",
@@ -241,15 +248,17 @@ describe("CompanyPage", () => {
     }
   });
 
-  it("NTTの投下資本グラフに期間、残高、算出方法と出典を表示する", async () => {
+  it("NTTの有利子負債グラフに銀行連結前後の定義、値と出典を表示する", async () => {
     const { container } = render(
       await CompanyPage({ params: Promise.resolve({ slug: "ntt" }) }),
     );
     const capitalSection = container.querySelector<HTMLElement>("#capital-quarterly-heading")?.parentElement?.parentElement;
 
     expect(capitalSection).toBeInTheDocument();
-    expect(capitalSection).toHaveTextContent("2024年度Q1〜2026年度Q2の各四半期末残高");
-    expect(capitalSection).toHaveTextContent("リース負債とその他の金融負債を含みません");
+    expect(capitalSection).toHaveTextContent("2025年度Q2までは銀行連結前");
+    expect(capitalSection).toHaveTextContent("2025年度Q3以降は金融事業を除く");
+    expect(capitalSection).toHaveTextContent("カード事業などを含む");
+    expect(capitalSection).toHaveTextContent("参考値");
     const sourceDetails = Array.from(container.querySelectorAll("details")).find(
       (details) => details.querySelector("summary")?.textContent === "出典",
     );
@@ -265,5 +274,41 @@ describe("CompanyPage", () => {
         (link) => link.getAttribute("href") === "https://group.ntt/jp/ir/library/results/2024/pdf/fy2024q1kessan0807.pdf",
       ),
     ).toHaveLength(1);
+    expect(
+      within(sourceDetails as HTMLElement).getByRole("link", {
+        name: "NTT 2026年度第2四半期 連結サマリー",
+      }),
+    ).toHaveAttribute(
+      "href",
+      "https://group.ntt/jp/ir/library/timely_disclosure/2026/pdf/016.pdf#page=5",
+    );
+  });
+
+  it("NTTの現金グラフに銀行連結前後の残高、注記と出典を表示する", async () => {
+    const { container } = render(
+      await CompanyPage({ params: Promise.resolve({ slug: "ntt" }) }),
+    );
+    const cashSection = container.querySelector<HTMLElement>("#cash-quarterly-heading")?.parentElement?.parentElement;
+    const cashTable = screen.getByRole("table", {
+      name: /現金及び現金同等物（銀行事業を除く）の四半期別業績/,
+    });
+
+    expect(cashSection).toBeInTheDocument();
+    expect(cashTable).toHaveTextContent("1,114,248");
+    expect(cashTable).toHaveTextContent("3,318,018");
+    expect(cashTable).toHaveTextContent("1,325,404");
+    expect(cashSection).toHaveTextContent("銀行以外の金融事業分を含みます");
+    expect(cashSection).toHaveTextContent("億円単位で記載");
+
+    const sourceDetails = Array.from(container.querySelectorAll("details")).find(
+      (details) => details.querySelector("summary")?.textContent === "出典",
+    );
+    expect(sourceDetails).toBeInTheDocument();
+    fireEvent.click(sourceDetails?.querySelector("summary") as HTMLElement);
+    const bankSource = within(sourceDetails as HTMLElement)
+      .getAllByRole("link")
+      .find((link) => link.getAttribute("href") === "https://group.ntt/jp/ir/library/presentation/2025/260205.pdf#page=17");
+    expect(bankSource).toBeInTheDocument();
+    expect(bankSource).toHaveTextContent("銀行連結影響の説明");
   });
 });

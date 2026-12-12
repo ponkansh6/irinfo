@@ -22,12 +22,16 @@ describe("CompanyPage（楽天）", () => {
       "href",
       "#capital-quarterly-heading",
     );
+    expect(within(navigation).getByRole("link", { name: "現金等" })).toHaveAttribute(
+      "href",
+      "#cash-quarterly-heading",
+    );
     expect(
       screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
     ).toEqual(["業績グラフ", "当期の見解とトピック"]);
-    expect(screen.getAllByRole("table")).toHaveLength(18);
+    expect(screen.getAllByRole("table")).toHaveLength(19);
     expect(screen.getByRole("heading", { name: "投下資本の内訳", level: 3 })).toBeInTheDocument();
-    expect(screen.getByRole("table", { name: /有利子負債の四半期別業績/ })).toHaveTextContent("5,097,737");
+    expect(screen.getByRole("table", { name: /有利子負債（金融事業を除く）の四半期別業績/ })).toHaveTextContent("1,764,668");
     expect(screen.getByRole("table", { name: /自己資本の四半期別業績/ })).toHaveTextContent("852,580");
 
     expect(container.textContent).not.toContain("フィンテック再編が10月1日に完了");
@@ -46,7 +50,7 @@ describe("CompanyPage（楽天）", () => {
     }
   });
 
-  it("楽天の投下資本グラフに金融事業を含む定義と出典を表示する", async () => {
+  it("楽天の投下資本グラフに金融事業を除く定義と出典を表示する", async () => {
     const { container } = render(
       await CompanyPage({ params: Promise.resolve({ slug: "rakuten" }) }),
     );
@@ -54,8 +58,9 @@ describe("CompanyPage（楽天）", () => {
 
     expect(capitalSection).toBeInTheDocument();
     expect(capitalSection).toHaveTextContent("2024年12月期Q1〜2026年12月期Q3の各四半期末残高");
-    expect(capitalSection).toHaveTextContent("銀行事業の借入金");
-    expect(capitalSection).toHaveTextContent("銀行預金、証券事業の金融負債、その他の金融負債、リース負債は含みません");
+    expect(capitalSection).toHaveTextContent("金融事業を除く");
+    expect(capitalSection).toHaveTextContent("証券・カード・銀行事業の借入金、銀行預金、リース負債等を含まず");
+    expect(capitalSection).toHaveTextContent("会社公表の非金融事業総有利子負債");
     const sourceDetails = Array.from(container.querySelectorAll("details")).find(
       (details) => details.querySelector("summary")?.textContent === "出典",
     );
@@ -71,6 +76,41 @@ describe("CompanyPage（楽天）", () => {
         (link) => link.getAttribute("href") === "https://corp.rakuten.co.jp/investors/assets/doc/documents/24Q1tanshin_J.pdf",
       ),
     ).toHaveLength(1);
+    expect(
+      within(sourceDetails as HTMLElement).getByRole("link", {
+        name: "楽天グループ 2026年12月期第3四半期 決算説明会資料（非金融事業の有利子負債の定義）",
+      }),
+    ).toHaveAttribute(
+      "href",
+      "https://corp.rakuten.co.jp/investors/assets/doc/documents/26Q3PPT_J.pdf#page=61",
+    );
+  });
+
+  it("楽天の現金グラフに金融5社控除の参考値、注意書きと出典を表示する", async () => {
+    const { container } = render(
+      await CompanyPage({ params: Promise.resolve({ slug: "rakuten" }) }),
+    );
+    const cashSection = container.querySelector<HTMLElement>("#cash-quarterly-heading")?.parentElement?.parentElement;
+    const cashTable = screen.getByRole("table", {
+      name: /現金及び現金同等物（金融5社を除く）の四半期別業績/,
+    });
+
+    expect(cashSection).toBeInTheDocument();
+    expect(cashTable).toHaveTextContent("175,255");
+    expect(cashTable).toHaveTextContent("232,771");
+    expect(cashSection).toHaveTextContent("連結現金から差し引いた参考値");
+    expect(cashSection).toHaveTextContent("連結消去を反映していません");
+
+    const sourceDetails = Array.from(container.querySelectorAll("details")).find(
+      (details) => details.querySelector("summary")?.textContent === "出典",
+    );
+    expect(sourceDetails).toBeInTheDocument();
+    fireEvent.click(sourceDetails?.querySelector("summary") as HTMLElement);
+    const dataSource = within(sourceDetails as HTMLElement)
+      .getAllByRole("link")
+      .find((link) => link.getAttribute("href") === "https://corp.rakuten.co.jp/investors/assets/doc/documents/26Q3Datasheet.xlsx");
+    expect(dataSource).toBeInTheDocument();
+    expect(dataSource).toHaveTextContent("詳細データシート");
   });
 });
 

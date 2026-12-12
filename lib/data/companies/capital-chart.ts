@@ -15,23 +15,34 @@ type CapitalChartOptions = {
   latestNote: string;
   debtNote: string;
   equityNote: string;
+  additionalSources?: readonly SourceRef[];
+};
+
+type SharedChartOptions = Pick<CapitalChartOptions,
+  "company" | "periodSuffix" | "rangeLabel" | "latestNote" | "additionalSources"
+>;
+
+type CashChartOptions = SharedChartOptions & {
+  note: string;
+  label: string;
 };
 
 const retrievedAt = "2026-12-12";
 
-export function buildCapitalChartSeries(
+function buildQuarterlyChartContext(
   records: readonly CapitalRecord[],
-  options: CapitalChartOptions,
-): {
-  series: readonly QuarterlyChartSeries<string>[];
-  sources: readonly SourceRef[];
-} {
-  const sources = [...new Map(records.map((record) => [record.source, {
+  options: SharedChartOptions,
+) {
+  const recordSources = records.map((record) => [record.source, {
     label: `${options.company} ${record.period.replace(/^fy(\d+)-q([1-4])$/, `$1${options.periodSuffix}Q$2`)} 決算短信`,
     url: record.source,
     retrievedAt,
     docType: "決算短信" as const,
-  }])).values()];
+  }] as const);
+  const sources = [...new Map([
+    ...recordSources,
+    ...(options.additionalSources ?? []).map((source) => [source.url, source] as const),
+  ]).values()];
   const years = [...new Set(records.map(({ period }) => Number(period.match(/^fy(\d+)-q[1-4]$/)?.[1])))];
   const yearGroups = years.map((year, groupIndex) => {
     const startIndex = records.findIndex(({ period }) => period.startsWith(`fy${year}-`));
@@ -51,20 +62,36 @@ export function buildCapitalChartSeries(
     rangeLabel: options.rangeLabel,
     latestNote: options.latestNote,
   };
+  const pointLabels = periodParts.map(({ fiscalYear, quarter }) => ({
+    fiscalYear,
+    quarter,
+    label: options.periodSuffix === "年度"
+      ? `${fiscalYear}年度 Q${quarter}`
+      : `${fiscalYear}年12月期 Q${quarter}`,
+  }));
+
+  return { sources, chart, pointLabels };
+}
+
+export function buildCapitalChartSeries(
+  records: readonly CapitalRecord[],
+  options: CapitalChartOptions,
+): {
+  series: readonly QuarterlyChartSeries<string>[];
+  sources: readonly SourceRef[];
+} {
+  const { sources, chart, pointLabels } = buildQuarterlyChartContext(records, options);
 
   return {
     series: ([
-      { key: "capital-debt", label: "有利子負債", value: "debt", note: options.debtNote },
+      { key: "capital-debt", label: "有利子負債（金融事業を除く）", value: "debt", note: options.debtNote },
       { key: "capital-equity", label: "自己資本", value: "equity", note: options.equityNote },
     ] as const).map(({ key, label, value, note }) => ({
       key,
       label,
       unit: "百万円" as const,
       points: records.map((record, index) => {
-        const { fiscalYear, quarter } = periodParts[index];
-        const label = options.periodSuffix === "年度"
-          ? `${fiscalYear}年度 Q${quarter}`
-          : `${fiscalYear}年12月期 Q${quarter}`;
+        const { fiscalYear, quarter, label } = pointLabels[index];
         return {
           periodId: record.period,
           label,
@@ -79,6 +106,42 @@ export function buildCapitalChartSeries(
       latestNote: options.latestNote,
       sources,
     })),
+    sources,
+  };
+}
+
+export function buildCashChartSeries(
+  records: readonly CapitalRecord[],
+  values: readonly (number | null)[],
+  options: CashChartOptions,
+): {
+  series: QuarterlyChartSeries<string>;
+  sources: readonly SourceRef[];
+} {
+  if (records.length !== values.length) {
+    throw new Error(`現金系列の値の数が期間数と一致しません: ${values.length} !== ${records.length}`);
+  }
+
+  const { sources, chart, pointLabels } = buildQuarterlyChartContext(records, options);
+
+  return {
+    series: {
+      key: "cash-equivalents",
+      label: options.label,
+      unit: "百万円",
+      points: records.map((record, index) => ({
+        periodId: record.period,
+        label: pointLabels[index].label,
+        fiscalYear: pointLabels[index].fiscalYear,
+        quarter: pointLabels[index].quarter,
+        value: values[index],
+        unit: "百万円",
+      })),
+      note: options.note,
+      chart,
+      latestNote: options.latestNote,
+      sources,
+    },
     sources,
   };
 }
