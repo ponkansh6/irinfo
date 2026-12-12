@@ -97,18 +97,18 @@ describe("CompanyPage", () => {
     const expectedFigures = [
       {
         label: "人件費",
-        quarterlyValue: "-785,500",
-        movingAverageValue: "-803,721.75",
+        quarterlyValue: "-779,863",
+        movingAverageValue: "-752,553.5",
       },
       {
         label: "減価償却費・除却費",
-        quarterlyValue: "-458,076",
-        movingAverageValue: "-477,691.25",
+        quarterlyValue: "-442,442",
+        movingAverageValue: "-437,493.75",
       },
       {
         label: "経費",
-        quarterlyValue: "-1,571,049",
-        movingAverageValue: "-1,801,979.5",
+        quarterlyValue: "-1,543,070",
+        movingAverageValue: "-1,639,721",
       },
     ];
 
@@ -118,6 +118,7 @@ describe("CompanyPage", () => {
         name: new RegExp(`${label}の四半期別業績`),
       });
       expect(quarterlyTable).toHaveTextContent(quarterlyValue);
+      expect(quarterlyTable).toHaveTextContent("2024年度 Q1");
       expect(within(figure).getByRole("tab", { name: "四半期" })).toBeInTheDocument();
 
       fireEvent.click(within(figure).getByRole("tab", { name: "4期MA" }));
