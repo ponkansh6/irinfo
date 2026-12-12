@@ -44,6 +44,9 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
 
   const sectionNavItems = [
     { id: "earnings-summary-heading", label: "業績" },
+    ...(entry.earnings.capitalQuarterlySeries?.length
+      ? [{ id: "capital-quarterly-heading", label: "投下資本" }]
+      : []),
     ...(entry.earnings.segmentQuarterlySeries?.length && entry.earnings.segmentQuarterlyContext
       ? [{ id: "segment-quarterly-heading", label: "事業別利益" }]
       : []),
@@ -85,6 +88,9 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
         earningsAdjustmentQuarterlySeries={entry.earnings.earningsAdjustmentQuarterlySeries}
         earningsAdjustmentQuarterlyMovingAverageSeries={entry.earnings.earningsAdjustmentQuarterlyMovingAverageSeries}
         earningsAdjustmentSources={entry.earnings.earningsAdjustmentSources}
+        capitalQuarterlySeries={entry.earnings.capitalQuarterlySeries}
+        capitalSources={entry.earnings.capitalSources}
+        capitalContext={entry.earnings.capitalContext}
         earningsAdjustmentQuarterlyContext={entry.earnings.earningsAdjustmentQuarterlyContext}
         expenseQuarterlyContext={entry.earnings.expenseQuarterlyContext}
         segmentQuarterlyContext={entry.earnings.segmentQuarterlyContext}

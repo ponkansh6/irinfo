@@ -32,6 +32,8 @@ import {
   nttCostQuarterlySeries,
   nttCostQuarterlyMovingAverageSeries,
 } from "./ntt-cost-quarterly";
+import { nttCapital } from "./ntt-capital";
+import { buildCapitalChartSeries } from "./capital-chart";
 
 import { rakutenCompany, rakutenEarningsSummary, rakutenPresentation } from "./rakuten";
 import {
@@ -52,10 +54,29 @@ import {
   rakutenExpenseQuarterlySeries,
   rakutenExpenseQuarterlyMovingAverageSeries,
 } from "./rakuten-expense-quarterly";
+import { rakutenCapital } from "./rakuten-capital";
 import {
   nttEarningsAdjustmentQuarterlyData,
   rakutenEarningsAdjustmentQuarterlyData,
 } from "./earnings-adjustment-data";
+
+const nttCapitalCharts = buildCapitalChartSeries(nttCapital, {
+  company: "NTT",
+  periodSuffix: "年度",
+  rangeLabel: "2024年度Q1〜2026年度Q2",
+  latestNote: "2026年度はQ2まで公表済み",
+  debtNote: "短期借入債務と長期借入債務の合計。リース負債とその他の金融負債を除く。",
+  equityNote: "貸借対照表の株主資本合計。",
+});
+const rakutenCapitalCharts = buildCapitalChartSeries(rakutenCapital, {
+  company: "楽天グループ",
+  periodSuffix: "年12月期",
+  rangeLabel: "2024年12月期Q1〜2026年12月期Q3",
+  latestNote: "2026年12月期はQ3まで公表済み",
+  debtNote:
+    "社債及び借入金、証券事業の借入金、カード事業の社債及び借入金、銀行事業の借入金の合計。銀行預金、証券事業の金融負債、その他の金融負債、リース負債を除く。",
+  equityNote: "親会社の所有者に帰属する持分合計。",
+});
 
 export type CompanyPageEntry = {
   slug: string;
@@ -73,6 +94,13 @@ export type CompanyPageEntry = {
     expenseQuarterlySeries?: readonly QuarterlyChartSeries<string>[];
     expenseQuarterlyMovingAverageSeries?: readonly QuarterlyChartMovingAverageSeries<string>[];
     earningsAdjustmentQuarterlySeries?: readonly QuarterlyChartSeries<string>[];
+    capitalQuarterlySeries?: readonly QuarterlyChartSeries<string>[];
+    capitalSources?: readonly SourceRef[];
+    capitalContext?: {
+      heading: string;
+      warning: string;
+      methodology: string;
+    };
     earningsAdjustmentQuarterlyMovingAverageSeries?: readonly QuarterlyChartMovingAverageSeries<string>[];
     earningsAdjustmentSources?: readonly SourceRef[];
     earningsAdjustmentQuarterlyContext?: {
@@ -122,6 +150,14 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       earningsAdjustmentQuarterlySeries: nttEarningsAdjustmentQuarterlyData.quarterlySeries,
       earningsAdjustmentQuarterlyMovingAverageSeries: nttEarningsAdjustmentQuarterlyData.movingAverageSeries,
       earningsAdjustmentSources: nttEarningsAdjustmentQuarterlyData.sources,
+      capitalQuarterlySeries: nttCapitalCharts.series,
+      capitalSources: nttCapitalCharts.sources,
+      capitalContext: {
+        heading: "投下資本の内訳（ROIC用）",
+        warning: "2024年度Q1〜2026年度Q2の各四半期末残高を表示しています。",
+        methodology:
+          "有利子負債は短期借入債務と長期借入債務の合計で、リース負債とその他の金融負債を含みません。自己資本は貸借対照表の株主資本合計です。単位は百万円です。",
+      },
       earningsAdjustmentQuarterlyContext: {
         heading: "金融収益費用・法人税等の四半期推移",
         warning: "2024年度Q1〜2026年度Q2を表示しています。4期MAは2023年度Q2〜2024年度Q1の単独値から算出します。",
@@ -169,6 +205,14 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       earningsAdjustmentQuarterlySeries: rakutenEarningsAdjustmentQuarterlyData.quarterlySeries,
       earningsAdjustmentQuarterlyMovingAverageSeries: rakutenEarningsAdjustmentQuarterlyData.movingAverageSeries,
       earningsAdjustmentSources: rakutenEarningsAdjustmentQuarterlyData.sources,
+      capitalQuarterlySeries: rakutenCapitalCharts.series,
+      capitalSources: rakutenCapitalCharts.sources,
+      capitalContext: {
+        heading: "投下資本の内訳（ROIC用）",
+        warning: "2024年12月期Q1〜2026年12月期Q3の各四半期末残高を表示しています。",
+        methodology:
+          "有利子負債は連結貸借対照表の「社債及び借入金」「証券事業の借入金」「カード事業の社債及び借入金」「銀行事業の借入金」の合計です。銀行預金、証券事業の金融負債、その他の金融負債、リース負債は含みません。自己資本は親会社の所有者に帰属する持分合計です。単位は百万円です。",
+      },
       earningsAdjustmentQuarterlyContext: {
         heading: "金融収益費用・法人税等の四半期推移",
         warning: "2024年Q1〜2026年Q3を表示しています。4期MAは2023年Q2〜2024年Q1の単独値から算出します。",

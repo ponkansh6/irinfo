@@ -41,7 +41,10 @@ describe("CompanyPage", () => {
     expect(screen.queryByRole("heading", { name: "決算プレゼンテーション", level: 2 })).toBeNull();
     expect(screen.queryByText("通期業績予想")).toBeNull();
     expect(screen.queryByText("配当")).toBeNull();
-    expect(screen.getAllByRole("table")).toHaveLength(15);
+    expect(screen.getAllByRole("table")).toHaveLength(17);
+    expect(screen.getByRole("heading", { name: "投下資本の内訳（ROIC用）", level: 3 })).toBeInTheDocument();
+    expect(screen.getByRole("table", { name: /有利子負債の四半期別業績/ })).toHaveTextContent("10,577,025");
+    expect(screen.getByRole("table", { name: /自己資本（ROIC用）の四半期別業績/ })).toHaveTextContent("9,968,123");
 
     for (const label of [
       "総合ICTセグメント 営業利益",
@@ -170,6 +173,7 @@ describe("CompanyPage", () => {
     const navigation = screen.getByRole("navigation", { name: "ページ内目次" });
     const expectedIds = [
       "earnings-summary-heading",
+      "capital-quarterly-heading",
       "segment-quarterly-heading",
       "expense-quarterly-heading",
       "free-cash-flow-chart",
@@ -180,6 +184,7 @@ describe("CompanyPage", () => {
     ];
     const expectedLabels = [
       "業績",
+      "投下資本",
       "事業別利益",
       "営業費用",
       "FCF",
@@ -234,5 +239,31 @@ describe("CompanyPage", () => {
     for (const link of navigation.querySelectorAll<HTMLAnchorElement>("a")) {
       expect(container.querySelector(link.hash)).not.toBeNull();
     }
+  });
+
+  it("NTTの投下資本グラフに期間、残高、算出方法と出典を表示する", async () => {
+    const { container } = render(
+      await CompanyPage({ params: Promise.resolve({ slug: "ntt" }) }),
+    );
+    const capitalSection = container.querySelector<HTMLElement>("#capital-quarterly-heading")?.parentElement?.parentElement;
+
+    expect(capitalSection).toBeInTheDocument();
+    expect(capitalSection).toHaveTextContent("2024年度Q1〜2026年度Q2の各四半期末残高");
+    expect(capitalSection).toHaveTextContent("リース負債とその他の金融負債を含みません");
+    const sourceDetails = Array.from(container.querySelectorAll("details")).find(
+      (details) => details.querySelector("summary")?.textContent === "出典",
+    );
+    expect(sourceDetails).toBeInTheDocument();
+    fireEvent.click(sourceDetails?.querySelector("summary") as HTMLElement);
+    const firstCapitalSource = within(sourceDetails as HTMLElement)
+      .getAllByRole("link")
+      .find((link) => link.getAttribute("href") === "https://group.ntt/jp/ir/library/results/2024/pdf/fy2024q1kessan0807.pdf");
+    expect(firstCapitalSource).toBeInTheDocument();
+    expect(firstCapitalSource).toHaveTextContent("2024年度 第1四半期決算短信");
+    expect(
+      within(sourceDetails as HTMLElement).getAllByRole("link").filter(
+        (link) => link.getAttribute("href") === "https://group.ntt/jp/ir/library/results/2024/pdf/fy2024q1kessan0807.pdf",
+      ),
+    ).toHaveLength(1);
   });
 });

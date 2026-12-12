@@ -28,6 +28,13 @@ type EarningsSummaryViewProps = {
   earningsAdjustmentQuarterlySeries?: readonly QuarterlyChartSeries<string>[];
   earningsAdjustmentQuarterlyMovingAverageSeries?: readonly QuarterlyChartMovingAverageSeries<string>[];
   earningsAdjustmentSources?: readonly SourceRef[];
+  capitalQuarterlySeries?: readonly QuarterlyChartSeries<string>[];
+  capitalSources?: readonly SourceRef[];
+  capitalContext?: {
+    heading: string;
+    warning: string;
+    methodology: string;
+  };
   earningsAdjustmentQuarterlyContext?: {
     heading: string;
     warning: string;
@@ -67,6 +74,9 @@ export function EarningsSummaryView({
   earningsAdjustmentQuarterlySeries = [],
   earningsAdjustmentQuarterlyMovingAverageSeries = [],
   earningsAdjustmentSources = [],
+  capitalQuarterlySeries = [],
+  capitalSources = [],
+  capitalContext,
   earningsAdjustmentQuarterlyContext,
   segmentQuarterlyContext,
   expenseQuarterlyContext,
@@ -130,6 +140,29 @@ export function EarningsSummaryView({
             }
           />
         ))}
+        {capitalQuarterlySeries.length > 0 ? (
+          <section aria-labelledby="capital-quarterly-heading" className={styles.segmentQuarterlyGroup}>
+            <div className={styles.segmentQuarterlyContext}>
+              <h3 id="capital-quarterly-heading">
+                {capitalContext?.heading ?? "投下資本の内訳（ROIC用）"}
+              </h3>
+              {capitalContext?.warning ? (
+                <p className={styles.segmentQuarterlyWarning}>{capitalContext.warning}</p>
+              ) : null}
+              {capitalContext?.methodology ? (
+                <details className={styles.description}>
+                  <summary>算出方法と補足</summary>
+                  <p>{capitalContext.methodology}</p>
+                </details>
+              ) : null}
+            </div>
+            <div className={styles.segmentQuarterlyCharts}>
+              {capitalQuarterlySeries.map((item) => (
+                <QuarterlyChart key={item.key} series={item} includeMethodology={false} />
+              ))}
+            </div>
+          </section>
+        ) : null}
         {segmentQuarterlySeries.length > 0 ? (
           segmentQuarterlyContext ? (
             <section
@@ -214,6 +247,7 @@ export function EarningsSummaryView({
             ...(segmentQuarterlySeries[0]?.sources ?? []),
             ...(expenseQuarterlySeries[0]?.sources ?? []),
             ...earningsAdjustmentSources,
+            ...capitalSources,
             ...fcfSeries.sources,
             ...movingAverageSources,
             segmentComposition.source,
