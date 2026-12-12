@@ -55,7 +55,7 @@ export function buildCapitalChartSeries(
   return {
     series: ([
       { key: "capital-debt", label: "有利子負債", value: "debt", note: options.debtNote },
-      { key: "capital-equity", label: "自己資本（ROIC用）", value: "equity", note: options.equityNote },
+      { key: "capital-equity", label: "自己資本", value: "equity", note: options.equityNote },
     ] as const).map(({ key, label, value, note }) => ({
       key,
       label,

@@ -144,7 +144,7 @@ export function EarningsSummaryView({
           <section aria-labelledby="capital-quarterly-heading" className={styles.segmentQuarterlyGroup}>
             <div className={styles.segmentQuarterlyContext}>
               <h3 id="capital-quarterly-heading">
-                {capitalContext?.heading ?? "投下資本の内訳（ROIC用）"}
+                {capitalContext?.heading ?? "投下資本の内訳"}
               </h3>
               {capitalContext?.warning ? (
                 <p className={styles.segmentQuarterlyWarning}>{capitalContext.warning}</p>

@@ -26,9 +26,9 @@ describe("CompanyPage（楽天）", () => {
       screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
     ).toEqual(["業績グラフ", "当期の見解とトピック"]);
     expect(screen.getAllByRole("table")).toHaveLength(18);
-    expect(screen.getByRole("heading", { name: "投下資本の内訳（ROIC用）", level: 3 })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "投下資本の内訳", level: 3 })).toBeInTheDocument();
     expect(screen.getByRole("table", { name: /有利子負債の四半期別業績/ })).toHaveTextContent("5,097,737");
-    expect(screen.getByRole("table", { name: /自己資本（ROIC用）の四半期別業績/ })).toHaveTextContent("852,580");
+    expect(screen.getByRole("table", { name: /自己資本の四半期別業績/ })).toHaveTextContent("852,580");
 
     expect(container.textContent).not.toContain("フィンテック再編が10月1日に完了");
     expect(container.textContent).not.toContain("金融損益");

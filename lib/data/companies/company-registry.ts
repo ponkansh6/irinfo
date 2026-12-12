@@ -153,7 +153,7 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       capitalQuarterlySeries: nttCapitalCharts.series,
       capitalSources: nttCapitalCharts.sources,
       capitalContext: {
-        heading: "投下資本の内訳（ROIC用）",
+        heading: "投下資本の内訳",
         warning: "2024年度Q1〜2026年度Q2の各四半期末残高を表示しています。",
         methodology:
           "有利子負債は短期借入債務と長期借入債務の合計で、リース負債とその他の金融負債を含みません。自己資本は貸借対照表の株主資本合計です。単位は百万円です。",
@@ -208,7 +208,7 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       capitalQuarterlySeries: rakutenCapitalCharts.series,
       capitalSources: rakutenCapitalCharts.sources,
       capitalContext: {
-        heading: "投下資本の内訳（ROIC用）",
+        heading: "投下資本の内訳",
         warning: "2024年12月期Q1〜2026年12月期Q3の各四半期末残高を表示しています。",
         methodology:
           "有利子負債は連結貸借対照表の「社債及び借入金」「証券事業の借入金」「カード事業の社債及び借入金」「銀行事業の借入金」の合計です。銀行預金、証券事業の金融負債、その他の金融負債、リース負債は含みません。自己資本は親会社の所有者に帰属する持分合計です。単位は百万円です。",

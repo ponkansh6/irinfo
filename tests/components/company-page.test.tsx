@@ -42,9 +42,9 @@ describe("CompanyPage", () => {
     expect(screen.queryByText("通期業績予想")).toBeNull();
     expect(screen.queryByText("配当")).toBeNull();
     expect(screen.getAllByRole("table")).toHaveLength(17);
-    expect(screen.getByRole("heading", { name: "投下資本の内訳（ROIC用）", level: 3 })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "投下資本の内訳", level: 3 })).toBeInTheDocument();
     expect(screen.getByRole("table", { name: /有利子負債の四半期別業績/ })).toHaveTextContent("10,577,025");
-    expect(screen.getByRole("table", { name: /自己資本（ROIC用）の四半期別業績/ })).toHaveTextContent("9,968,123");
+    expect(screen.getByRole("table", { name: /自己資本の四半期別業績/ })).toHaveTextContent("9,968,123");
 
     for (const label of [
       "総合ICTセグメント 営業利益",

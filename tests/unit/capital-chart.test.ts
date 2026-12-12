@@ -73,7 +73,7 @@ describe("ROIC capital chart data", () => {
     ] as const) {
       expect(charts.series.map(({ key, label }) => [key, label])).toEqual([
         ["capital-debt", "有利子負債"],
-        ["capital-equity", "自己資本（ROIC用）"],
+        ["capital-equity", "自己資本"],
       ]);
       expect(charts.sources).toHaveLength(records.length);
       expect(charts.series[0]?.points.map(({ periodId }) => periodId)).toEqual(
