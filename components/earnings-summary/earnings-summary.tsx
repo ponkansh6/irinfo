@@ -30,6 +30,11 @@ type EarningsSummaryViewProps = {
     warning: string;
     methodology: string;
   };
+  expenseQuarterlyContext?: {
+    heading: string;
+    warning: string;
+    methodology: string;
+  };
   fcfMovingAveragePoints?: readonly FcfMovingAveragePoint<string>[];
   fcfFinancialAdjustedMovingAveragePoints?: readonly FcfMovingAveragePoint<string>[];
   fcfReceivablesFinancialAdjustedMovingAveragePoints?: readonly FcfMovingAveragePoint<string>[];
@@ -52,6 +57,7 @@ export function EarningsSummaryView({
   expenseQuarterlySeries = [],
   expenseQuarterlyMovingAverageSeries = [],
   segmentQuarterlyContext,
+  expenseQuarterlyContext,
   fcfMovingAveragePoints = [],
   fcfFinancialAdjustedMovingAveragePoints,
   fcfReceivablesFinancialAdjustedMovingAveragePoints,
@@ -127,13 +133,19 @@ export function EarningsSummaryView({
         {expenseCharts.length > 0 ? (
           <section aria-labelledby="expense-quarterly-heading" className={styles.segmentQuarterlyGroup}>
             <div className={styles.segmentQuarterlyContext}>
-              <h3 id="expense-quarterly-heading">営業費用の四半期推移</h3>
+              <h3 id="expense-quarterly-heading">
+                {expenseQuarterlyContext?.heading ?? "営業費用の四半期推移"}
+              </h3>
               <p className={styles.segmentQuarterlyWarning}>
-                人件費・減価償却費及び除却費・経費を表示しています。2026年度はQ2まで公表済みです。
+                {expenseQuarterlyContext?.warning ??
+                  "人件費・減価償却費及び除却費・経費を表示しています。2026年度はQ2まで公表済みです。"}
               </p>
               <details className={styles.description}>
                 <summary>算出方法と補足</summary>
-                <p>Q1は累計値、Q2以降は当四半期までの累計値から直前四半期までの累計値を差し引いています。4期MAは連続する四半期単独値の等重み平均です。</p>
+                <p>
+                  {expenseQuarterlyContext?.methodology ??
+                    "Q1は累計値、Q2以降は当四半期までの累計値から直前四半期までの累計値を差し引いています。4期MAは連続する四半期単独値の等重み平均です。"}
+                </p>
               </details>
             </div>
             <div className={styles.segmentQuarterlyCharts}>{expenseCharts}</div>

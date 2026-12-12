@@ -195,13 +195,40 @@ describe("CompanyPage", () => {
     }
   });
 
-  it("omits the NTT-only expense link for Rakuten", async () => {
+  it("楽天の営業費用リンクと4系列の四半期値・4期MAを表示する", async () => {
     const { container } = render(
       await CompanyPage({ params: Promise.resolve({ slug: "rakuten" }) }),
     );
     const navigation = screen.getByRole("navigation", { name: "ページ内目次" });
 
-    expect(within(navigation).queryByRole("link", { name: "営業費用" })).toBeNull();
+    expect(within(navigation).getByRole("link", { name: "営業費用" })).toHaveAttribute(
+      "href",
+      "#expense-quarterly-heading",
+    );
+    expect(container.querySelectorAll("#expense-quarterly-heading")).toHaveLength(1);
+
+    const expectedFigures = [
+      { label: "原価", quarterlyValue: "-160,685", movingAverageValue: "-166,267.75" },
+      { label: "人件費", quarterlyValue: "-89,283", movingAverageValue: "-89,417.5" },
+      { label: "減価償却費", quarterlyValue: "-81,673", movingAverageValue: "-80,028" },
+      { label: "広告など販促", quarterlyValue: "-77,844", movingAverageValue: "-88,793.25" },
+    ];
+
+    for (const { label, quarterlyValue, movingAverageValue } of expectedFigures) {
+      const figure = screen.getByRole("heading", { name: label, level: 3 }).closest("figure")!;
+      expect(within(figure).getByRole("table", {
+        name: new RegExp(`${label}の四半期別業績`),
+      })).toHaveTextContent(quarterlyValue);
+      expect(within(figure).getByRole("table", {
+        name: new RegExp(`${label}の四半期別業績`),
+      })).toHaveTextContent("2024年 Q1");
+
+      fireEvent.click(within(figure).getByRole("tab", { name: "4期MA" }));
+      expect(within(figure).getByRole("table", {
+        name: new RegExp(`${label}の4期移動平均`),
+      })).toHaveTextContent(movingAverageValue);
+    }
+
     for (const link of navigation.querySelectorAll<HTMLAnchorElement>("a")) {
       expect(container.querySelector(link.hash)).not.toBeNull();
     }

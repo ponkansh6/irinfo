@@ -48,6 +48,10 @@ import {
   rakutenSegmentQuarterlySeries,
   rakutenSegmentQuarterlyMovingAverageSeries,
 } from "./rakuten-segment-quarterly";
+import {
+  rakutenExpenseQuarterlySeries,
+  rakutenExpenseQuarterlyMovingAverageSeries,
+} from "./rakuten-expense-quarterly";
 
 export type CompanyPageEntry = {
   slug: string;
@@ -64,6 +68,11 @@ export type CompanyPageEntry = {
     segmentQuarterlyMovingAverageSeries?: readonly QuarterlyChartMovingAverageSeries<string>[];
     expenseQuarterlySeries?: readonly QuarterlyChartSeries<string>[];
     expenseQuarterlyMovingAverageSeries?: readonly QuarterlyChartMovingAverageSeries<string>[];
+    expenseQuarterlyContext?: {
+      heading: string;
+      warning: string;
+      methodology: string;
+    };
     segmentQuarterlyContext?: {
       heading: string;
       warning: string;
@@ -98,6 +107,11 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       segmentQuarterlyMovingAverageSeries: nttSegmentQuarterlyMovingAverageSeries,
       expenseQuarterlySeries: nttCostQuarterlySeries,
       expenseQuarterlyMovingAverageSeries: nttCostQuarterlyMovingAverageSeries,
+      expenseQuarterlyContext: {
+        heading: "営業費用の四半期推移",
+        warning: "人件費・減価償却費及び除却費・経費を表示しています。2026年度はQ2まで公表済みです。",
+        methodology: "Q1は累計値、Q2以降は当該累計値から直前四半期までの累計値を差し引いています。4期MAは連続する四半期単独値の等重み平均です。",
+      },
       segmentQuarterlyContext: {
         heading: "セグメント別営業利益",
         warning: "2026年度はQ2まで公表済みです。",
@@ -130,6 +144,13 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       quarterlyMovingAverageSeries: rakutenQuarterlyMovingAverageSeries,
       segmentQuarterlySeries: rakutenSegmentQuarterlySeries,
       segmentQuarterlyMovingAverageSeries: rakutenSegmentQuarterlyMovingAverageSeries,
+      expenseQuarterlySeries: rakutenExpenseQuarterlySeries,
+      expenseQuarterlyMovingAverageSeries: rakutenExpenseQuarterlyMovingAverageSeries,
+      expenseQuarterlyContext: {
+        heading: "営業費用の四半期推移",
+        warning: "原価・人件費・減価償却費・広告など販促を表示しています。2026年12月期はQ3まで公表済みです。",
+        methodology: "Q1は累計値、Q2以降は当該累計値から直前四半期までの累計値を差し引いています。4期MAは連続する四半期単独値の等重み平均です。費用は負値で表示しています。",
+      },
       segmentQuarterlyContext: {
         heading: "セグメント別Non-GAAP営業利益",
         warning:
