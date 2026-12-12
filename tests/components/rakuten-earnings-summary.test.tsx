@@ -98,7 +98,7 @@ describe("EarningsSummaryView（楽天）", () => {
     expect(within(revenueTable).getByText("697,066百万円")).toBeInTheDocument();
   });
 
-  it("セグメント共通の注意と算出方法を一度だけ示し、NTTには適用しない", () => {
+  it("楽天のセグメント共通の注意と算出方法を一度だけ示す", () => {
     const { container } = renderRakuten();
     const segmentHeading = screen.getByRole("heading", {
       level: 3,
@@ -129,10 +129,41 @@ describe("EarningsSummaryView（楽天）", () => {
     expect(container.textContent?.match(/公式データシートに記載された四半期単独値/g)).toHaveLength(1);
   });
 
-  it("共通の楽天セグメント注記をNTTには適用しない", () => {
-    renderCompany(companyPageEntries.find((entry) => entry.slug === "ntt")!);
-    expect(screen.queryByRole("heading", { level: 3, name: "セグメント別Non-GAAP営業利益" })).not.toBeInTheDocument();
-    expect(screen.queryByText("算出方法と補足", { exact: true })).not.toBeInTheDocument();
+  it("NTTの開示範囲と算出方法をセグメント共通の注記に集約する", () => {
+    const ntt = companyPageEntries.find((entry) => entry.slug === "ntt")!;
+    const { container } = renderCompany(ntt);
+    const segmentHeading = screen.getByRole("heading", {
+      level: 3,
+      name: "セグメント別営業利益",
+    });
+    const segmentSection = segmentHeading.closest("section");
+    expect(segmentSection).not.toBeNull();
+
+    const disclosureNote = "2026年度はQ2まで公表済みです。";
+    expect(within(segmentSection as HTMLElement).getAllByText(disclosureNote, { exact: true })).toHaveLength(1);
+
+    const calculationDetails = within(segmentSection as HTMLElement)
+      .getByText("算出方法と補足")
+      .closest("details");
+    expect(calculationDetails).not.toBeNull();
+    expect(calculationDetails).not.toHaveAttribute("open");
+    const methodology =
+      "Q1は累計営業利益を表示し、Q2以降は同一年度の直前四半期までの累計値との差から四半期単独値を算出しています。4期MAは四半期単独値の直近4期平均です。";
+    expect(within(calculationDetails as HTMLElement).getByText(methodology, { exact: true })).toBeInTheDocument();
+
+    const segmentFigures = Array.from(segmentSection!.querySelectorAll("figure"));
+    expect(segmentFigures).toHaveLength(3);
+    for (const figure of segmentFigures) {
+      const description = figure.querySelector("svg desc")?.textContent ?? "";
+      const caption = figure.querySelector("figcaption")?.textContent ?? "";
+      expect(description).not.toContain("各年度の累計営業利益の差分から算出");
+      expect(description).not.toContain(disclosureNote);
+      expect(caption).not.toContain("各年度の累計営業利益の差分から算出");
+      expect(caption).not.toContain(disclosureNote);
+    }
+    expect(container.textContent?.match(/Q1は累計営業利益を表示/g)).toHaveLength(1);
+    expect(container.textContent).not.toContain("FY25はAI費用配賦");
+    expect(container.textContent).not.toContain("ポイント事業の一部移管");
   });
 
   it("説明文と図表注記が12月期・Q3までの楽天表記になる", () => {

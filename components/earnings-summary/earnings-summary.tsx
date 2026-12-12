@@ -24,6 +24,7 @@ type EarningsSummaryViewProps = {
   segmentQuarterlySeries?: readonly QuarterlyChartSeries<string>[];
   segmentQuarterlyMovingAverageSeries?: readonly QuarterlyChartMovingAverageSeries<string>[];
   segmentQuarterlyContext?: {
+    heading: string;
     warning: string;
     methodology: string;
   };
@@ -96,7 +97,7 @@ export function EarningsSummaryView({
               <div
                 className={styles.segmentQuarterlyContext}
               >
-                <h3 id="segment-quarterly-heading">セグメント別Non-GAAP営業利益</h3>
+                <h3 id="segment-quarterly-heading">{segmentQuarterlyContext.heading}</h3>
                 <p className={styles.segmentQuarterlyWarning}>{segmentQuarterlyContext.warning}</p>
                 <details className={styles.description}>
                   <summary>算出方法と補足</summary>

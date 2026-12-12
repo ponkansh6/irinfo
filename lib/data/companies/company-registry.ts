@@ -59,6 +59,7 @@ export type CompanyPageEntry = {
     segmentQuarterlySeries?: readonly QuarterlyChartSeries<string>[];
     segmentQuarterlyMovingAverageSeries?: readonly QuarterlyChartMovingAverageSeries<string>[];
     segmentQuarterlyContext?: {
+      heading: string;
       warning: string;
       methodology: string;
     };
@@ -89,6 +90,12 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       quarterlyMovingAverageSeries: nttQuarterlyMovingAverageSeries,
       segmentQuarterlySeries: nttSegmentQuarterlySeries,
       segmentQuarterlyMovingAverageSeries: nttSegmentQuarterlyMovingAverageSeries,
+      segmentQuarterlyContext: {
+        heading: "セグメント別営業利益",
+        warning: "2026年度はQ2まで公表済みです。",
+        methodology:
+          "Q1は累計営業利益を表示し、Q2以降は同一年度の直前四半期までの累計値との差から四半期単独値を算出しています。4期MAは四半期単独値の直近4期平均です。",
+      },
       fcfMovingAveragePoints: getFreeCashFlowMovingAverageSeries(),
       fcfFinancialAdjustedMovingAveragePoints:
         getNttReceivablesBankAdjustedFreeCashFlowMovingAverageSeries(),
@@ -116,6 +123,7 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       segmentQuarterlySeries: rakutenSegmentQuarterlySeries,
       segmentQuarterlyMovingAverageSeries: rakutenSegmentQuarterlyMovingAverageSeries,
       segmentQuarterlyContext: {
+        heading: "セグメント別Non-GAAP営業利益",
         warning:
           "FY25はAI費用配賦を遡及修正しています。FY26のポイント事業の一部移管はFY25に反映されていないため、年度をまたぐ比較に注意してください。",
         methodology:
