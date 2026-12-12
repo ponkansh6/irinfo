@@ -46,26 +46,23 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
   const sectionNavItems = [
     { id: "earnings-snapshot-heading", label: "業績概要" },
     { id: "earnings-summary-heading", label: "業績グラフ" },
-    ...(entry.earnings.capitalQuarterlySeries?.length
-      ? [{ id: "capital-quarterly-heading", label: "投下資本" }]
-      : []),
-    ...(entry.earnings.cashQuarterlySeries
-      ? [{ id: "cash-quarterly-heading", label: "現金等" }]
-      : []),
     ...(entry.earnings.segmentQuarterlySeries?.length && entry.earnings.segmentQuarterlyContext
       ? [{ id: "segment-quarterly-heading", label: "事業別利益" }]
       : []),
-    ...(entry.earnings.expenseQuarterlySeries?.length
-      ? [{ id: "expense-quarterly-heading", label: "営業費用" }]
-      : []),
-    { id: "free-cash-flow-chart", label: "FCF" },
     ...(entry.earnings.segmentComposition.periods.length > 0
       ? [{ id: "segment-composition-heading", label: "構成比" }]
+      : []),
+    ...(entry.earnings.expenseQuarterlySeries?.length
+      ? [{ id: "expense-quarterly-heading", label: "営業費用" }]
       : []),
     ...(entry.earnings.earningsAdjustmentQuarterlySeries?.length
       ? [{ id: "earnings-adjustment-quarterly-heading", label: "金融・税" }]
       : []),
     { id: "profit-waterfall-operating-chart", label: "利益要因" },
+    ...(entry.earnings.capitalQuarterlySeries?.length
+      ? [{ id: "capital-quarterly-heading", label: "投下資本" }]
+      : []),
+    { id: "free-cash-flow-chart", label: "FCF" },
     { id: "presentation-comparison-heading", label: "見解" },
   ];
 
@@ -97,9 +94,6 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
         capitalQuarterlySeries={entry.earnings.capitalQuarterlySeries}
         capitalSources={entry.earnings.capitalSources}
         capitalContext={entry.earnings.capitalContext}
-        cashQuarterlySeries={entry.earnings.cashQuarterlySeries}
-        cashSources={entry.earnings.cashSources}
-        cashContext={entry.earnings.cashContext}
         earningsAdjustmentQuarterlyContext={entry.earnings.earningsAdjustmentQuarterlyContext}
         expenseQuarterlyContext={entry.earnings.expenseQuarterlyContext}
         segmentQuarterlyContext={entry.earnings.segmentQuarterlyContext}

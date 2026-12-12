@@ -33,8 +33,7 @@ import {
   nttCostQuarterlyMovingAverageSeries,
 } from "./ntt-cost-quarterly";
 import { nttCapital, nttDebtSources } from "./ntt-capital";
-import { buildCapitalChartSeries, buildCashChartSeries } from "./capital-chart";
-import { nttCash } from "./ntt-cash";
+import { buildCapitalChartSeries } from "./capital-chart";
 
 import { rakutenCompany, rakutenEarningsSummary, rakutenPresentation } from "./rakuten";
 import {
@@ -54,12 +53,9 @@ import {
 import {
   rakutenExpenseQuarterlySeries,
   rakutenExpenseQuarterlyMovingAverageSeries,
-  rakutenInterestQuarterlySeries,
-  rakutenInterestQuarterlyMovingAverageSeries,
 } from "./rakuten-expense-quarterly";
 import { nttAdjustedInterestSeries, nttAdjustedInterestMovingAverageSeries, nttAdjustedInterestSources, rakutenAdjustedInterestSeries, rakutenAdjustedInterestMovingAverageSeries, rakutenAdjustedInterestSources } from "./earnings-adjustment-data";
 import { rakutenCapital, rakutenDebtSources } from "./rakuten-capital";
-import { rakutenCash } from "./rakuten-cash";
 import {
   nttEarningsAdjustmentQuarterlyData,
   rakutenEarningsAdjustmentQuarterlyData,
@@ -84,25 +80,6 @@ const rakutenCapitalCharts = buildCapitalChartSeries(rakutenCapital, {
   equityNote: "連結貸借対照表の親会社所有者帰属持分です。金融事業を含みます。",
   additionalSources: rakutenDebtSources,
 });
-const nttCashChart = buildCashChartSeries(nttCapital, nttCash.values, {
-  company: "NTT",
-  periodSuffix: "年度",
-  rangeLabel: "2024年度Q1〜2026年度Q2",
-  latestNote: "2026年度はQ2まで公表済み",
-  label: "現金及び現金同等物（銀行事業を除く）",
-  note: nttCash.methodology,
-  additionalSources: nttCash.sources,
-});
-const rakutenCashChart = buildCashChartSeries(rakutenCapital, rakutenCash.values, {
-  company: "楽天グループ",
-  periodSuffix: "年12月期",
-  rangeLabel: "2024年12月期Q1〜2026年12月期Q3",
-  latestNote: "2026年12月期はQ3まで公表済み",
-  label: "現金及び現金同等物（金融5社を除く）",
-  note: rakutenCash.methodology,
-  additionalSources: rakutenCash.sources,
-});
-
 export type CompanyPageEntry = {
   slug: string;
   company: typeof nttCompany;
@@ -123,12 +100,6 @@ export type CompanyPageEntry = {
     capitalSources?: readonly SourceRef[];
     capitalContext?: {
       heading: string;
-      warning: string;
-      methodology: string;
-    };
-    cashQuarterlySeries?: QuarterlyChartSeries<string>;
-    cashSources?: readonly SourceRef[];
-    cashContext?: {
       warning: string;
       methodology: string;
     };
@@ -189,12 +160,6 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
         methodology:
           "有利子負債は2025年度Q2まで銀行連結前の連結貸借対照表の短期・長期借入債務合計、2025年度Q3以降は金融事業を除く残高です。2025年度Q3は連結有利子負債から資料記載の金融事業額を差し引いた参考値です。2025年度Q4以降は会社公表値で、2025年度Q4と2026年度Q1は事業運営体制変更を反映した再分類参考値です。自己資本は金融事業を含む連結貸借対照表の株主資本合計です。単位は百万円です。",
       },
-      cashQuarterlySeries: nttCashChart.series,
-      cashSources: nttCashChart.sources,
-      cashContext: {
-        warning: nttCash.warning,
-        methodology: nttCash.methodology,
-      },
       earningsAdjustmentQuarterlyContext: {
         heading: "金融収益費用・法人税等の四半期推移",
         warning: "2024年度Q1〜2026年度Q2を表示しています。調整後支払利息（推計）は営業CF調整の支払利息から推定したリース負債金利を控除した参考値です。四半期リース金利は有価証券報告書の年額を4等分し、2026年度は2025年度額を仮置きしています。金融事業を含む連結CF項目を用いた推計で、非金融事業の現金支払利息の実績ではありません。",
@@ -237,11 +202,8 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       quarterlyMovingAverageSeries: rakutenQuarterlyMovingAverageSeries,
       segmentQuarterlySeries: rakutenSegmentQuarterlySeries,
       segmentQuarterlyMovingAverageSeries: rakutenSegmentQuarterlyMovingAverageSeries,
-      expenseQuarterlySeries: [...rakutenExpenseQuarterlySeries, ...rakutenInterestQuarterlySeries],
-      expenseQuarterlyMovingAverageSeries: [
-        ...rakutenExpenseQuarterlyMovingAverageSeries,
-        ...rakutenInterestQuarterlyMovingAverageSeries,
-      ],
+      expenseQuarterlySeries: rakutenExpenseQuarterlySeries,
+      expenseQuarterlyMovingAverageSeries: rakutenExpenseQuarterlyMovingAverageSeries,
       earningsAdjustmentQuarterlySeries: [...rakutenEarningsAdjustmentQuarterlyData.quarterlySeries, ...rakutenAdjustedInterestSeries],
       earningsAdjustmentQuarterlyMovingAverageSeries: [...rakutenEarningsAdjustmentQuarterlyData.movingAverageSeries, ...rakutenAdjustedInterestMovingAverageSeries],
       earningsAdjustmentSources: [...rakutenEarningsAdjustmentQuarterlyData.sources, ...rakutenAdjustedInterestSources],
@@ -253,12 +215,6 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
         methodology:
           "有利子負債は連結貸借対照表の社債及び借入金のみを使用した参考値です。証券・カード・銀行事業の借入金、銀行預金、リース負債等を含まず、会社公表の非金融事業総有利子負債（社債及び借入金＋リース負債）とは範囲が異なります。自己資本は金融事業を含む連結貸借対照表の親会社所有者帰属持分です。単位は百万円です。",
       },
-      cashQuarterlySeries: rakutenCashChart.series,
-      cashSources: rakutenCashChart.sources,
-      cashContext: {
-        warning: rakutenCash.warning,
-        methodology: rakutenCash.methodology,
-      },
       earningsAdjustmentQuarterlyContext: {
         heading: "金融収益費用・法人税等の四半期推移",
         warning: "2024年Q1〜2026年Q3を表示しています。調整後支払利息（推計）は金融費用の支払利息からLyft関連金利とリース負債金利を控除した参考値です。四半期リース金利は年額を4等分し、2026年は2025年額を仮置き、Lyft関連金利は2026年を0と仮定しています。非金融事業の現金支払利息の実績ではありません。",
@@ -266,8 +222,8 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       },
       expenseQuarterlyContext: {
         heading: "営業費用の四半期推移",
-        warning: "原価・人件費・減価償却費・広告など販促に加え、金融事業の支払利息を表示しています。2026年12月期はQ3まで公表済みです。",
-        methodology: "Q1は累計値、Q2以降は当該累計値から直前四半期までの累計値を差し引いています。支払利息は累計値が確認できる期のみ四半期単独値を算出し、不足する期は欠損として扱います。4期MAは連続する四半期単独値の等重み平均で、窓内に欠損があれば表示しません。費用は負値で表示しています。",
+        warning: "原価・人件費・減価償却費・広告など販促を表示しています。2026年12月期はQ3まで公表済みです。",
+        methodology: "Q1は累計値、Q2以降は当該累計値から直前四半期までの累計値を差し引いています。4期MAは連続する四半期単独値の等重み平均で、窓内に欠損があれば表示しません。費用は負値で表示しています。",
       },
       segmentQuarterlyContext: {
         heading: "セグメント別Non-GAAP営業利益",

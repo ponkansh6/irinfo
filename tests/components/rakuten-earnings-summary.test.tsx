@@ -38,15 +38,15 @@ describe("EarningsSummaryView（楽天）", () => {
       "インターネットサービス Non-GAAP営業利益",
       "フィンテック Non-GAAP営業利益",
       "モバイル Non-GAAP営業利益",
-      "フリーキャッシュフロー",
       "セグメント構成前年同期比比較",
       "当期の収益から営業利益まで",
       "当期の営業利益から帰属利益まで",
+      "フリーキャッシュフロー",
     ]);
     expect(screen.getAllByRole("table")).toHaveLength(10);
     const figures = Array.from(container.querySelectorAll("figure"));
-    const operatingTable = within(figures[8]!).getByRole("table");
-    const attributableTable = within(figures[9]!).getByRole("table");
+    const operatingTable = within(figures[7]!).getByRole("table");
+    const attributableTable = within(figures[8]!).getByRole("table");
     const operatingRows = Array.from(operatingTable.querySelectorAll<HTMLTableRowElement>("tbody tr"));
     const attributableRows = Array.from(attributableTable.querySelectorAll<HTMLTableRowElement>("tbody tr"));
     expect(operatingRows.map((row) => row.cells[1]?.textContent)).toEqual([

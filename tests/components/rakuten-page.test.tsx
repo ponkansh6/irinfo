@@ -22,14 +22,24 @@ describe("CompanyPage（楽天）", () => {
       "href",
       "#capital-quarterly-heading",
     );
-    expect(within(navigation).getByRole("link", { name: "現金等" })).toHaveAttribute(
-      "href",
-      "#cash-quarterly-heading",
-    );
+    expect(within(navigation).queryByRole("link", { name: "現金等" })).not.toBeInTheDocument();
+    const navigationLinks = within(navigation).getAllByRole("link");
+    expect(navigationLinks.map((link) => link.textContent)).toEqual([
+      "業績概要", "業績グラフ", "事業別利益", "構成比", "営業費用", "金融・税", "利益要因", "投下資本", "FCF", "見解",
+    ]);
+    const navigationTargetIds = navigationLinks.map((link) => link.getAttribute("href")?.slice(1));
+    const targetsInDocumentOrder = [...navigationTargetIds].sort((first, second) => {
+      const firstTarget = container.querySelector(`#${first}`);
+      const secondTarget = container.querySelector(`#${second}`);
+      return firstTarget!.compareDocumentPosition(secondTarget!) & Node.DOCUMENT_POSITION_FOLLOWING
+        ? -1
+        : 1;
+    });
+    expect(navigationTargetIds).toEqual(targetsInDocumentOrder);
     expect(
       screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
     ).toEqual(["業績サマリー", "業績グラフ", "当期の見解とトピック"]);
-    expect(screen.getAllByRole("table")).toHaveLength(21);
+    expect(screen.getAllByRole("table")).toHaveLength(19);
     expect(screen.getByRole("heading", { name: "投下資本の内訳", level: 3 })).toBeInTheDocument();
     expect(screen.getByRole("table", { name: /有利子負債（金融事業を除く）の四半期別業績/ })).toHaveTextContent("1,764,668");
     expect(screen.getByRole("table", { name: /自己資本の四半期別業績/ })).toHaveTextContent("852,580");
@@ -50,22 +60,12 @@ describe("CompanyPage（楽天）", () => {
     }
   });
 
-  it("楽天の支払利息グラフに四半期単独額と4期移動平均を表示する", async () => {
-    render(await CompanyPage({ params: Promise.resolve({ slug: "rakuten" }) }));
-
-    const quarterlyTable = screen.getByRole("table", {
-      name: /金融事業の支払利息の四半期別業績/,
-    });
-    expect(within(quarterlyTable).getByRole("row", { name: /2024年 Q1/ })).toHaveTextContent(/[−-]6,171百万円/);
-
-    const interestTabs = within(
-      screen.getByRole("tablist", { name: "金融事業の支払利息の表示方法" }),
-    );
-    fireEvent.click(interestTabs.getByRole("tab", { name: "4期MA" }));
-    const movingAverageTable = screen.getByRole("table", {
-      name: /金融事業の支払利息の4期移動平均/,
-    });
-    expect(within(movingAverageTable).getByRole("row", { name: /2024年 Q1/ })).toHaveTextContent(/[−-]5,496\.25百万円/);
+  it("楽天の金融事業支払利息と現金同等物グラフを表示しない", async () => {
+    const { container } = render(await CompanyPage({ params: Promise.resolve({ slug: "rakuten" }) }));
+    expect(container).not.toHaveTextContent("金融事業の支払利息");
+    expect(container).not.toHaveTextContent("現金及び現金同等物");
+    expect(container.querySelector("#cash-quarterly-heading")).toBeNull();
+    expect(screen.getByRole("heading", { name: "営業費用の四半期推移", level: 3 })).toBeInTheDocument();
   });
 
   it("楽天の調整後支払利息グラフに推計値と4期移動平均を表示する", async () => {
@@ -124,32 +124,6 @@ describe("CompanyPage（楽天）", () => {
     );
   });
 
-  it("楽天の現金グラフに金融5社控除の参考値、注意書きと出典を表示する", async () => {
-    const { container } = render(
-      await CompanyPage({ params: Promise.resolve({ slug: "rakuten" }) }),
-    );
-    const cashSection = container.querySelector<HTMLElement>("#cash-quarterly-heading")?.parentElement?.parentElement;
-    const cashTable = screen.getByRole("table", {
-      name: /現金及び現金同等物（金融5社を除く）の四半期別業績/,
-    });
-
-    expect(cashSection).toBeInTheDocument();
-    expect(cashTable).toHaveTextContent("175,255");
-    expect(cashTable).toHaveTextContent("232,771");
-    expect(cashSection).toHaveTextContent("連結現金から差し引いた参考値");
-    expect(cashSection).toHaveTextContent("連結消去を反映していません");
-
-    const sourceDetails = Array.from(container.querySelectorAll("details")).find(
-      (details) => details.querySelector("summary")?.textContent === "出典",
-    );
-    expect(sourceDetails).toBeInTheDocument();
-    fireEvent.click(sourceDetails?.querySelector("summary") as HTMLElement);
-    const dataSource = within(sourceDetails as HTMLElement)
-      .getAllByRole("link")
-      .find((link) => link.getAttribute("href") === "https://corp.rakuten.co.jp/investors/assets/doc/documents/26Q3Datasheet.xlsx");
-    expect(dataSource).toBeInTheDocument();
-    expect(dataSource).toHaveTextContent("詳細データシート");
-  });
 });
 
 describe("Home（企業一覧）", () => {

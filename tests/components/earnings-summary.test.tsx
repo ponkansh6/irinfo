@@ -24,7 +24,7 @@ describe("EarningsSummaryView", () => {
     ).toBeInTheDocument();
     expect(
       screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent),
-    ).toEqual(["営業収益", "営業利益", "当社に帰属する四半期利益", "フリーキャッシュフロー", "セグメント構成前年同期比比較", "当期の収益から営業利益まで", "当期の営業利益から帰属利益まで"]);
+    ).toEqual(["営業収益", "営業利益", "当社に帰属する四半期利益", "セグメント構成前年同期比比較", "当期の収益から営業利益まで", "当期の営業利益から帰属利益まで", "フリーキャッシュフロー"]);
     expect(screen.getAllByRole("table")).toHaveLength(7);
     const description = container.querySelector<HTMLDetailsElement>("details");
     expect(description).not.toBeNull();
@@ -119,19 +119,19 @@ describe("EarningsSummaryView", () => {
       expect(caption).not.toContain("2026-11-26");
       expect(caption).not.toContain("https://");
     }
-    const segmentCaption = captions[4]!.text;
+    const segmentCaption = captions.find(({ heading }) => heading === "セグメント構成前年同期比比較")!.text;
     expect(segmentCaption).toContain("前年同期");
     expect(segmentCaption).toContain("今期");
     expect(segmentCaption).toContain("単位: 百万円");
     expect(segmentCaption).not.toContain("2026-11-26");
     expect(segmentCaption).not.toContain("https://");
 
-    const segmentFigure = figures[4]!;
+    const segmentFigure = figures.find((figure) => figure.querySelector("h3")?.textContent === "セグメント構成前年同期比比較")!;
     expect(segmentFigure.querySelector("figcaption > p")?.textContent).not.toContain("決算短信");
     expect(segmentFigure.querySelector("figcaption details")?.textContent).toContain("決算短信");
 
-    const operatingFigure = figures[5]!;
-    const attributableFigure = figures[6]!;
+    const operatingFigure = figures.find((figure) => figure.querySelector("h3")?.textContent === "当期の収益から営業利益まで")!;
+    const attributableFigure = figures.find((figure) => figure.querySelector("h3")?.textContent === "当期の営業利益から帰属利益まで")!;
     expect(operatingFigure.querySelector("h3")?.textContent).toBe("当期の収益から営業利益まで");
     expect(attributableFigure.querySelector("h3")?.textContent).toBe("当期の営業利益から帰属利益まで");
     const operatingTable = within(operatingFigure).getByRole("table");
@@ -198,8 +198,8 @@ describe("EarningsSummaryView", () => {
     );
 
     const figures = Array.from(container.querySelectorAll("figure"));
-    const operatingTable = within(figures[5]!).getByRole("table");
-    const attributableTable = within(figures[6]!).getByRole("table");
+    const operatingTable = within(figures.find((figure) => figure.querySelector("h3")?.textContent === "当期の収益から営業利益まで")!).getByRole("table");
+    const attributableTable = within(figures.find((figure) => figure.querySelector("h3")?.textContent === "当期の営業利益から帰属利益まで")!).getByRole("table");
     const operatingRows = Array.from(operatingTable.querySelectorAll<HTMLTableRowElement>("tbody tr"));
     const attributableRows = Array.from(attributableTable.querySelectorAll<HTMLTableRowElement>("tbody tr"));
     expect(operatingRows.map((row) => row.cells[1]?.textContent)).toEqual([
@@ -217,7 +217,7 @@ describe("EarningsSummaryView", () => {
     expect(attributableRows[1]?.cells[2]?.textContent).toBe("-98,377百万円");
   });
 
-  it("セグメント前年同期比較がFCFの直後に置かれ、説明文にも含まれる", () => {
+  it("FCFを利益要因グラフの後に置き、説明文にもセグメント比較を含める", () => {
     const { container } = render(
       <EarningsSummaryView
         summary={nttEarningsSummary}
@@ -230,10 +230,10 @@ describe("EarningsSummaryView", () => {
 
     const figures = Array.from(container.querySelectorAll("figure"));
     expect(figures).toHaveLength(7);
-    expect(figures[3]?.querySelector("h3")?.textContent).toBe("フリーキャッシュフロー");
-    expect(figures[4]?.querySelector("h3")?.textContent).toBe("セグメント構成前年同期比比較");
-    expect(figures[5]?.querySelector("h3")?.textContent).toBe("当期の収益から営業利益まで");
-    expect(figures[6]?.querySelector("h3")?.textContent).toBe("当期の営業利益から帰属利益まで");
+    expect(figures[3]?.querySelector("h3")?.textContent).toBe("セグメント構成前年同期比比較");
+    expect(figures[4]?.querySelector("h3")?.textContent).toBe("当期の収益から営業利益まで");
+    expect(figures[5]?.querySelector("h3")?.textContent).toBe("当期の営業利益から帰属利益まで");
+    expect(figures[6]?.querySelector("h3")?.textContent).toBe("フリーキャッシュフロー");
 
     const description = container
       .querySelector("#earnings-summary-heading")

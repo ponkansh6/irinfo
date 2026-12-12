@@ -42,7 +42,7 @@ describe("CompanyPage", () => {
     expect(screen.queryByRole("heading", { name: "決算プレゼンテーション", level: 2 })).toBeNull();
     expect(screen.queryByText("通期業績予想")).toBeNull();
     expect(screen.queryByText("配当")).toBeNull();
-    expect(screen.getAllByRole("table")).toHaveLength(19);
+    expect(screen.getAllByRole("table")).toHaveLength(18);
     expect(screen.getByRole("heading", { name: "投下資本の内訳", level: 3 })).toBeInTheDocument();
     const debtTable = screen.getByRole("table", {
       name: /有利子負債（金融事業を除く）の四半期別業績/,
@@ -199,27 +199,25 @@ describe("CompanyPage", () => {
     const expectedIds = [
       "earnings-snapshot-heading",
       "earnings-summary-heading",
-      "capital-quarterly-heading",
-      "cash-quarterly-heading",
       "segment-quarterly-heading",
-      "expense-quarterly-heading",
-      "free-cash-flow-chart",
       "segment-composition-heading",
+      "expense-quarterly-heading",
       "earnings-adjustment-quarterly-heading",
       "profit-waterfall-operating-chart",
+      "capital-quarterly-heading",
+      "free-cash-flow-chart",
       "presentation-comparison-heading",
     ];
     const expectedLabels = [
       "業績概要",
       "業績グラフ",
-      "投下資本",
-      "現金等",
       "事業別利益",
-      "営業費用",
-      "FCF",
       "構成比",
+      "営業費用",
       "金融・税",
       "利益要因",
+      "投下資本",
+      "FCF",
       "見解",
     ];
     const links = Array.from(navigation.querySelectorAll<HTMLAnchorElement>("a"));
@@ -229,6 +227,14 @@ describe("CompanyPage", () => {
     for (const headingId of expectedIds) {
       expect(container.querySelectorAll(`#${headingId}`)).toHaveLength(1);
     }
+    const targetsInDocumentOrder = [...expectedIds].sort((first, second) => {
+      const firstTarget = container.querySelector(`#${first}`)!;
+      const secondTarget = container.querySelector(`#${second}`)!;
+      return firstTarget.compareDocumentPosition(secondTarget) & Node.DOCUMENT_POSITION_FOLLOWING
+        ? -1
+        : 1;
+    });
+    expect(expectedIds).toEqual(targetsInDocumentOrder);
     const snapshot = screen.getByRole("region", { name: "業績サマリー" });
     expect(within(snapshot).getByText("前年同期比")).toBeInTheDocument();
     expect(within(snapshot).getByText(/2026年度 第2四半期/)).toBeInTheDocument();
@@ -313,31 +319,11 @@ describe("CompanyPage", () => {
     );
   });
 
-  it("NTTの現金グラフに銀行連結前後の残高、注記と出典を表示する", async () => {
+  it("NTTの現金グラフを表示しない", async () => {
     const { container } = render(
       await CompanyPage({ params: Promise.resolve({ slug: "ntt" }) }),
     );
-    const cashSection = container.querySelector<HTMLElement>("#cash-quarterly-heading")?.parentElement?.parentElement;
-    const cashTable = screen.getByRole("table", {
-      name: /現金及び現金同等物（銀行事業を除く）の四半期別業績/,
-    });
-
-    expect(cashSection).toBeInTheDocument();
-    expect(cashTable).toHaveTextContent("1,114,248");
-    expect(cashTable).toHaveTextContent("3,318,018");
-    expect(cashTable).toHaveTextContent("1,325,404");
-    expect(cashSection).toHaveTextContent("銀行以外の金融事業分を含みます");
-    expect(cashSection).toHaveTextContent("億円単位で記載");
-
-    const sourceDetails = Array.from(container.querySelectorAll("details")).find(
-      (details) => details.querySelector("summary")?.textContent === "出典",
-    );
-    expect(sourceDetails).toBeInTheDocument();
-    fireEvent.click(sourceDetails?.querySelector("summary") as HTMLElement);
-    const bankSource = within(sourceDetails as HTMLElement)
-      .getAllByRole("link")
-      .find((link) => link.getAttribute("href") === "https://group.ntt/jp/ir/library/presentation/2025/260205.pdf#page=17");
-    expect(bankSource).toBeInTheDocument();
-    expect(bankSource).toHaveTextContent("銀行連結影響の説明");
+    expect(container.querySelector("#cash-quarterly-heading")).toBeNull();
+    expect(screen.queryByRole("link", { name: "現金等" })).not.toBeInTheDocument();
   });
 });
