@@ -41,7 +41,7 @@ describe("CompanyPage", () => {
     expect(screen.queryByRole("heading", { name: "決算プレゼンテーション", level: 2 })).toBeNull();
     expect(screen.queryByText("通期業績予想")).toBeNull();
     expect(screen.queryByText("配当")).toBeNull();
-    expect(screen.getAllByRole("table")).toHaveLength(18);
+    expect(screen.getAllByRole("table")).toHaveLength(19);
     expect(screen.getByRole("heading", { name: "投下資本の内訳", level: 3 })).toBeInTheDocument();
     const debtTable = screen.getByRole("table", {
       name: /有利子負債（金融事業を除く）の四半期別業績/,
@@ -140,6 +140,25 @@ describe("CompanyPage", () => {
         }),
       ).toHaveTextContent(movingAverageValue);
     }
+  });
+
+  it("NTTの調整後支払利息の推計値を四半期別と4期MAで表示する", async () => {
+    const { container } = render(await CompanyPage({ params: Promise.resolve({ slug: "ntt" }) }));
+
+    const quarterlyTable = screen.getByRole("table", {
+      name: /調整後支払利息（推計）の四半期別業績/,
+    });
+    expect(within(quarterlyTable).getByRole("row", { name: /2024年度 Q1/ })).toHaveTextContent("-30,216");
+    expect(within(quarterlyTable).getByRole("row", { name: /2026年度 Q2/ })).toHaveTextContent("-69,622");
+    expect(container).toHaveTextContent("非金融事業の現金支払利息の実績ではありません。");
+
+    const tabs = within(screen.getByRole("tablist", { name: "調整後支払利息（推計）の表示方法" }));
+    fireEvent.click(tabs.getByRole("tab", { name: "4期MA" }));
+    const movingAverageTable = screen.getByRole("table", {
+      name: /調整後支払利息（推計）の4期移動平均/,
+    });
+    expect(within(movingAverageTable).getByRole("row", { name: /2024年度 Q4/ })).toHaveTextContent("-32,206.25");
+    expect(within(movingAverageTable).getByRole("row", { name: /2025年度 Q4/ })).toHaveTextContent("-51,373.25");
   });
 
   it("楽天の3セグメントNon-GAAP営業利益を四半期別と4期MAで切り替える", async () => {

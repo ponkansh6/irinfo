@@ -29,7 +29,7 @@ describe("CompanyPage（楽天）", () => {
     expect(
       screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
     ).toEqual(["業績グラフ", "当期の見解とトピック"]);
-    expect(screen.getAllByRole("table")).toHaveLength(19);
+    expect(screen.getAllByRole("table")).toHaveLength(21);
     expect(screen.getByRole("heading", { name: "投下資本の内訳", level: 3 })).toBeInTheDocument();
     expect(screen.getByRole("table", { name: /有利子負債（金融事業を除く）の四半期別業績/ })).toHaveTextContent("1,764,668");
     expect(screen.getByRole("table", { name: /自己資本の四半期別業績/ })).toHaveTextContent("852,580");
@@ -48,6 +48,44 @@ describe("CompanyPage（楽天）", () => {
     for (const link of container.querySelectorAll("a")) {
       expect(link.getAttribute("href") ?? "").not.toContain("group.ntt");
     }
+  });
+
+  it("楽天の支払利息グラフに四半期単独額と4期移動平均を表示する", async () => {
+    render(await CompanyPage({ params: Promise.resolve({ slug: "rakuten" }) }));
+
+    const quarterlyTable = screen.getByRole("table", {
+      name: /金融事業の支払利息の四半期別業績/,
+    });
+    expect(within(quarterlyTable).getByRole("row", { name: /2024年 Q1/ })).toHaveTextContent(/[−-]6,171百万円/);
+
+    const interestTabs = within(
+      screen.getByRole("tablist", { name: "金融事業の支払利息の表示方法" }),
+    );
+    fireEvent.click(interestTabs.getByRole("tab", { name: "4期MA" }));
+    const movingAverageTable = screen.getByRole("table", {
+      name: /金融事業の支払利息の4期移動平均/,
+    });
+    expect(within(movingAverageTable).getByRole("row", { name: /2024年 Q1/ })).toHaveTextContent(/[−-]5,496\.25百万円/);
+  });
+
+  it("楽天の調整後支払利息グラフに推計値と4期移動平均を表示する", async () => {
+    const { container } = render(await CompanyPage({ params: Promise.resolve({ slug: "rakuten" }) }));
+
+    const quarterlyTable = screen.getByRole("table", {
+      name: /調整後支払利息（推計）の四半期別業績/,
+    });
+    expect(within(quarterlyTable).getByRole("row", { name: /2024年 Q1/ })).toHaveTextContent(/[−-]14,003百万円/);
+    expect(within(quarterlyTable).getByRole("row", { name: /2026年 Q3/ })).toHaveTextContent(/[−-]18,860百万円/);
+    expect(container).toHaveTextContent("推計");
+    expect(container).toHaveTextContent("非金融事業の現金支払利息の実績ではありません。");
+
+    const tabs = within(screen.getByRole("tablist", { name: "調整後支払利息（推計）の表示方法" }));
+    fireEvent.click(tabs.getByRole("tab", { name: "4期MA" }));
+    const movingAverageTable = screen.getByRole("table", {
+      name: /調整後支払利息（推計）の4期移動平均/,
+    });
+    expect(within(movingAverageTable).getByRole("row", { name: /2024年 Q4/ })).toHaveTextContent(/[−-]18,274\.75百万円/);
+    expect(within(movingAverageTable).getByRole("row", { name: /2025年 Q4/ })).toHaveTextContent(/[−-]18,608\.50百万円/);
   });
 
   it("楽天の投下資本グラフに金融事業を除く定義と出典を表示する", async () => {
