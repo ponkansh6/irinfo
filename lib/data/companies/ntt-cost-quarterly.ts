@@ -1,9 +1,4 @@
-import type {
-  QuarterlyChartPoint,
-  QuarterlyChartSeries,
-  QuarterlyChartMovingAverageSeries,
-  QuarterlyMovingAveragePoint,
-} from "@/lib/data/quarterly";
+import { buildQuarterlyCompanySeries } from "@/lib/data/build-quarterly-company-series";
 import type { SourceRef } from "@/lib/data/schema";
 
 type CostKey = "personnel" | "depreciation" | "expenses";
@@ -93,47 +88,16 @@ const chart = {
   latestNote: "2026年度はQ2まで公表済み",
 } as const;
 
-function buildMovingAveragePoints(
-  points: readonly QuarterlyChartPoint[],
-  key: CostKey,
-): readonly QuarterlyMovingAveragePoint<string>[] {
-  return points.map((point) => {
-    const index = periods.findIndex(({ periodId }) => periodId === point.periodId);
-    const window = periods.slice(index - 3, index + 1);
-    const value = window.length === 4
-      ? window.reduce((sum, item) => sum + item.values[key], 0) / 4
-      : null;
-    return { ...point, value };
-  });
-}
-
-export const nttCostQuarterlySeries: readonly QuarterlyChartSeries[] = (
-  Object.keys(labels) as CostKey[]
-).map((key) => ({
-  key: `ntt-cost-${key}`,
-  label: labels[key],
-  unit: "百万円",
-  points: displayPeriods.map((item) => ({
-    periodId: item.periodId,
-    label: `${item.fiscalYear}年度 Q${item.quarter}`,
-    fiscalYear: item.fiscalYear,
-    quarter: item.quarter,
-    value: item.values[key],
-    unit: "百万円",
-  })),
-  note: "Q1は累計値、Q2以降は当該累計値から直前四半期までの累計値を差し引いて算出。減価償却費・除却費は両科目の合計",
+const nttCostSeries = buildQuarterlyCompanySeries({
+  prefix: "ntt-cost-",
+  periods,
+  displayPeriods,
+  labels,
   chart,
-  latestNote: chart.latestNote,
+  note: "Q1は累計値、Q2以降は当該累計値から直前四半期までの累計値を差し引いて算出。減価償却費・除却費は両科目の合計",
   sources: sourceRefs,
-}));
+  labelFor: ({ fiscalYear, quarter }) => `${fiscalYear}年度 Q${quarter}`,
+});
 
-export const nttCostQuarterlyMovingAverageSeries: readonly QuarterlyChartMovingAverageSeries[] =
-  nttCostQuarterlySeries.map((series) => {
-    const key = series.key.replace("ntt-cost-", "") as CostKey;
-    return {
-      key: series.key,
-      label: series.label,
-      unit: series.unit,
-      points: buildMovingAveragePoints(series.points, key),
-    };
-  });
+export const nttCostQuarterlySeries = nttCostSeries.series;
+export const nttCostQuarterlyMovingAverageSeries = nttCostSeries.movingAverageSeries;

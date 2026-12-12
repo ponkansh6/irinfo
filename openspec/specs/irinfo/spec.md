@@ -57,6 +57,7 @@
 
 ## Data Flow
 - 「当期の見解とトピック」は `presentationComparison` と `presentation` を `PresentationComparison` に渡して描画し、Zodスキーマで検証する。2つの観点について当期の構造化本文だけを表示する。ウォーターフォールを含むグラフから読み取れる数値、増減、損益の計算過程や推移を繰り返さず、業績の背景、仕組み、具体的な事業変化から重要な内容を選ぶ。セクション末尾の「参考資料」アコーディオン内に「見解とトピックの出典」を表示し、当期資料と対応する説明会記録の出典をまとめる。
+- `ntt-cost-quarterly.ts` と `rakuten-expense-quarterly.ts` は、費用系列と4期移動平均系列を `build-quarterly-company-series.ts` の共通処理で生成する。平均は連続する4期の等重み平均とし、履歴期間・表示期間、各社の系列名・ラベル・注記、値と出典はそれぞれの会社データで定義する。
 
 1. `lib/data/companies/ntt.ts` と `ntt-quarterly.ts` のNTT通常系列・債権項目・銀行調整項目の実データ・出典を Zod スキーマで検証し、`segment-composition.ts` のスキーマ検証（合計整合・消去整合・固定順）を行う。欠損、不正 URL、単位不一致、非整数、`NaN` は fail fast する。
 2. `deriveQuarterlyValues(records, metricKey)` は表示対象の10件を返す。移動平均用には2023年度Q1〜2026年度の公表済み累計値を同じ差分規則で四半期単独値に導出し、2023年度Q1は累計値を単独値として扱う。
