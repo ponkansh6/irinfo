@@ -12,7 +12,7 @@ function rakutenSource(year: number, quarter: number): SourceRef {
       ? `${year}年12月期 通期決算短信`
       : `${year}年12月期 第${quarter}四半期決算短信`,
     url: `${KESSAN_BASE_URL}${code}tanshin_J.pdf`,
-    retrievedAt: RETRIEVED_AT,
+    retrievedAt: year === 2023 ? "2026-12-08" : RETRIEVED_AT,
     docType: "決算短信",
   };
 }
@@ -20,6 +20,7 @@ function rakutenSource(year: number, quarter: number): SourceRef {
 function nttSource(year: number, quarter: number): SourceRef {
   const labels = ["", "第1四半期決算短信", "第2四半期（中間期）決算短信", "第3四半期決算短信", "通期決算短信"];
   const suffixByYear: Record<number, readonly string[]> = {
+    2023: ["", "0809", "1107", "0208", "0510"],
     2024: ["", "0807", "1107", "0207", "0509"],
     2025: ["", "0806", "1104", "0205", "0508"],
     2026: ["", "0806", "1104"],
@@ -27,7 +28,7 @@ function nttSource(year: number, quarter: number): SourceRef {
   return {
     label: `${year}年度 ${labels[quarter]}`,
     url: `https://group.ntt/jp/ir/library/results/${year}/pdf/fy${year}q${quarter}kessan${suffixByYear[year][quarter]}.pdf`,
-    retrievedAt: "2026-11-26",
+    retrievedAt: year === 2023 ? "2026-12-08" : "2026-11-26",
     docType: "決算短信",
   };
 }
@@ -63,6 +64,10 @@ function nttRecord(
 // Financial figures are signed contributions to attributable profit, in millions of yen.
 // The period tables keep cumulative reported figures so quarter-only values can be derived.
 const rakutenRecords: readonly QuarterlyEarningsAdjustmentRecord<PeriodId>[] = [
+  rakutenRecord(2023, 1, -2_576, -3_217),
+  rakutenRecord(2023, 2, 11_258, -14_346),
+  rakutenRecord(2023, 3, 10_157, -21_944),
+  rakutenRecord(2023, 4, 8_847, -111_794),
   rakutenRecord(2024, 1, 6_606, -7_372),
   rakutenRecord(2024, 2, 11_910, -17_797),
   rakutenRecord(2024, 3, -40_043, -29_057),
@@ -77,6 +82,10 @@ const rakutenRecords: readonly QuarterlyEarningsAdjustmentRecord<PeriodId>[] = [
 ];
 
 const nttRecords: readonly QuarterlyEarningsAdjustmentRecord<PeriodId>[] = [
+  nttRecord(2023, 1, 95_721, -187_371),
+  nttRecord(2023, 2, 73_898, -341_633),
+  nttRecord(2023, 3, 47_662, -502_082),
+  nttRecord(2023, 4, 33_341, -635_338),
   nttRecord(2024, 1, -15_828, -140_611),
   nttRecord(2024, 2, -59_048, -289_288),
   nttRecord(2024, 3, -82_706, -435_074),

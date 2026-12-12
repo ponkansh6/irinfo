@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { QuarterlyEarningsAdjustmentRecord } from "@/lib/data/quarterly";
 import { buildEarningsAdjustmentQuarterlyData } from "@/lib/data/companies/earnings-adjustment-quarterly";
+import {
+  nttEarningsAdjustmentQuarterlyData,
+  rakutenEarningsAdjustmentQuarterlyData,
+} from "@/lib/data/companies/earnings-adjustment-data";
 
 type PeriodId =
   | "fy2024-q1"
@@ -36,6 +40,22 @@ function record(
 }
 
 describe("金融収益費用・法人税等の四半期系列", () => {
+  it("2023年Q2〜2024年Q1の単独値を使って2024年Q1から4期MAを表示する", () => {
+    for (const data of [nttEarningsAdjustmentQuarterlyData, rakutenEarningsAdjustmentQuarterlyData]) {
+      const finance = data.movingAverageSeries.find(({ label }) => label === "金融収益・費用")!;
+      const tax = data.movingAverageSeries.find(({ label }) => label === "法人税等")!;
+
+      expect(finance.points[0]).toMatchObject({
+        periodId: "fy2024-q1",
+        value: data === nttEarningsAdjustmentQuarterlyData ? -19_552 : 4_507.25,
+      });
+      expect(tax.points[0]).toMatchObject({
+        periodId: "fy2024-q1",
+        value: data === nttEarningsAdjustmentQuarterlyData ? -147_144.5 : -28_987.25,
+      });
+    }
+  });
+
   it("累計差分から単独値を導き、連続する4期だけで移動平均を計算する", () => {
     const data = buildEarningsAdjustmentQuarterlyData({
       records: [

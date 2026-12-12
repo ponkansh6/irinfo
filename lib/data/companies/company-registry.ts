@@ -124,7 +124,7 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       earningsAdjustmentSources: nttEarningsAdjustmentQuarterlyData.sources,
       earningsAdjustmentQuarterlyContext: {
         heading: "金融収益費用・法人税等の四半期推移",
-        warning: "2024年度Q1〜2026年度Q2を表示しています。2023年度の値がないため4期MAは2024年度Q4から表示します。",
+        warning: "2024年度Q1〜2026年度Q2を表示しています。4期MAは2023年度Q2〜2024年度Q1の単独値から算出します。",
         methodology: "各科目の累計値から単独四半期値を算出します。金融収益・費用と法人税等は帰属利益への符号付き寄与額（百万円）です。4期MAは直近4四半期の単独値の等重み平均です。",
       },
       expenseQuarterlyContext: {
@@ -171,7 +171,7 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       earningsAdjustmentSources: rakutenEarningsAdjustmentQuarterlyData.sources,
       earningsAdjustmentQuarterlyContext: {
         heading: "金融収益費用・法人税等の四半期推移",
-        warning: "2024年Q1〜2026年Q3を表示しています。2023年の値がないため4期MAは2024年Q4から表示します。",
+        warning: "2024年Q1〜2026年Q3を表示しています。4期MAは2023年Q2〜2024年Q1の単独値から算出します。",
         methodology: "各科目の累計値から単独四半期値を算出します。金融収益・費用と法人税等は帰属利益への符号付き寄与額（百万円）です。4期MAは直近4四半期の単独値の等重み平均です。",
       },
       expenseQuarterlyContext: {
