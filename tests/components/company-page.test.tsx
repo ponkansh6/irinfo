@@ -167,17 +167,42 @@ describe("CompanyPage", () => {
       await CompanyPage({ params: Promise.resolve({ slug: "ntt" }) }),
     );
     const navigation = screen.getByRole("navigation", { name: "ページ内目次" });
-    const expectedSections = [
-      ["グラフ", "earnings-summary-heading"],
-      ["前期と当期の見解", "presentation-comparison-heading"],
+    const expectedIds = [
+      "earnings-summary-heading",
+      "segment-quarterly-heading",
+      "expense-quarterly-heading",
+      "free-cash-flow-chart",
+      "segment-composition-heading",
+      "profit-waterfall-operating-chart",
+      "presentation-comparison-heading",
     ];
+    const expectedLabels = [
+      "業績グラフ",
+      "セグメント別四半期",
+      "営業費用",
+      "FCF",
+      "セグメント構成",
+      "利益要因",
+      "前期と当期の見解",
+    ];
+    const links = Array.from(navigation.querySelectorAll<HTMLAnchorElement>("a"));
 
-    for (const [label, headingId] of expectedSections) {
-      expect(
-        within(navigation).getByRole("link", { name: label }),
-      ).toHaveAttribute("href", `#${headingId}`);
+    expect(links.map((link) => link.hash.slice(1))).toEqual(expectedIds);
+    expect(links.map((link) => link.textContent?.trim())).toEqual(expectedLabels);
+    for (const headingId of expectedIds) {
       expect(container.querySelectorAll(`#${headingId}`)).toHaveLength(1);
-      expect(container.querySelector(`#${headingId}`)?.tagName).toBe("H2");
+    }
+  });
+
+  it("omits the NTT-only expense link for Rakuten", async () => {
+    const { container } = render(
+      await CompanyPage({ params: Promise.resolve({ slug: "rakuten" }) }),
+    );
+    const navigation = screen.getByRole("navigation", { name: "ページ内目次" });
+
+    expect(within(navigation).queryByRole("link", { name: "営業費用" })).toBeNull();
+    for (const link of navigation.querySelectorAll<HTMLAnchorElement>("a")) {
+      expect(container.querySelector(link.hash)).not.toBeNull();
     }
   });
 });

@@ -188,7 +188,7 @@ export function SegmentBandChart({ composition }: SegmentBandChartProps) {
 
   return (
     <figure className={styles.figure}>
-      <h3 className={styles.title}>セグメント構成前年同期比比較</h3>
+      <h3 id="segment-composition-heading" className={styles.title}>セグメント構成前年同期比比較</h3>
       <p className={styles.periods}>
         <span>{prior.periodLabel}</span>
         <span aria-hidden="true">→</span>

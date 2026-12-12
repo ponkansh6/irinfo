@@ -245,7 +245,7 @@ export function FcfChart({
   }, []);
 
   return (
-    <figure className={styles.figure}>
+    <figure id="free-cash-flow-chart" className={styles.figure}>
       <h3 className={styles.title}>
         {isBankAdjustedMovingAverage
           ? "債権・銀行項目調整後FCF"

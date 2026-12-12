@@ -98,7 +98,7 @@ function ProfitWaterfallFigure({
     startMetric.unit !== endMetric.unit || startMetric.unit === "%"
   ) {
     return (
-      <figure className={styles.figure}>
+      <figure id={stage === "operating" ? "profit-waterfall-operating-chart" : "profit-waterfall-attributable-chart"} className={styles.figure}>
         <h3 className={styles.title}>{title}</h3>
         <p className={styles.empty}>必要な当期の財務データが揃っていません。</p>
       </figure>
@@ -151,7 +151,7 @@ function ProfitWaterfallFigure({
   const mobilePosition = (value: number) => ((value - lowerBound) / mobileScale) * 100;
 
   return (
-    <figure className={styles.figure}>
+    <figure id={stage === "operating" ? "profit-waterfall-operating-chart" : "profit-waterfall-attributable-chart"} className={styles.figure}>
       <h3 className={styles.title}>{title}</h3>
       <p className={styles.period}>{summary.period.label}{summary.period.isCumulative ? "（累計）" : ""}</p>
       <svg

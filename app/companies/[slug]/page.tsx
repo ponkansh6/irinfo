@@ -2,6 +2,7 @@ import { PresentationComparison } from "@/components/presentation-comparison/pre
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { EarningsSummaryView } from "@/components/earnings-summary/earnings-summary";
+import { SectionNav } from "@/components/section-nav/section-nav";
 import { companyPageEntries } from "@/lib/data/companies/company-registry";
 
 type CompanyPageProps = {
@@ -41,6 +42,22 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
     notFound();
   }
 
+  const sectionNavItems = [
+    { id: "earnings-summary-heading", label: "業績グラフ" },
+    ...(entry.earnings.segmentQuarterlySeries?.length && entry.earnings.segmentQuarterlyContext
+      ? [{ id: "segment-quarterly-heading", label: "セグメント別四半期" }]
+      : []),
+    ...(entry.earnings.expenseQuarterlySeries?.length
+      ? [{ id: "expense-quarterly-heading", label: "営業費用" }]
+      : []),
+    { id: "free-cash-flow-chart", label: "FCF" },
+    ...(entry.earnings.segmentComposition.periods.length > 0
+      ? [{ id: "segment-composition-heading", label: "セグメント構成" }]
+      : []),
+    { id: "profit-waterfall-operating-chart", label: "利益要因" },
+    { id: "presentation-comparison-heading", label: "前期と当期の見解" },
+  ];
+
   return (
     <main className="page irDetail">
       <a className="backLink" href="/">
@@ -52,16 +69,7 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
           <span className="companyTitleSuffix">{entry.period.label} 決算概要</span>
         </h1>
       </div>
-      <nav className="sectionNav" aria-label="ページ内目次">
-        <ul>
-          <li>
-            <a href="#earnings-summary-heading">グラフ</a>
-          </li>
-          <li>
-            <a href="#presentation-comparison-heading">前期と当期の見解</a>
-          </li>
-        </ul>
-      </nav>
+      <SectionNav items={sectionNavItems} />
       <EarningsSummaryView
         summary={entry.summary}
         quarterlySeries={entry.earnings.quarterlySeries}
