@@ -138,9 +138,8 @@ export const kddiEarningsSummary: EarningsSummary = {
     operating: [
       { label: "売上原価", value: -1_720_817 },
       { label: "販売費及び一般管理費", value: -800_074 },
-      // その他の収益 11,720 とその他の費用 -7,366 の純額
-      { label: "その他の収益・費用純額", value: 4_354 },
-      { label: "持分法による投資損益", value: 23_016 },
+      // その他の収益・費用純額 4,354 と持分法による投資損益 23,016 の合算
+      { label: "その他", value: 27_370 },
       // 営業区間の合計は短信の百万円未満四捨五入により差額と1百万円差がある
     ],
     attributable: [

@@ -113,15 +113,14 @@ describe("kddiEarningsSummary", () => {
     });
   });
 
-  it("利益内訳は短信の損益計算書科目で、帰属区間は差額と一致する", () => {
+  it("利益内訳はその他の損益科目を集約し、帰属区間は差額と一致する", () => {
     const breakdown = kddiEarningsSummary.profitBreakdown;
     expect(breakdown?.unit).toBe("百万円");
     expect(breakdown?.sourceUrl).toBe(KESSAN_URL);
     expect(breakdown?.operating).toEqual([
       { label: "売上原価", value: -1_720_817 },
       { label: "販売費及び一般管理費", value: -800_074 },
-      { label: "その他の収益・費用純額", value: 4_354 },
-      { label: "持分法による投資損益", value: 23_016 },
+      { label: "その他", value: 27_370 },
     ]);
     // 短信の百万円未満四捨五入により営業区間の合計は差額と1百万円差がある
     const operatingSum = breakdown!.operating.reduce((s, i) => s + i.value, 0);
