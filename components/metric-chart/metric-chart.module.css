@@ -58,23 +58,19 @@
   font-size: 12px;
 }
 
-.bar2024 {
+.barOldest {
   fill: var(--color-surface-alt);
   stroke: var(--color-border);
   stroke-width: 1;
 }
 
-.bar2025 {
+.barMiddle {
   fill: color-mix(in srgb, var(--color-accent-2) 42%, var(--color-surface));
   stroke: var(--color-accent-2);
   stroke-width: 1;
 }
 
-.bar2026 {
-  fill: var(--color-accent);
-}
-
-.bar2027 {
+.barLatest {
   fill: var(--color-accent);
 }
 
@@ -110,21 +106,20 @@
 }
 
 @media (forced-colors: active) {
-  .bar2024 {
+  .barOldest {
     fill: Canvas;
     stroke: CanvasText;
     stroke-width: 2;
   }
 
-  .bar2025 {
+  .barMiddle {
     fill: Canvas;
     stroke: CanvasText;
     stroke-width: 2;
     stroke-dasharray: 4 2;
   }
 
-  .bar2026,
-  .bar2027 {
+  .barLatest {
     fill: CanvasText;
     stroke: CanvasText;
   }

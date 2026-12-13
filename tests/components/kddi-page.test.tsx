@@ -52,6 +52,20 @@ describe("CompanyPage（KDDI）", () => {
       expect(link.getAttribute("href") ?? "").not.toContain("corp.rakuten.co.jp");
     }
   });
+
+  it("四半期バーの色は相対順（最古=barOldest、中間=barMiddle、最新=barLatest）", async () => {
+    const { container } = render(
+      await CompanyPage({ params: Promise.resolve({ slug: "kddi" }) }),
+    );
+    const firstChart = container.querySelector("svg");
+    const classes = Array.from(firstChart!.querySelectorAll("rect"))
+      .map((rect) => rect.getAttribute("class") ?? "")
+      .filter((className) => className.includes("bar"));
+    expect(classes).toHaveLength(10);
+    expect(classes.slice(0, 4).every((c) => c.includes("barOldest"))).toBe(true);
+    expect(classes.slice(4, 8).every((c) => c.includes("barMiddle"))).toBe(true);
+    expect(classes.slice(8).every((c) => c.includes("barLatest"))).toBe(true);
+  });
 });
 
 describe("Home（企業一覧）", () => {

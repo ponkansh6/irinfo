@@ -105,14 +105,14 @@ describe("QuarterlyChart", () => {
     expect(texts).not.toContain("2024Q1");
   });
 
-  it("年内は同色、年度間で段階的に異なるクラスを使う", () => {
+  it("年内は同色、相対順（最古・中間・最新）で段階的に異なるクラスを使う", () => {
     const { container } = render(<QuarterlyChart series={revenue} />);
     const classes = Array.from(container.querySelectorAll("svg rect")).map(
       (rect) => rect.getAttribute("class") ?? "",
     );
-    expect(classes.slice(0, 4).every((className) => className.includes("bar2024"))).toBe(true);
-    expect(classes.slice(4, 8).every((className) => className.includes("bar2025"))).toBe(true);
-    expect(classes.slice(8).every((className) => className.includes("bar2026"))).toBe(true);
+    expect(classes.slice(0, 4).every((className) => className.includes("barOldest"))).toBe(true);
+    expect(classes.slice(4, 8).every((className) => className.includes("barMiddle"))).toBe(true);
+    expect(classes.slice(8).every((className) => className.includes("barLatest"))).toBe(true);
     expect(new Set(classes).size).toBe(3);
   });
 

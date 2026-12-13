@@ -104,10 +104,16 @@ export function MetricChart({ series }: MetricChartProps) {
         {series.points.map((point, index) => {
           const height = heights[index];
           const x = PLOT_LEFT + slotWidth * index + (slotWidth - BAR_WIDTH) / 2;
+          const barClassName =
+            index === series.points.length - 1
+              ? styles.barLatest
+              : index === series.points.length - 2
+                ? styles.barMiddle
+                : styles.barOldest;
           return (
             <g key={point.year}>
               <rect
-                className={styles[`bar${point.year}` as "bar2024" | "bar2025" | "bar2026" | "bar2027"]}
+                className={barClassName}
                 x={x}
                 y={BASELINE_Y - height}
                 width={BAR_WIDTH}

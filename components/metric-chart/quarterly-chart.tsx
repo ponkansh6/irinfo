@@ -215,12 +215,18 @@ export function QuarterlyChart({
             const top = Math.min(valueY, zeroY);
             const height = Math.abs(valueY - zeroY);
             const shortLabel = `${yearGroup.label.slice(-2)}${QUARTER_LABELS[quarterIndex]}`;
+            const barClassName =
+              groupIndex === yearGroups.length - 1
+                ? styles.barLatest
+                : groupIndex === yearGroups.length - 2
+                  ? styles.barMiddle
+                  : styles.barOldest;
             return (
               <g key={point.periodId}>
                 {point.value === null ? null : (
                   <rect
                     key={mode}
-                    className={`${styles[`bar${yearGroup.label}` as "bar2024" | "bar2025" | "bar2026" | "bar2027"] ?? styles.bar2024} ${point.value >= 0 ? motionStyles.barGrowPositive : motionStyles.barGrowNegative}`}
+                    className={`${barClassName} ${point.value >= 0 ? motionStyles.barGrowPositive : motionStyles.barGrowNegative}`}
                     x={x}
                     y={top}
                     width={BAR_WIDTH}
