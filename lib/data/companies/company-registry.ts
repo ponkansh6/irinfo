@@ -7,6 +7,7 @@ import type {
   QuarterlyChartSeries,
   FcfMovingAveragePoint,
   FcfFinancialAdjustmentScope,
+  NonGaapOperatingIncome,
 } from "@/lib/data/quarterly";
 import type { SourceRef } from "@/lib/data/schema";
 import type {
@@ -72,6 +73,8 @@ import {
 } from "./kddi-quarterly";
 import { kddiSegmentCompositionView } from "./kddi-segments";
 import { kddiPresentationComparison } from "./kddi-presentation-comparison";
+import { rakutenNonGaapOperatingIncome } from "./rakuten-nongaap-quarterly";
+import { kddiAdjustedOperatingIncome } from "./kddi-adjusted-quarterly";
 
 const nttCapitalCharts = buildCapitalChartSeries(nttCapital, {
   company: "NTT",
@@ -101,6 +104,7 @@ export type CompanyPageEntry = {
   comparison: AnyPresentationComparison;
   earnings: {
     quarterlySeries: readonly QuarterlySeries<string>[];
+    nonGaapOperatingIncome?: NonGaapOperatingIncome;
     fcfSeries: FcfSeries<string>;
     quarterlyMovingAverageSeries: readonly QuarterlyMovingAverageSeries<string>[];
     segmentQuarterlySeries?: readonly QuarterlyChartSeries<string>[];
@@ -204,6 +208,7 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
     comparison: rakutenPresentationComparison,
     earnings: {
       quarterlySeries: rakutenQuarterlySeries,
+      nonGaapOperatingIncome: rakutenNonGaapOperatingIncome,
       fcfSeries: getRakutenFreeCashFlowSeries(),
       quarterlyMovingAverageSeries: rakutenQuarterlyMovingAverageSeries,
       segmentQuarterlySeries: rakutenSegmentQuarterlySeries,
@@ -257,6 +262,7 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
     comparison: kddiPresentationComparison,
     earnings: {
       quarterlySeries: kddiQuarterlySeries,
+      nonGaapOperatingIncome: kddiAdjustedOperatingIncome,
       fcfSeries: getKddiFreeCashFlowSeries(),
       quarterlyMovingAverageSeries: kddiQuarterlyMovingAverageSeries,
       fcfMovingAveragePoints: getKddiFreeCashFlowMovingAverageSeries(),

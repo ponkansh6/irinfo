@@ -171,6 +171,13 @@ export type QuarterlyChartPoint<PId extends string = string> = {
   unit: "百万円";
 };
 
+export type NonGaapOperatingIncome = {
+  label: string;
+  note: string;
+  points: readonly QuarterlyChartPoint[];
+  sources: readonly SourceRef[];
+};
+
 export type QuarterlyChartSeries<PId extends string = string> = {
   key: string;
   label: string;

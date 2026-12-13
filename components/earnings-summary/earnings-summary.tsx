@@ -12,6 +12,7 @@ import type {
   QuarterlyChartSeries,
   FcfMovingAveragePoint,
   FcfFinancialAdjustmentScope,
+  NonGaapOperatingIncome,
 } from "@/lib/data/quarterly";
 import type { SegmentCompositionView } from "@/lib/data/segment-composition";
 import styles from "./earnings-summary.module.css";
@@ -55,6 +56,7 @@ type EarningsSummaryViewProps = {
   fcfReceivablesFinancialAdjustedMovingAveragePoints?: readonly FcfMovingAveragePoint<string>[];
   fcfFinancialAdjustmentScope?: FcfFinancialAdjustmentScope;
   movingAverageSources?: readonly SourceRef[];
+  nonGaapOperatingIncome?: NonGaapOperatingIncome;
   segmentComposition: SegmentCompositionView<string>;
   description: {
     periodRange: string;
@@ -85,6 +87,7 @@ export function EarningsSummaryView({
   fcfReceivablesFinancialAdjustedMovingAveragePoints,
   fcfFinancialAdjustmentScope,
   movingAverageSources = [],
+  nonGaapOperatingIncome,
   segmentComposition,
   description,
 }: EarningsSummaryViewProps) {
@@ -138,6 +141,7 @@ export function EarningsSummaryView({
             movingAveragePoints={
               quarterlyMovingAverageSeries.find(({ key }) => key === item.key)?.points
             }
+            nonGaap={item.key === "operatingIncome" ? nonGaapOperatingIncome : undefined}
           />
         ))}
         {segmentQuarterlySeries.length > 0 ? (

@@ -69,6 +69,7 @@
 - `lib/data/segment-composition.ts` のKDDI用スキーマと `lib/data/companies/kddi-segments.ts`: KDDIのセグメント区分は telecomCore（テレコムコア）・personalGrowth（パーソナルグロース）・businessGrowth（ビジネスグロース）・other（その他）。2027年3月期から報告セグメントがこの3区分＋その他に再編され、前年同期も新セグメント区分で遡及表示されているため、比較可能な期間だけを同系列で比較する。セグメント利益は調整後営業利益ベースで、調整額を経て調整後営業利益に、調整項目を経て営業利益に照合する。出典は2027年3月期第2四半期決算短信のセグメント情報（取得日 `2026-12-13`）。
 - KDDIのFCF定義: FCFは「営業活動によるCF − 設備投資（有形固定資産・無形資産の取得）」とし、営業CF累計値と設備投資累計値（有形固定資産取得支出と無形資産取得支出の正値の合計）の差分から単独四半期値を算出する。設備投資の内訳はコード内コメントに保持し、投資不動産の取得支出の開示行はない。会社公表FCF（営業CF＋投資CF）とは定義が異なるため、計算FCFと会社公表FCFを同じ系列として扱わない。
 - `lib/data/companies/kddi-presentation-comparison.ts` と `lib/data/presentation-comparison.ts` の `KDDI_PRESENTATION_COMPARISON_SOURCE_URLS` / `kddiPresentationComparisonSchema`: KDDIの当期の見解とトピックを保持する。出典は決算説明資料（docType 決算説明資料）、決算説明会質疑応答（docType その他）、決算短信（docType 決算短信）で、取得日はすべて `2026-12-13`。
+- 楽天のNon-GAAP営業利益（四半期単独値）は `lib/data/companies/rakuten-nongaap-quarterly.ts`、KDDIの調整後営業利益（四半期単独値）は `lib/data/companies/kddi-adjusted-quarterly.ts` に保持する。いずれも会社定義の指標で、定義・出典の説明は各データの `note` に保持する。楽天は公式データシート（https://corp.rakuten.co.jp/investors/assets/doc/documents/26Q3Datasheet.xlsx、2026年12月期 第3四半期決算データシート、取得日2026-12-13、docType その他）のPL「Non-GAAP 営業利益」行の四半期単独値。KDDIは決算詳細資料（Data Book）の四半期単独値で、2026年3月期分は https://newsroom.kddi.com/ir-news/assets/2026/kddi_ir-1148_4471/kddi_260512_data_LBXYp4.pdf と2027年3月期第2四半期決算詳細資料（kddi_261106_data を既存の出典形式で保持、取得日2026-12-13、docType その他）。KDDIの調整後営業利益は2026年3月期Q1から開示され、2025年3月期は開示なし。NTTは調整後営業利益の開示がないためタブを出さない。現在の営業利益（`operatingIncome`）系列はいずれもIFRS基準で、各期の決算短信〔IFRS〕（連結）の累計値から単独四半期値を算出する。
 
 ## Data Flow
 
@@ -92,6 +93,7 @@
 11. 見解とトピックは当期の2観点のみを保持し、前期比較と予想スタンスを含めない。各本文は短い導入と論点別の見出し付きブロックで構成する。グラフで判別できない業績の背景や事業の変化を選び、グラフで確認できる数値・増減・損益ブリッジとの重複を避ける。質疑応答を利用する場合は、投資家の関心と会社の回答、条件や未開示事項を関連する論点にまとめ、資料で確認できる内容と編集上の解釈を区別する。具体的な題材は一律に固定せず、各社の当期資料と説明会記録に基づいて判断する。
 12. `PresentationComparison` は当期本文を表示し、各観点の当期資料・説明会記録の出典をURLで重複排除して「参考資料」内の「見解とトピックの出典」に集約する。
 13. KDDIページ（`/companies/kddi`）はNTT・楽天と同じ共通描画経路を使い、`companyPageEntries` を起点に `CompanyPage` / `EarningsSummaryView` へデータが渡される。KDDIは必須系列（四半期3指標、FCF、4期移動平均、セグメント構成、決算概要、説明資料、当期の見解とトピック）だけを持ち、任意系列（segmentQuarterly / expense / capital / earningsAdjustment）を持たないため、任意系列のグラフ群は表示されない。
+14. 楽天とKDDIの連結営業利益グラフ（`operatingIncome` 系列）だけに「四半期」「4期MA」「Non-GAAP」（楽天）／「調整後」（KDDI）の順でタブを表示する。`companyPageEntries` の楽天・KDDIの `nonGaapOperatingIncome` が `CompanyPage` から `EarningsSummaryView` へ渡され、`quarterlySeries` のうち `operatingIncome` 系列の `QuarterlyChart` にだけ `nonGaap` として渡される（セグメント・費用・調整・資本・FCFには渡さない）。Non-GAAP／調整後タブ選択時は会社定義の四半期単独値を表示し、タブ下に定義・出典の説明を表示する。開示のない期は棒を表示せず、説明・値表では「開示なし」とする。NTTにはNon-GAAP／調整後タブを表示しない。
 
 ## Component Tree
 
@@ -101,7 +103,7 @@ CompanyPage
 ├── SectionNav（画面上部の安全領域を考慮して固定されるページ内目次 / 「業績概要」「業績グラフ」「事業別利益」（対象ありのみ）「構成比」「営業費用」（対象ありのみ）「金融・税」（対象ありのみ）「利益要因」「投下資本」「FCF」「見解」の順のアンカー / 狭い画面では横スクロールと操作可能方向の端フェード / 現在項目をアクセント色とアニメーション付き下線で表示し、可能な範囲で中央付近へ / 手動横操作を優先 / 固定中のみ影 / reduced motion 対応）
 ├── EarningsSnapshot（業績サマリー / 最大3指標、前年同期比）
 ├── EarningsSummaryView（h2「業績グラフ」/ 「対象期間と算出方法」のネイティブ <details> アコーディオン〔デフォルト閉〕）
-│   ├── QuarterlyChart ×3（figure / h3 / ChartViewTabs（カード単位のtablist・tabpanel、「四半期」「4期MA」、初期選択は四半期） / 横スクロール案内（必要な場合） / 名前付き・focusable region / role=img の inline SVG / 視覚的に隠した table）
+│   ├── QuarterlyChart ×3（figure / h3 / ChartViewTabs（カード単位のtablist・tabpanel、連結営業利益（`operatingIncome`）のうち楽天は「四半期」「4期MA」「Non-GAAP」、KDDIは「四半期」「4期MA」「調整後」の順、その他は「四半期」「4期MA」、初期選択は四半期 / Non-GAAP・調整後選択時はタブ下に定義・出典の説明文を表示し、会社定義の単独四半期値を表示する（開示なしの期は棒なし） / 横スクロール案内（必要な場合） / 名前付き・focusable region / role=img の inline SVG / 視覚的に隠した table）
 │   ├── QuarterlyChart ×3（NTTまたは楽天 / セグメント別figure / ChartViewTabs（「四半期」「4期MA」、初期表示は四半期） / NTTは総合ICT・グローバル・ソリューション・地域通信の営業利益、楽天はインターネットサービス・フィンテック・モバイルのNon-GAAPセグメント損益 / 楽天インターネットサービスのFY26 4期MAに可視注記 / role=img SVG / 値table）
 │   ├── SegmentBandChart ×1（figure / h3「セグメント構成前年同期比比較」 / 2025年度・2026年度中間期表示 / 営業収益・営業利益の名前付きrole=img SVGパネル / 各パネルに前年同期・今期のsigned stacked bar / 0線・凡例 / 比較table / 「詳細と注釈」アコーディオン内に利益調整と出典説明）
 │   ├── 営業費用グラフ群（共通見出し・算出方法 details / NTT QuarterlyChart ×3: 人件費・減価償却費及び除却費・経費、楽天 QuarterlyChart ×4: 原価・人件費・減価償却費・広告など販促 / 四半期・4期MA）
@@ -1091,3 +1093,10 @@ NTT企業ページは、営業CF調整項目の支払利息からリース負債
 
 #### Scenario: セグメント区分・指標定義が期中に変わる
 - WHEN セグメント区分・指標定義が期中に変わる THEN 比較可能な期間だけを同系列で比較し、範囲変更を注記する。
+
+### Requirement: 営業利益Non-GAAP・調整後タブ
+本システムは楽天・KDDIの連結営業利益グラフのNon-GAAP・調整後表示を次のシナリオに示す動作で満たさなければならない SHALL。
+#### Scenario: Non-GAAP・調整後タブを開く
+- WHEN 利用者が楽天・KDDIの連結営業利益グラフのNon-GAAP/調整後タブを選ぶ THEN 会社定義の単独四半期値と定義・出典が確認でき、開示のない期は開示なしと表示される。
+#### Scenario: 他のグラフを開く
+- WHEN 利用者がNTTの営業利益グラフや他のグラフを開く THEN Non-GAAP/調整後タブは表示されない。

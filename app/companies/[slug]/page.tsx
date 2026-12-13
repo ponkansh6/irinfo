@@ -106,6 +106,7 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
         }
         fcfFinancialAdjustmentScope={entry.earnings.fcfFinancialAdjustmentScope}
         movingAverageSources={entry.earnings.movingAverageSources}
+        nonGaapOperatingIncome={entry.earnings.nonGaapOperatingIncome}
         segmentComposition={entry.earnings.segmentComposition}
         description={entry.earnings.description}
       />

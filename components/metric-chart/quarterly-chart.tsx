@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type {
+  NonGaapOperatingIncome,
   QuarterlyChartSeries,
   QuarterlyMovingAveragePoint,
 } from "@/lib/data/quarterly";
@@ -22,6 +23,7 @@ type QuarterlyChartProps = {
   series: QuarterlyChartSeries<string>;
   movingAveragePoints?: readonly QuarterlyMovingAveragePoint<string>[];
   includeMethodology?: boolean;
+  nonGaap?: NonGaapOperatingIncome;
 };
 
 const VIEW_WIDTH = 720;
@@ -38,6 +40,7 @@ export function QuarterlyChart({
   series,
   movingAveragePoints,
   includeMethodology = true,
+  nonGaap,
 }: QuarterlyChartProps) {
   const [mode, setMode] = useState<ChartViewMode>("quarterly");
   const [svgElement, setSvgElement] = useState<SVGSVGElement | null>(null);
@@ -46,7 +49,9 @@ export function QuarterlyChart({
     ? movingAveragePoints
     : undefined;
   const isMovingAverage = mode === "moving-average" && availableMovingAveragePoints !== undefined;
-  const displayPoints = isMovingAverage ? availableMovingAveragePoints : series.points;
+  const nonGaapPoints = mode === "non-gaap" ? nonGaap?.points : undefined;
+  const isNonGaap = nonGaapPoints !== undefined;
+  const displayPoints = nonGaapPoints ?? (isMovingAverage ? availableMovingAveragePoints : series.points);
   const values = displayPoints.flatMap((point) =>
     point.value === null ? [] : [point.value],
   );
@@ -76,15 +81,19 @@ export function QuarterlyChart({
     (PLOT_RIGHT - PLOT_LEFT - GROUP_GAP * (yearGroups.length - 1)) / displayPoints.length;
 
   const description = [
+    ...(isNonGaap && nonGaap ? [`${nonGaap.label}営業利益`] : []),
     ...displayPoints.map(
-      (point) => `${point.label}: ${point.value === null ? "データなし" : formatValue(point.value)}`,
+      (point) =>
+        `${point.label}: ${point.value === null ? (isNonGaap ? "開示なし" : "データなし") : formatValue(point.value)}`,
     ),
     `単位: ${series.unit}`,
-    isMovingAverage
-      ? "算出方法: 直近4四半期の単独実績の平均値"
-      : includeMethodology
-        ? `算出方法: ${series.note}`
-        : null,
+    isNonGaap && nonGaap
+      ? `算出方法: ${nonGaap.note}`
+      : isMovingAverage
+        ? "算出方法: 直近4四半期の単独実績の平均値"
+        : includeMethodology
+          ? `算出方法: ${series.note}`
+          : null,
     includeMethodology ? latestNote : null,
   ].filter((item): item is string => item !== null).join("。");
 
@@ -97,8 +106,10 @@ export function QuarterlyChart({
           label={series.label}
           selectedMode={mode}
           onModeChange={setMode}
+          nonGaapLabel={nonGaap?.label}
         />
       ) : null}
+      {isNonGaap && nonGaap ? <p className={styles.ifrsNote}>{nonGaap.note}</p> : null}
       <p id={`quarterly-chart-${series.key}-scroll-hint`} className={styles.scrollHint}>
         グラフは横にスクロールできます
       </p>
@@ -107,7 +118,7 @@ export function QuarterlyChart({
         role={availableMovingAveragePoints ? "tabpanel" : "region"}
         aria-label={
           availableMovingAveragePoints
-            ? `${series.label}の${isMovingAverage ? "4期移動平均" : "四半期別推移"}`
+            ? `${series.label}の${isNonGaap && nonGaap ? `${nonGaap.label}営業利益四半期別推移` : isMovingAverage ? "4期移動平均" : "四半期別推移"}`
             : `${series.label}のグラフ`
         }
         aria-labelledby={availableMovingAveragePoints ? `${chartId}-${mode}` : undefined}
@@ -123,9 +134,11 @@ export function QuarterlyChart({
           focusable="false"
         >
           <title>
-            {isMovingAverage
-              ? `${series.label}の4期移動平均（${rangeLabel}）`
-              : `${series.label}の${rangeLabel}四半期別推移`}
+            {isNonGaap && nonGaap
+              ? `${series.label}の${nonGaap.label}営業利益四半期別推移（${rangeLabel}）`
+              : isMovingAverage
+                ? `${series.label}の4期移動平均（${rangeLabel}）`
+                : `${series.label}の${rangeLabel}四半期別推移`}
           </title>
           <desc>{description}</desc>
           <text className={styles.unitLabel} x={PLOT_LEFT} y={VIEW_HEIGHT - 2}>
@@ -266,7 +279,7 @@ export function QuarterlyChart({
       <div className={styles.visuallyHidden}>
         <table>
           <caption>
-            {series.label}の{isMovingAverage ? "4期移動平均" : "四半期別業績"}（{rangeLabel}）
+            {series.label}の{isNonGaap && nonGaap ? `${nonGaap.label}営業利益四半期別業績` : isMovingAverage ? "4期移動平均" : "四半期別業績"}（{rangeLabel}）
           </caption>
           <thead>
             <tr>
@@ -278,7 +291,7 @@ export function QuarterlyChart({
             {displayPoints.map((point) => (
               <tr key={point.periodId}>
                 <th scope="row">{point.label}</th>
-                <td>{point.value === null ? "—" : formatValue(point.value)}</td>
+                <td>{point.value === null ? (isNonGaap ? "開示なし" : "—") : formatValue(point.value)}</td>
               </tr>
             ))}
           </tbody>
@@ -286,11 +299,13 @@ export function QuarterlyChart({
             <tr>
               <td colSpan={2}>
                 <span>単位: {series.unit}</span>
-                {isMovingAverage
-                  ? "・直近4四半期の単独実績の平均"
-                  : includeMethodology
-                    ? `・${series.note}`
-                    : null}
+                {isNonGaap && nonGaap
+                  ? `・${nonGaap.note}`
+                  : isMovingAverage
+                    ? "・直近4四半期の単独実績の平均"
+                    : includeMethodology
+                      ? `・${series.note}`
+                      : null}
               </td>
             </tr>
           </tfoot>

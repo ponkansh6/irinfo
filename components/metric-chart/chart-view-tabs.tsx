@@ -7,7 +7,8 @@ export type ChartViewMode =
   | "quarterly"
   | "moving-average"
   | "financial-adjusted-moving-average"
-  | "receivables-financial-adjusted-moving-average";
+  | "receivables-financial-adjusted-moving-average"
+  | "non-gaap";
 
 type ChartViewTabsProps = {
   id: string;
@@ -15,6 +16,7 @@ type ChartViewTabsProps = {
   selectedMode: ChartViewMode;
   onModeChange: (mode: ChartViewMode) => void;
   includeMovingAverage?: boolean;
+  nonGaapLabel?: string;
   includeFinancialAdjusted?: boolean;
   financialAdjustedLabel?: string;
   includeReceivablesFinancialAdjusted?: boolean;
@@ -25,6 +27,10 @@ const DEFAULT_MODES: readonly { value: ChartViewMode; label: string }[] = [
   { value: "quarterly", label: "四半期" },
   { value: "moving-average", label: "4期MA" },
 ];
+
+const NON_GAAP_MODE = {
+  value: "non-gaap",
+} as const;
 
 const FINANCIAL_ADJUSTED_MODE = {
   value: "financial-adjusted-moving-average",
@@ -42,6 +48,7 @@ export function ChartViewTabs({
   selectedMode,
   onModeChange,
   includeMovingAverage = true,
+  nonGaapLabel,
   includeFinancialAdjusted = false,
   financialAdjustedLabel = "調整後4期MA",
   includeReceivablesFinancialAdjusted = false,
@@ -50,6 +57,7 @@ export function ChartViewTabs({
   const modes = [
     DEFAULT_MODES[0],
     ...(includeMovingAverage ? [DEFAULT_MODES[1]] : []),
+    ...(nonGaapLabel ? [{ ...NON_GAAP_MODE, label: nonGaapLabel }] : []),
     ...(includeFinancialAdjusted
       ? [{ ...FINANCIAL_ADJUSTED_MODE, label: financialAdjustedLabel }]
       : []),
