@@ -111,15 +111,22 @@ function ProfitWaterfallFigure({
     ? breakdown[stage]
     : undefined;
   const difference = endMetric.value - startMetric.value;
-  const itemsMatchDifference = Boolean(candidateItems?.length) &&
+  const itemsSum = candidateItems?.length
+    ? candidateItems.reduce((sum, item) => sum + item.value, 0)
+    : undefined;
+  const itemsWithinRounding = Boolean(candidateItems?.length) &&
     candidateItems!.every((item) => Number.isFinite(item.value)) &&
-    candidateItems!.reduce((sum, item) => sum + item.value, 0) === difference;
-  const items = itemsMatchDifference ? candidateItems : undefined;
+    itemsSum !== undefined &&
+    Math.abs(itemsSum - difference) <= 1;
+  const items = itemsWithinRounding ? candidateItems : undefined;
+  const hasRoundingDifference = itemsWithinRounding && itemsSum !== difference;
   const caption = !items
     ? "内訳がないため、区間差額をまとめて表示しています。"
-    : stage === "attributable" && items.some((item) => item.label === "持分関連")
-      ? "「持分関連」は持分法損益と非支配持分への利益配分の合計です。"
-      : null;
+    : hasRoundingDifference
+      ? "内訳の合計は四捨五入により区間差額と1百万円差があります。"
+      : stage === "attributable" && items.some((item) => item.label === "持分関連")
+        ? "「持分関連」は持分法損益と非支配持分への利益配分の合計です。"
+        : null;
   const group = stage === "operating" ? "収益→営業利益" : "営業利益→帰属利益";
   const steps: WaterfallStep[] = [
     {

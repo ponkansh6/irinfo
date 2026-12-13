@@ -10,6 +10,7 @@ import type {
 } from "@/lib/data/quarterly";
 import type { SourceRef } from "@/lib/data/schema";
 import type {
+  KddiSegmentKey,
   RakutenSegmentKey,
   SegmentCompositionView,
   SegmentKey,
@@ -60,6 +61,17 @@ import {
   nttEarningsAdjustmentQuarterlyData,
   rakutenEarningsAdjustmentQuarterlyData,
 } from "./earnings-adjustment-data";
+
+import { kddiCompany, kddiEarningsSummary, kddiPresentation } from "./kddi";
+import {
+  kddiQuarterlySeries,
+  getKddiFreeCashFlowSeries,
+  kddiQuarterlyMovingAverageSeries,
+  getKddiFreeCashFlowMovingAverageSeries,
+  kddiQuarterlyMovingAverageSources,
+} from "./kddi-quarterly";
+import { kddiSegmentCompositionView } from "./kddi-segments";
+import { kddiPresentationComparison } from "./kddi-presentation-comparison";
 
 const nttCapitalCharts = buildCapitalChartSeries(nttCapital, {
   company: "NTT",
@@ -125,7 +137,7 @@ export type CompanyPageEntry = {
     fcfReceivablesFinancialAdjustedMovingAveragePoints?: readonly FcfMovingAveragePoint<string>[];
     fcfFinancialAdjustmentScope?: FcfFinancialAdjustmentScope;
     movingAverageSources: readonly SourceRef[];
-    segmentComposition: SegmentCompositionView<SegmentKey | RakutenSegmentKey>;
+    segmentComposition: SegmentCompositionView<SegmentKey | RakutenSegmentKey | KddiSegmentKey>;
     description: {
       periodRange: string;
       methodology: string;
@@ -233,6 +245,27 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       description: {
         periodRange: "対象期間は2024年12月期Q1〜2026年12月期Q3です。",
         methodology: "損益・営業費用はQ1が累計値、Q2以降は直前四半期までの累計値との差です。セグメント損益は公式データシートの四半期単独値です。",
+      },
+    },
+  },
+  {
+    slug: kddiCompany.slug,
+    company: kddiCompany,
+    period: kddiEarningsSummary.period,
+    summary: kddiEarningsSummary,
+    presentation: kddiPresentation,
+    comparison: kddiPresentationComparison,
+    earnings: {
+      quarterlySeries: kddiQuarterlySeries,
+      fcfSeries: getKddiFreeCashFlowSeries(),
+      quarterlyMovingAverageSeries: kddiQuarterlyMovingAverageSeries,
+      fcfMovingAveragePoints: getKddiFreeCashFlowMovingAverageSeries(),
+      movingAverageSources: kddiQuarterlyMovingAverageSources,
+      segmentComposition: kddiSegmentCompositionView,
+      description: {
+        periodRange: "対象期間は2025年3月期Q1〜2027年3月期Q2です。",
+        methodology:
+          "損益はQ1が累計値、Q2以降は直前四半期までの累計値との差です。2026年3月31日公表の過年度訂正の対象期は訂正版・訂正後の比較情報を採用しています。",
       },
     },
   },

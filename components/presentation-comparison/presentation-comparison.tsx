@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import { z } from "zod";
 import {
+  kddiPresentationComparisonSchema,
   presentationComparisonSchema,
   rakutenPresentationComparisonSchema,
   type AnyComparisonEntry,
@@ -101,6 +102,7 @@ function ComparisonTerm({ entry, viewpointId }: ComparisonTermProps) {
 const comparisonUnionSchema = z.union([
   presentationComparisonSchema,
   rakutenPresentationComparisonSchema,
+  kddiPresentationComparisonSchema,
 ]);
 
 export function PresentationComparison({ comparison, presentation }: PresentationComparisonProps) {

@@ -107,7 +107,7 @@ export function MetricChart({ series }: MetricChartProps) {
           return (
             <g key={point.year}>
               <rect
-                className={styles[`bar${point.year}` as "bar2024" | "bar2025" | "bar2026"]}
+                className={styles[`bar${point.year}` as "bar2024" | "bar2025" | "bar2026" | "bar2027"]}
                 x={x}
                 y={BASELINE_Y - height}
                 width={BAR_WIDTH}

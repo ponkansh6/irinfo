@@ -74,6 +74,10 @@
   fill: var(--color-accent);
 }
 
+.bar2027 {
+  fill: var(--color-accent);
+}
+
 .caption {
   border-top: 1px solid var(--color-border);
   color: var(--color-muted);
@@ -119,7 +123,8 @@
     stroke-dasharray: 4 2;
   }
 
-  .bar2026 {
+  .bar2026,
+  .bar2027 {
     fill: CanvasText;
     stroke: CanvasText;
   }

@@ -127,6 +127,18 @@
   fill: var(--segment-mobile);
 }
 
+.segmentTelecomCore {
+  fill: var(--color-accent);
+}
+
+.segmentPersonalGrowth {
+  fill: var(--segment-fintech);
+}
+
+.segmentBusinessGrowth {
+  fill: var(--segment-mobile);
+}
+
 .legend {
   display: flex;
   flex-wrap: wrap;
@@ -178,6 +190,18 @@
 }
 
 .swatchMobile {
+  background: var(--segment-mobile);
+}
+
+.swatchTelecomCore {
+  background: var(--color-accent);
+}
+
+.swatchPersonalGrowth {
+  background: var(--segment-fintech);
+}
+
+.swatchBusinessGrowth {
   background: var(--segment-mobile);
 }
 

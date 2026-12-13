@@ -8,10 +8,16 @@ import {
   rakutenPresentation,
 } from "@/lib/data/companies/rakuten";
 import { rakutenPresentationComparison } from "@/lib/data/companies/rakuten-presentation-comparison";
+import {
+  kddiCompany,
+  kddiEarningsSummary,
+  kddiPresentation,
+} from "@/lib/data/companies/kddi";
+import { kddiPresentationComparison } from "@/lib/data/companies/kddi-presentation-comparison";
 
 describe("companyPageEntries", () => {
-  it("ntt, rakuten の2件をこの順で持つ", () => {
-    expect(companyPageEntries.map((entry) => entry.slug)).toEqual(["ntt", "rakuten"]);
+  it("ntt, rakuten, kddi の3件をこの順で持つ", () => {
+    expect(companyPageEntries.map((entry) => entry.slug)).toEqual(["ntt", "rakuten", "kddi"]);
   });
 
   it("NTT entry は既存オブジェクトをそのまま参照する", () => {
@@ -58,5 +64,27 @@ describe("companyPageEntries", () => {
     for (const url of urlsOf(companyPageEntries[1]!)) {
       expect(url).toContain("corp.rakuten.co.jp");
     }
+    for (const url of urlsOf(companyPageEntries[2]!)) {
+      expect(url).toContain("kddi.com");
+    }
+  });
+
+  it("KDDI entry はKDDIのデータ一式を参照する", () => {
+    const kddi = companyPageEntries[2]!;
+    expect(kddi.company).toBe(kddiCompany);
+    expect(kddi.summary).toBe(kddiEarningsSummary);
+    expect(kddi.presentation).toBe(kddiPresentation);
+    expect(kddi.comparison).toBe(kddiPresentationComparison);
+    expect(kddi.period).toBe(kddiEarningsSummary.period);
+    expect(kddi.earnings.quarterlySeries).toHaveLength(3);
+    expect(kddi.earnings.quarterlySeries[0]!.points).toHaveLength(10);
+    expect(kddi.earnings.fcfSeries.points).toHaveLength(10);
+    expect(kddi.earnings.quarterlyMovingAverageSeries[0]!.points).toHaveLength(10);
+    expect(kddi.earnings.fcfMovingAveragePoints).toHaveLength(10);
+    expect(kddi.earnings.segmentComposition.periods).toHaveLength(2);
+    expect(kddi.earnings.description.periodRange).toContain("2025年3月期Q1〜2027年3月期Q2");
+    expect(kddi.earnings.description.periodRange).not.toContain("公表済み");
+    expect(kddi.earnings.description.methodology).toContain("Q1が累計値");
+    expect(kddi.earnings.description.methodology).toContain("訂正");
   });
 });

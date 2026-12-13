@@ -116,6 +116,16 @@ export const rakutenPresentationComparisonSchema = createPresentationComparisonS
   "https://corp.rakuten.co.jp/investors/assets/doc/documents/26Q3tanshin_J.pdf": "2026-12-12",
 });
 
+export const KDDI_PRESENTATION_COMPARISON_SOURCE_URLS = {
+  current:
+    "https://www.kddi.com/content/dam/kddi-com/extlib/files/corporate/ir/library/presentation/2027/pdf/kddi_261106_main_X5IBau.pdf",
+  currentQa:
+    "https://www.kddi.com/content/dam/kddi-com/extlib/files/corporate/ir/library/presentation/2027/pdf/kddi_261106_qa_RMobHu.pdf",
+} as const;
+
+export const kddiPresentationComparisonSchema =
+  createPresentationComparisonSchema("2026-12-13");
+
 export type SourceRef<TSource extends string = "2026-11-26"> = {
   label: string;
   url: string;

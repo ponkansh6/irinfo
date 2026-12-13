@@ -189,12 +189,105 @@ export const rakutenSegmentCompositionSchema = z
     }
   });
 
+export const kddiSegmentKeys = ["telecomCore", "personalGrowth", "businessGrowth", "other"] as const;
+export type KddiSegmentKey = (typeof kddiSegmentKeys)[number];
+
+export const kddiSegmentEntrySchema = z.object({
+  key: z.enum(kddiSegmentKeys),
+  label: z.string().min(1),
+  revenue: z.number().int().nonnegative(),
+  operatingIncome: z.number().int(),
+});
+
+export const kddiSegmentPeriodIdSchema = z.enum(["fy2025-q2", "fy2026-q2"]);
+
+export const kddiSegmentCompositionPeriodSchema = z
+  .object({
+    periodId: kddiSegmentPeriodIdSchema,
+    periodLabel: z.string().min(1),
+    segments: z.array(kddiSegmentEntrySchema).length(kddiSegmentKeys.length),
+    totals: z.object({
+      revenue: z.number().int().nonnegative(),
+      segmentProfit: z.number().int(),
+      elimination: z.number().int(),
+      adjustedOperatingIncome: z.number().int(),
+      adjustmentItems: z.number().int(),
+      operatingIncome: z.number().int(),
+    }),
+    source: sourceRefSchema,
+    note: z.string().min(1),
+  })
+  .superRefine((period, ctx) => {
+    const keys = period.segments.map((segment) => segment.key);
+    if (keys.some((key, index) => key !== kddiSegmentKeys[index])) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Segments must match the fixed order: telecomCore, personalGrowth, businessGrowth, other",
+        path: ["segments"],
+      });
+    }
+
+    // 公開値は百万円単位に丸められており、区分合計と合計欄に数百万円の丸め差が生じる。
+    const revenue = period.segments.reduce((sum, segment) => sum + segment.revenue, 0);
+    if (Math.abs(revenue - period.totals.revenue) > 2) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `Sum of segment revenues (${revenue}) must equal revenue total (${period.totals.revenue}) within rounding`,
+        path: ["totals", "revenue"],
+      });
+    }
+
+    const segmentProfit = period.segments.reduce((sum, segment) => sum + segment.operatingIncome, 0);
+    if (Math.abs(segmentProfit - period.totals.segmentProfit) > 2) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `Sum of segment operating incomes (${segmentProfit}) must equal segment profit total (${period.totals.segmentProfit}) within rounding`,
+        path: ["totals", "segmentProfit"],
+      });
+    }
+
+    if (Math.abs(period.totals.segmentProfit + period.totals.elimination - period.totals.adjustedOperatingIncome) > 1) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "segmentProfit + elimination must equal adjustedOperatingIncome within rounding",
+        path: ["totals", "adjustedOperatingIncome"],
+      });
+    }
+
+    if (Math.abs(period.totals.adjustedOperatingIncome + period.totals.adjustmentItems - period.totals.operatingIncome) > 1) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "adjustedOperatingIncome + adjustmentItems must equal operatingIncome within rounding",
+        path: ["totals", "operatingIncome"],
+      });
+    }
+  });
+
+export const kddiSegmentCompositionSchema = z
+  .object({
+    unit: z.literal("百万円"),
+    periods: z.tuple([kddiSegmentCompositionPeriodSchema, kddiSegmentCompositionPeriodSchema]),
+  })
+  .superRefine((comparison, ctx) => {
+    const [prior, current] = comparison.periods;
+    if (prior.periodId !== "fy2025-q2" || current.periodId !== "fy2026-q2") {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Periods must be ordered as fy2025-q2 followed by fy2026-q2",
+        path: ["periods"],
+      });
+    }
+  });
+
 export type SegmentComposition = z.infer<typeof segmentCompositionSchema>;
 export type SegmentCompositionPeriod = z.infer<typeof segmentCompositionPeriodSchema>;
 export type SegmentEntry = z.infer<typeof segmentEntrySchema>;
 export type RakutenSegmentComposition = z.infer<typeof rakutenSegmentCompositionSchema>;
 export type RakutenSegmentCompositionPeriod = z.infer<typeof rakutenSegmentCompositionPeriodSchema>;
 export type RakutenSegmentEntry = z.infer<typeof rakutenSegmentEntrySchema>;
+export type KddiSegmentComposition = z.infer<typeof kddiSegmentCompositionSchema>;
+export type KddiSegmentCompositionPeriod = z.infer<typeof kddiSegmentCompositionPeriodSchema>;
+export type KddiSegmentEntry = z.infer<typeof kddiSegmentEntrySchema>;
 
 export type SegmentMetricKey = "revenue" | "operatingIncome";
 export type SegmentBandLabel = string;

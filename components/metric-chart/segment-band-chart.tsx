@@ -34,6 +34,9 @@ const SEGMENT_CLASS: Record<string, string> = {
   internetService: styles.segmentInternetService,
   fintech: styles.segmentFintech,
   mobile: styles.segmentMobile,
+  telecomCore: styles.segmentTelecomCore,
+  personalGrowth: styles.segmentPersonalGrowth,
+  businessGrowth: styles.segmentBusinessGrowth,
 };
 
 const LEGEND_SWATCH_CLASS: Record<string, string> = {
@@ -44,6 +47,9 @@ const LEGEND_SWATCH_CLASS: Record<string, string> = {
   internetService: styles.swatchInternetService,
   fintech: styles.swatchFintech,
   mobile: styles.swatchMobile,
+  telecomCore: styles.swatchTelecomCore,
+  personalGrowth: styles.swatchPersonalGrowth,
+  businessGrowth: styles.swatchBusinessGrowth,
 };
 
 function yOf(value: number, lowerBound: number, upperBound: number) {
@@ -52,7 +58,7 @@ function yOf(value: number, lowerBound: number, upperBound: number) {
 }
 
 function formatPeriodParts(periodLabel: string) {
-  const match = periodLabel.match(/^(\d{4}(?:年度|年12月期))\s*(第[23]四半期.*)$/);
+  const match = periodLabel.match(/^(\d{4}(?:年度|年12月期|年3月期))\s*(第[23]四半期.*)$/);
   return match ? [match[1], match[2]] : [periodLabel, ""];
 }
 
@@ -234,6 +240,15 @@ export function SegmentBandChart({ composition }: SegmentBandChartProps) {
                       Non-GAAP営業利益 {signedAmount(period.totals.nonGaapOperatingIncome, composition.unit)} ＋ Non-GAAP調整 {signedAmount(period.totals.nonGaapAdjustments, composition.unit)} ＝ IFRS営業利益 {signedAmount(period.totals.operatingIncome, composition.unit)}。
                     </p>
                   </>
+                ) : period.totals.adjustedOperatingIncome !== undefined ? (
+                  <>
+                    <p className={styles.reconciliation}>
+                      {profitTotalLabel} {signedAmount(period.totals.segmentProfit, composition.unit)} ＋ 調整額 {signedAmount(period.totals.elimination, composition.unit)} ＝ 調整後営業利益 {signedAmount(period.totals.adjustedOperatingIncome, composition.unit)}。
+                    </p>
+                    <p className={styles.reconciliation}>
+                      調整後営業利益 {signedAmount(period.totals.adjustedOperatingIncome, composition.unit)} ＋ 調整項目 {signedAmount(period.totals.adjustmentItems, composition.unit)} ＝ 営業利益 {signedAmount(period.totals.operatingIncome, composition.unit)}。
+                    </p>
+                  </>
                 ) : (
                   <p className={styles.reconciliation}>
                     {profitTotalLabel} {signedAmount(period.totals.segmentProfit, composition.unit)} ＋ 消去・調整 {signedAmount(period.totals.elimination, composition.unit)} ＝ 連結営業利益 {signedAmount(period.totals.operatingIncome, composition.unit)}。
@@ -301,6 +316,10 @@ export function SegmentBandChart({ composition }: SegmentBandChartProps) {
                     {period.totals.nonGaapOperatingIncome !== undefined ? (
                       <>
                         {signedAmount(period.totals.segmentProfit, composition.unit)} ＋ {signedAmount(period.totals.internalProfitAdjustment, composition.unit)} ＝ {signedAmount(period.totals.nonGaapOperatingIncome, composition.unit)} / {signedAmount(period.totals.nonGaapOperatingIncome, composition.unit)} ＋ {signedAmount(period.totals.nonGaapAdjustments, composition.unit)} ＝ {signedAmount(period.totals.operatingIncome, composition.unit)}
+                      </>
+                    ) : period.totals.adjustedOperatingIncome !== undefined ? (
+                      <>
+                        {signedAmount(period.totals.segmentProfit, composition.unit)} ＋ {signedAmount(period.totals.elimination, composition.unit)} ＝ {signedAmount(period.totals.adjustedOperatingIncome, composition.unit)} / {signedAmount(period.totals.adjustedOperatingIncome, composition.unit)} ＋ {signedAmount(period.totals.adjustmentItems, composition.unit)} ＝ {signedAmount(period.totals.operatingIncome, composition.unit)}
                       </>
                     ) : (
                       <>

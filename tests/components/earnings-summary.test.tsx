@@ -180,7 +180,8 @@ describe("EarningsSummaryView", () => {
       profitBreakdown: {
         ...breakdown,
         operating: breakdown.operating.map((item, index) =>
-          index === 0 ? { ...item, value: item.value + 1 } : item,
+          // 四捨五入許容（1百万円）を超える不一致にする
+          index === 0 ? { ...item, value: item.value + 2 } : item,
         ),
       },
     };
