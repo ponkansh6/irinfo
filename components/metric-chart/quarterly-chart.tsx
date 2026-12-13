@@ -109,7 +109,12 @@ export function QuarterlyChart({
           nonGaapLabel={nonGaap?.label}
         />
       ) : null}
-      {isNonGaap && nonGaap ? <p className={styles.ifrsNote}>{nonGaap.note}</p> : null}
+      {isNonGaap && nonGaap ? (
+        <details className={styles.ifrsNote}>
+          <summary>算出方法・出典</summary>
+          <p>{nonGaap.note}</p>
+        </details>
+      ) : null}
       <p id={`quarterly-chart-${series.key}-scroll-hint`} className={styles.scrollHint}>
         グラフは横にスクロールできます
       </p>
