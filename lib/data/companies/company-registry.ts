@@ -73,6 +73,10 @@ import {
   kddiQuarterlyMovingAverageSources,
 } from "./kddi-quarterly";
 import { kddiSegmentCompositionView } from "./kddi-segments";
+import {
+  kddiSegmentQuarterlySeries,
+  kddiSegmentQuarterlyMovingAverageSeries,
+} from "./kddi-segment-quarterly";
 import { kddiPresentationComparison } from "./kddi-presentation-comparison";
 import { rakutenNonGaapOperatingIncome } from "./rakuten-nongaap-quarterly";
 import { kddiAdjustedOperatingIncome } from "./kddi-adjusted-quarterly";
@@ -86,6 +90,10 @@ import {
   softbankQuarterlyMovingAverageSources,
 } from "./softbank-quarterly";
 import { softbankSegmentCompositionView } from "./softbank-segments";
+import {
+  softbankSegmentQuarterlySeries,
+  softbankSegmentQuarterlyMovingAverageSeries,
+} from "./softbank-segment-quarterly";
 import { softbankPresentationComparison } from "./softbank-presentation-comparison";
 
 const nttCapitalCharts = buildCapitalChartSeries(nttCapital, {
@@ -277,6 +285,15 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       nonGaapOperatingIncome: kddiAdjustedOperatingIncome,
       fcfSeries: getKddiFreeCashFlowSeries(),
       quarterlyMovingAverageSeries: kddiQuarterlyMovingAverageSeries,
+      segmentQuarterlySeries: kddiSegmentQuarterlySeries,
+      segmentQuarterlyMovingAverageSeries: kddiSegmentQuarterlyMovingAverageSeries,
+      segmentQuarterlyContext: {
+        heading: "セグメント別調整後営業利益（売上高10%以上）",
+        warning:
+          "2027年3月期から報告セグメントがテレコムコア・パーソナルグロース・ビジネスグロースに再編されています。2026年3月期は組替後の値で、第3・第4四半期は監査前の参考値です。それ以前は旧区分のため表示していません。",
+        methodology:
+          "対象は最新構成期（2027年3月期第2四半期累計）で連結売上高の10%以上を占めるセグメントです。セグメント利益は調整後営業利益ベースで、営業利益そのものではありません。値は決算詳細資料の四半期単独値です。",
+      },
       fcfMovingAveragePoints: getKddiFreeCashFlowMovingAverageSeries(),
       movingAverageSources: kddiQuarterlyMovingAverageSources,
       segmentComposition: kddiSegmentCompositionView,
@@ -298,6 +315,13 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       quarterlySeries: softbankQuarterlySeries,
       fcfSeries: getSoftbankFreeCashFlowSeries(),
       quarterlyMovingAverageSeries: softbankQuarterlyMovingAverageSeries,
+      segmentQuarterlySeries: softbankSegmentQuarterlySeries,
+      segmentQuarterlyMovingAverageSeries: softbankSegmentQuarterlyMovingAverageSeries,
+      segmentQuarterlyContext: {
+        heading: "セグメント別営業利益（売上高10%以上）",
+        methodology:
+          "対象は最新構成期（2027年3月期第2四半期累計）で連結売上高の10%以上を占めるセグメントです。セグメント利益は営業利益で、各年度の累計値の差分から単独四半期値を算出しています。過去期は翌年同期決算短信の前年同期比較値（遡及修正後）を採用しています。",
+      },
       fcfMovingAveragePoints: getSoftbankFreeCashFlowMovingAverageSeries(),
       movingAverageSources: softbankQuarterlyMovingAverageSources,
       segmentComposition: softbankSegmentCompositionView,

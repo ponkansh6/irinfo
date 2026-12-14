@@ -19,7 +19,7 @@ describe("CompanyPage（KDDI）", () => {
     const navigation = screen.getByRole("navigation", { name: "ページ内目次" });
     expect(
       within(navigation).getAllByRole("link").map((link) => link.textContent),
-    ).toEqual(["業績概要", "業績グラフ", "構成比", "利益要因", "FCF", "見解"]);
+    ).toEqual(["業績概要", "業績グラフ", "事業別利益", "構成比", "利益要因", "FCF", "見解"]);
 
     expect(
       screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
@@ -27,6 +27,13 @@ describe("CompanyPage（KDDI）", () => {
     expect(
       screen.getByRole("heading", { name: "セグメント構成前年同期比比較", level: 3 }),
     ).toBeInTheDocument();
+
+    expect(
+      screen.getByRole("heading", { name: /セグメント別調整後営業利益/, level: 3 }),
+    ).toBeInTheDocument();
+    expect(container.textContent).toContain("テレコムコア 調整後営業利益");
+    expect(container.textContent).toContain("パーソナルグロース 調整後営業利益");
+    expect(container.textContent).not.toContain("ビジネスグロース 調整後営業利益");
 
     // Q2単独値（中間累計3,052,811 - Q1累計1,487,316）が値表に出る
     expect(container.textContent).toContain("1,565,495");

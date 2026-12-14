@@ -13,7 +13,7 @@ const sources: readonly SourceRef[] = [
   },
   {
     label: "2027年3月期 第2四半期決算詳細資料",
-    url: "https://www.kddi.com/content/dam/kddi-com/extlib/files/corporate/ir/library/presentation/2027/pdf/kddi_261106_data.pdf",
+    url: "https://www.kddi.com/content/dam/kddi-com/extlib/files/corporate/ir/library/presentation/2027/pdf/kddi_261106_data_sN7ynb.pdf",
     retrievedAt: "2026-12-13",
     docType: "その他",
   },
