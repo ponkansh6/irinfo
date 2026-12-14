@@ -37,6 +37,11 @@ const SEGMENT_CLASS: Record<string, string> = {
   telecomCore: styles.segmentTelecomCore,
   personalGrowth: styles.segmentPersonalGrowth,
   businessGrowth: styles.segmentBusinessGrowth,
+  consumer: styles.segmentConsumer,
+  enterprise: styles.segmentEnterprise,
+  distribution: styles.segmentDistribution,
+  mediaEc: styles.segmentMediaEc,
+  finance: styles.segmentFinance,
 };
 
 const LEGEND_SWATCH_CLASS: Record<string, string> = {
@@ -50,6 +55,11 @@ const LEGEND_SWATCH_CLASS: Record<string, string> = {
   telecomCore: styles.swatchTelecomCore,
   personalGrowth: styles.swatchPersonalGrowth,
   businessGrowth: styles.swatchBusinessGrowth,
+  consumer: styles.swatchConsumer,
+  enterprise: styles.swatchEnterprise,
+  distribution: styles.swatchDistribution,
+  mediaEc: styles.swatchMediaEc,
+  finance: styles.swatchFinance,
 };
 
 function yOf(value: number, lowerBound: number, upperBound: number) {

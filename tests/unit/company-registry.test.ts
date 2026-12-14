@@ -14,10 +14,16 @@ import {
   kddiPresentation,
 } from "@/lib/data/companies/kddi";
 import { kddiPresentationComparison } from "@/lib/data/companies/kddi-presentation-comparison";
+import {
+  softbankCompany,
+  softbankEarningsSummary,
+  softbankPresentation,
+} from "@/lib/data/companies/softbank";
+import { softbankPresentationComparison } from "@/lib/data/companies/softbank-presentation-comparison";
 
 describe("companyPageEntries", () => {
-  it("ntt, rakuten, kddi の3件をこの順で持つ", () => {
-    expect(companyPageEntries.map((entry) => entry.slug)).toEqual(["ntt", "rakuten", "kddi"]);
+  it("ntt, rakuten, kddi, softbank の4件をこの順で持つ", () => {
+    expect(companyPageEntries.map((entry) => entry.slug)).toEqual(["ntt", "rakuten", "kddi", "softbank"]);
   });
 
   it("NTT entry は既存オブジェクトをそのまま参照する", () => {
@@ -67,6 +73,10 @@ describe("companyPageEntries", () => {
     for (const url of urlsOf(companyPageEntries[2]!)) {
       expect(url).toContain("kddi.com");
     }
+    for (const url of urlsOf(companyPageEntries[3]!)) {
+      expect(url).toContain("softbank.jp");
+      expect(url).not.toContain("group.softbank");
+    }
   });
 
   it("KDDI entry はKDDIのデータ一式を参照する", () => {
@@ -86,5 +96,23 @@ describe("companyPageEntries", () => {
     expect(kddi.earnings.description.periodRange).not.toContain("公表済み");
     expect(kddi.earnings.description.methodology).toContain("Q1が累計値");
     expect(kddi.earnings.description.methodology).toContain("訂正");
+  });
+
+  it("ソフトバンク entry はソフトバンクのデータ一式を参照する", () => {
+    const softbank = companyPageEntries[3]!;
+    expect(softbank.company).toBe(softbankCompany);
+    expect(softbank.summary).toBe(softbankEarningsSummary);
+    expect(softbank.presentation).toBe(softbankPresentation);
+    expect(softbank.comparison).toBe(softbankPresentationComparison);
+    expect(softbank.period).toBe(softbankEarningsSummary.period);
+    expect(softbank.earnings.quarterlySeries).toHaveLength(3);
+    expect(softbank.earnings.quarterlySeries[0]!.points).toHaveLength(10);
+    expect(softbank.earnings.fcfSeries.points).toHaveLength(10);
+    expect(softbank.earnings.quarterlyMovingAverageSeries[0]!.points).toHaveLength(10);
+    expect(softbank.earnings.fcfMovingAveragePoints).toHaveLength(10);
+    expect(softbank.earnings.segmentComposition.periods).toHaveLength(2);
+    expect(softbank.earnings.description.periodRange).toContain("2025年3月期Q1〜2027年3月期Q2");
+    expect(softbank.earnings.description.periodRange).not.toContain("公表済み");
+    expect(softbank.earnings.description.methodology).toContain("Q1が累計値");
   });
 });

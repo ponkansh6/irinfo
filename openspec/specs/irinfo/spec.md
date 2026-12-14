@@ -69,6 +69,11 @@
 - `lib/data/segment-composition.ts` のKDDI用スキーマと `lib/data/companies/kddi-segments.ts`: KDDIのセグメント区分は telecomCore（テレコムコア）・personalGrowth（パーソナルグロース）・businessGrowth（ビジネスグロース）・other（その他）。2027年3月期から報告セグメントがこの3区分＋その他に再編され、前年同期も新セグメント区分で遡及表示されているため、比較可能な期間だけを同系列で比較する。セグメント利益は調整後営業利益ベースで、調整額を経て調整後営業利益に、調整項目を経て営業利益に照合する。出典は2027年3月期第2四半期決算短信のセグメント情報（取得日 `2026-12-13`）。
 - KDDIのFCF定義: FCFは「営業活動によるCF − 設備投資（有形固定資産・無形資産の取得）」とし、営業CF累計値と設備投資累計値（有形固定資産取得支出と無形資産取得支出の正値の合計）の差分から単独四半期値を算出する。設備投資の内訳はコード内コメントに保持し、投資不動産の取得支出の開示行はない。会社公表FCF（営業CF＋投資CF）とは定義が異なるため、計算FCFと会社公表FCFを同じ系列として扱わない。
 - `lib/data/companies/kddi-presentation-comparison.ts` と `lib/data/presentation-comparison.ts` の `KDDI_PRESENTATION_COMPARISON_SOURCE_URLS` / `kddiPresentationComparisonSchema`: KDDIの当期の見解とトピックを保持する。出典は決算説明資料（docType 決算説明資料）、決算説明会質疑応答（docType その他）、決算短信（docType 決算短信）で、取得日はすべて `2026-12-13`。
+- `lib/data/companies/softbank.ts`: ソフトバンク株式会社（証券コード9434）の企業情報、2027年3月期 第2四半期（中間期）の決算概要と決算説明資料を保持する。決算短信は https://www.softbank.jp/corp/set/data/ir/documents/financial_reports/fy2026/pdf/sbkk_financial_report_20261109.pdf 、決算説明資料は https://www.softbank.jp/corp/set/data/ir/documents/presentations/fy2026/results/pdf/sbkk_earnings_presentation_20261109.pdf で、いずれも取得日は `2026-12-14`。利益内訳の営業区間は売上原価・販売費及び一般管理費・その他の営業収益で構成する。帰属区間の持分法による投資損益等は持分法損益と減損損失の合計、金融収益・費用純額は金融収益と金融費用の純額とする。
+- `lib/data/companies/softbank-quarterly.ts`: ソフトバンクの売上高・営業利益・親会社の所有者に帰属する四半期利益の累計値とキャッシュフロー累計値、出典を保持する。表示期間は2025年3月期Q1〜2027年3月期Q2の10期で、4期移動平均用に2024年3月期（fy2023）Q1〜Q4も保持する。各期の出典URLと取得日（すべて `2026-12-14`）を保持する。
+- `lib/data/segment-composition.ts` のソフトバンク用スキーマと `lib/data/companies/softbank-segments.ts`: ソフトバンクの報告セグメントは consumer（コンシューマ）・enterprise（エンタープライズ）・distribution（ディストリビューション）・mediaEc（メディア・EC）・finance（ファイナンス）の5区分にその他（other）を加えた6区分。セグメント利益は営業利益で、調整額を経て連結営業利益に照合する。出典は2027年3月期第2四半期決算短信のセグメント情報（取得日 `2026-12-14`）。2027年3月期第1四半期からのエンタープライズ事業の売上高内訳の管理区分変更（「モバイル・固定・ソリューション等」から「通信・ソリューション・クラウド・AI」へ）は報告セグメント自体の変更ではないため、注記として表示する。
+- ソフトバンクのFCF定義: FCFは「営業活動によるCF − 設備投資（有形固定資産及び無形資産の取得）」とし、営業CF累計値と設備投資累計値（有形固定資産及び無形資産の取得による支出の正値）の差分から単独四半期値を算出する。会社公表FCF（営業CF＋投資CF）とは定義が異なるため、計算FCFと会社公表FCFを同じ系列として扱わない。
+- `lib/data/companies/softbank-presentation-comparison.ts` と `lib/data/presentation-comparison.ts` の `SOFTBANK_PRESENTATION_COMPARISON_SOURCE_URLS` / `softbankPresentationComparisonSchema`: ソフトバンクの当期の見解とトピックを保持する。出典は決算説明資料（docType 決算説明資料）と決算短信（docType 決算短信）で、取得日はすべて `2026-12-14`。
 - 楽天のNon-GAAP営業利益（四半期単独値）は `lib/data/companies/rakuten-nongaap-quarterly.ts`、KDDIの調整後営業利益（四半期単独値）は `lib/data/companies/kddi-adjusted-quarterly.ts` に保持する。いずれも会社定義の指標で、定義・出典の説明は各データの `note` に保持する。楽天は公式データシート（https://corp.rakuten.co.jp/investors/assets/doc/documents/26Q3Datasheet.xlsx、2026年12月期 第3四半期決算データシート、取得日2026-12-13、docType その他）のPL「Non-GAAP 営業利益」行の四半期単独値。KDDIは決算詳細資料（Data Book）の四半期単独値で、2026年3月期分は https://newsroom.kddi.com/ir-news/assets/2026/kddi_ir-1148_4471/kddi_260512_data_LBXYp4.pdf と2027年3月期第2四半期決算詳細資料（kddi_261106_data を既存の出典形式で保持、取得日2026-12-13、docType その他）。KDDIの調整後営業利益は2026年3月期Q1から開示され、2025年3月期は開示なし。NTTは調整後営業利益の開示がないためタブを出さない。現在の営業利益（`operatingIncome`）系列はいずれもIFRS基準で、各期の決算短信〔IFRS〕（連結）の累計値から単独四半期値を算出する。
 
 ## Data Flow
@@ -94,6 +99,7 @@
 12. `PresentationComparison` は当期本文を表示し、各観点の当期資料・説明会記録の出典をURLで重複排除して「参考資料」内の「見解とトピックの出典」に集約する。
 13. KDDIページ（`/companies/kddi`）はNTT・楽天と同じ共通描画経路を使い、`companyPageEntries` を起点に `CompanyPage` / `EarningsSummaryView` へデータが渡される。KDDIは必須系列（四半期3指標、FCF、4期移動平均、セグメント構成、決算概要、説明資料、当期の見解とトピック）だけを持ち、任意系列（segmentQuarterly / expense / capital / earningsAdjustment）を持たないため、任意系列のグラフ群は表示されない。
 14. 楽天とKDDIの連結営業利益グラフ（`operatingIncome` 系列）だけに「四半期」「4期MA」「Non-GAAP」（楽天）／「調整後」（KDDI）の順でタブを表示する。`companyPageEntries` の楽天・KDDIの `nonGaapOperatingIncome` が `CompanyPage` から `EarningsSummaryView` へ渡され、`quarterlySeries` のうち `operatingIncome` 系列の `QuarterlyChart` にだけ `nonGaap` として渡される（セグメント・費用・調整・資本・FCFには渡さない）。Non-GAAP／調整後タブ選択時は会社定義の四半期単独値を表示し、タブ下に定義・出典の説明を表示する。開示のない期は棒を表示せず、説明・値表では「開示なし」とする。NTTにはNon-GAAP／調整後タブを表示しない。
+15. ソフトバンクページ（`/companies/softbank`）はNTT・楽天・KDDIと同じ共通描画経路を使い、`companyPageEntries` を起点に `CompanyPage` / `EarningsSummaryView` へデータが渡される。ソフトバンクは必須系列（四半期3指標、FCF、4期移動平均、セグメント構成、決算概要、説明資料、当期の見解とトピック）だけを持ち、任意系列（segmentQuarterly / expense / capital / earningsAdjustment）およびNon-GAAP営業利益を持たないため、任意系列のグラフ群とNon-GAAPタブは表示されない。
 
 ## Component Tree
 
@@ -119,6 +125,8 @@ CompanyPage
 ```
 
 KDDIページも上記の `CompanyPage` ツリーと同じ共通描画経路を使い、必須系列だけを表示する。任意系列を持たないため、事業別利益・営業費用・金融・税・投下資本の任意グラフ群は表示されない。
+
+ソフトバンクページも上記の `CompanyPage` ツリーと同じ共通描画経路を使い、必須系列だけを表示する。任意系列を持たないため、事業別利益・営業費用・金融・税・投下資本の任意グラフ群は表示されない。セグメント構成は報告セグメント5区分＋その他を表示する。
 
 ## Requirements
 ### Requirement: 一般 条件 1
@@ -1101,6 +1109,28 @@ NTT企業ページは、営業CF調整項目の支払利息からリース負債
 
 #### Scenario: セグメント区分・指標定義が期中に変わる
 - WHEN セグメント区分・指標定義が期中に変わる THEN 比較可能な期間だけを同系列で比較し、範囲変更を注記する。
+
+### Requirement: ソフトバンクページ
+
+本システムはソフトバンクページの表示とデータ変換を次のシナリオに示す動作で満たさなければならない SHALL。
+
+#### Scenario: ソフトバンクページを開く
+- WHEN 利用者が9434の企業ページを開く THEN 3月期・IFRSに沿う期間ラベル、指標名、単位、公式出典が表示される。
+
+#### Scenario: 四半期業績の単独四半期値に変換する
+- WHEN 利用者が四半期業績を見る THEN Q1は累計と同額、Q2以降は同年度の直前累計との差として単独四半期値が表示される。
+
+#### Scenario: Q2中間期累計を確認する
+- WHEN 利用者がQ2中間期を確認する THEN 中間累計をQ2単独値と取り違えず、単独値と累計の別が画面説明で判別できる。
+
+#### Scenario: セグメント構成を確認する
+- WHEN 利用者がセグメント構成を確認する THEN 公式5区分と調整後連結値が資料の範囲で表示され、補助内訳の変更は比較可能な遡及修正値とともに注記される。
+
+#### Scenario: FCFを表示する
+- WHEN FCFを表示する THEN 設備投資控除による計算値と会社公表FCFが異なる定義なら別の値として区別され、使用した算式と出典が表示される。
+
+#### Scenario: 狭い画面でページを開く
+- WHEN 利用者が狭い画面でページを開く THEN 期間、指標、出典、グラフ代替情報が読め、横はみ出しや操作不能がない。
 
 ### Requirement: 営業利益Non-GAAP・調整後タブ
 本システムは楽天・KDDIの連結営業利益グラフのNon-GAAP・調整後表示を次のシナリオに示す動作で満たさなければならない SHALL。

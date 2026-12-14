@@ -279,6 +279,85 @@ export const kddiSegmentCompositionSchema = z
     }
   });
 
+export const softbankSegmentKeys = ["consumer", "enterprise", "distribution", "mediaEc", "finance", "other"] as const;
+export type SoftbankSegmentKey = (typeof softbankSegmentKeys)[number];
+
+export const softbankSegmentEntrySchema = z.object({
+  key: z.enum(softbankSegmentKeys),
+  label: z.string().min(1),
+  revenue: z.number().int().nonnegative(),
+  operatingIncome: z.number().int(),
+});
+
+export const softbankSegmentPeriodIdSchema = z.enum(["fy2025-q2", "fy2026-q2"]);
+
+export const softbankSegmentCompositionPeriodSchema = z
+  .object({
+    periodId: softbankSegmentPeriodIdSchema,
+    periodLabel: z.string().min(1),
+    segments: z.array(softbankSegmentEntrySchema).length(softbankSegmentKeys.length),
+    totals: z.object({
+      revenue: z.number().int().nonnegative(),
+      segmentProfit: z.number().int(),
+      elimination: z.number().int(),
+      operatingIncome: z.number().int(),
+    }),
+    source: sourceRefSchema,
+    note: z.string().min(1),
+  })
+  .superRefine((period, ctx) => {
+    const keys = period.segments.map((segment) => segment.key);
+    if (keys.some((key, index) => key !== softbankSegmentKeys[index])) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Segments must match the fixed order: consumer, enterprise, distribution, mediaEc, finance, other",
+        path: ["segments"],
+      });
+    }
+
+    const revenue = period.segments.reduce((sum, segment) => sum + segment.revenue, 0);
+    if (revenue !== period.totals.revenue) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `Sum of external customer revenues (${revenue}) must equal total revenue (${period.totals.revenue})`,
+        path: ["totals", "revenue"],
+      });
+    }
+
+    const segmentProfit = period.segments.reduce((sum, segment) => sum + segment.operatingIncome, 0);
+    if (segmentProfit !== period.totals.segmentProfit) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `Sum of segment operating incomes (${segmentProfit}) must equal segment profit total (${period.totals.segmentProfit})`,
+        path: ["totals", "segmentProfit"],
+      });
+    }
+
+    if (period.totals.segmentProfit + period.totals.elimination !== period.totals.operatingIncome) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "segmentProfit + elimination must equal operatingIncome",
+        path: ["totals", "operatingIncome"],
+      });
+    }
+  });
+
+export const softbankSegmentCompositionSchema = z
+  .object({
+    unit: z.literal("百万円"),
+    periods: z.tuple([softbankSegmentCompositionPeriodSchema, softbankSegmentCompositionPeriodSchema]),
+  })
+  .superRefine((comparison, ctx) => {
+    const [prior, current] = comparison.periods;
+    if (prior.periodId !== "fy2025-q2" || current.periodId !== "fy2026-q2") {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Periods must be ordered as fy2025-q2 followed by fy2026-q2",
+        path: ["periods"],
+      });
+    }
+  });
+
 export type SegmentComposition = z.infer<typeof segmentCompositionSchema>;
 export type SegmentCompositionPeriod = z.infer<typeof segmentCompositionPeriodSchema>;
 export type SegmentEntry = z.infer<typeof segmentEntrySchema>;
@@ -288,6 +367,9 @@ export type RakutenSegmentEntry = z.infer<typeof rakutenSegmentEntrySchema>;
 export type KddiSegmentComposition = z.infer<typeof kddiSegmentCompositionSchema>;
 export type KddiSegmentCompositionPeriod = z.infer<typeof kddiSegmentCompositionPeriodSchema>;
 export type KddiSegmentEntry = z.infer<typeof kddiSegmentEntrySchema>;
+export type SoftbankSegmentComposition = z.infer<typeof softbankSegmentCompositionSchema>;
+export type SoftbankSegmentCompositionPeriod = z.infer<typeof softbankSegmentCompositionPeriodSchema>;
+export type SoftbankSegmentEntry = z.infer<typeof softbankSegmentEntrySchema>;
 
 export type SegmentMetricKey = "revenue" | "operatingIncome";
 export type SegmentBandLabel = string;

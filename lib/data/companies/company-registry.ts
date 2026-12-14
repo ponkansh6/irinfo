@@ -15,6 +15,7 @@ import type {
   RakutenSegmentKey,
   SegmentCompositionView,
   SegmentKey,
+  SoftbankSegmentKey,
 } from "@/lib/data/segment-composition";
 import { nttCompany, nttEarningsSummary, nttPresentation } from "./ntt";
 import {
@@ -75,6 +76,17 @@ import { kddiSegmentCompositionView } from "./kddi-segments";
 import { kddiPresentationComparison } from "./kddi-presentation-comparison";
 import { rakutenNonGaapOperatingIncome } from "./rakuten-nongaap-quarterly";
 import { kddiAdjustedOperatingIncome } from "./kddi-adjusted-quarterly";
+
+import { softbankCompany, softbankEarningsSummary, softbankPresentation } from "./softbank";
+import {
+  softbankQuarterlySeries,
+  getSoftbankFreeCashFlowSeries,
+  softbankQuarterlyMovingAverageSeries,
+  getSoftbankFreeCashFlowMovingAverageSeries,
+  softbankQuarterlyMovingAverageSources,
+} from "./softbank-quarterly";
+import { softbankSegmentCompositionView } from "./softbank-segments";
+import { softbankPresentationComparison } from "./softbank-presentation-comparison";
 
 const nttCapitalCharts = buildCapitalChartSeries(nttCapital, {
   company: "NTT",
@@ -141,7 +153,7 @@ export type CompanyPageEntry = {
     fcfReceivablesFinancialAdjustedMovingAveragePoints?: readonly FcfMovingAveragePoint<string>[];
     fcfFinancialAdjustmentScope?: FcfFinancialAdjustmentScope;
     movingAverageSources: readonly SourceRef[];
-    segmentComposition: SegmentCompositionView<SegmentKey | RakutenSegmentKey | KddiSegmentKey>;
+    segmentComposition: SegmentCompositionView<SegmentKey | RakutenSegmentKey | KddiSegmentKey | SoftbankSegmentKey>;
     description: {
       periodRange: string;
       methodology: string;
@@ -272,6 +284,27 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
         periodRange: "対象期間は2025年3月期Q1〜2027年3月期Q2です。",
         methodology:
           "損益はQ1が累計値、Q2以降は直前四半期までの累計値との差です。2026年3月31日公表の過年度訂正の対象期は訂正版・訂正後の比較情報を採用しています。",
+      },
+    },
+  },
+  {
+    slug: softbankCompany.slug,
+    company: softbankCompany,
+    period: softbankEarningsSummary.period,
+    summary: softbankEarningsSummary,
+    presentation: softbankPresentation,
+    comparison: softbankPresentationComparison,
+    earnings: {
+      quarterlySeries: softbankQuarterlySeries,
+      fcfSeries: getSoftbankFreeCashFlowSeries(),
+      quarterlyMovingAverageSeries: softbankQuarterlyMovingAverageSeries,
+      fcfMovingAveragePoints: getSoftbankFreeCashFlowMovingAverageSeries(),
+      movingAverageSources: softbankQuarterlyMovingAverageSources,
+      segmentComposition: softbankSegmentCompositionView,
+      description: {
+        periodRange: "対象期間は2025年3月期Q1〜2027年3月期Q2です。",
+        methodology:
+          "損益はQ1が累計値、Q2以降は直前四半期までの累計値との差です。FCFは営業活動によるCFから有形固定資産及び無形資産の取得支出を差し引いた値で、会社公表のフリー・キャッシュ・フロー（営業CF＋投資CF）とは定義が異なります。",
       },
     },
   },

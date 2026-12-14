@@ -126,6 +126,14 @@ export const KDDI_PRESENTATION_COMPARISON_SOURCE_URLS = {
 export const kddiPresentationComparisonSchema =
   createPresentationComparisonSchema("2026-12-13");
 
+export const SOFTBANK_PRESENTATION_COMPARISON_SOURCE_URLS = {
+  current:
+    "https://www.softbank.jp/corp/set/data/ir/documents/presentations/fy2026/results/pdf/sbkk_earnings_presentation_20261109.pdf",
+} as const;
+
+export const softbankPresentationComparisonSchema =
+  createPresentationComparisonSchema("2026-12-14");
+
 export type SourceRef<TSource extends string = "2026-11-26"> = {
   label: string;
   url: string;

@@ -4,6 +4,7 @@ import {
   kddiPresentationComparisonSchema,
   presentationComparisonSchema,
   rakutenPresentationComparisonSchema,
+  softbankPresentationComparisonSchema,
   type AnyComparisonEntry,
   type AnyPresentationComparison,
   type InlineSegment,
@@ -103,6 +104,7 @@ const comparisonUnionSchema = z.union([
   presentationComparisonSchema,
   rakutenPresentationComparisonSchema,
   kddiPresentationComparisonSchema,
+  softbankPresentationComparisonSchema,
 ]);
 
 export function PresentationComparison({ comparison, presentation }: PresentationComparisonProps) {

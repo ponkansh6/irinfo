@@ -139,6 +139,26 @@
   fill: var(--segment-mobile);
 }
 
+.segmentConsumer {
+  fill: var(--color-accent);
+}
+
+.segmentEnterprise {
+  fill: var(--segment-global);
+}
+
+.segmentDistribution {
+  fill: var(--segment-mobile);
+}
+
+.segmentMediaEc {
+  fill: #7c3aed;
+}
+
+.segmentFinance {
+  fill: var(--segment-fintech);
+}
+
 .legend {
   display: flex;
   flex-wrap: wrap;
@@ -203,6 +223,26 @@
 
 .swatchBusinessGrowth {
   background: var(--segment-mobile);
+}
+
+.swatchConsumer {
+  background: var(--color-accent);
+}
+
+.swatchEnterprise {
+  background: var(--segment-global);
+}
+
+.swatchDistribution {
+  background: var(--segment-mobile);
+}
+
+.swatchMediaEc {
+  background: #7c3aed;
+}
+
+.swatchFinance {
+  background: var(--segment-fintech);
 }
 
 .caption {
