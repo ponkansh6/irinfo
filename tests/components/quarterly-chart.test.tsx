@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import {
   formatCompactTick,
   formatTick,
@@ -13,6 +13,12 @@ import {
 import { QUARTER_FIXTURES, QUARTER_LABELS } from "../fixtures/quarterly";
 
 const revenue = nttQuarterlySeries[0]!;
+const scaledMovingAverage = nttQuarterlyMovingAverageSeries.find(
+  ({ key }) => key === "operatingRevenue",
+)!.points.map((point) => ({
+  ...point,
+  value: point.value === null ? null : point.value * 0.5,
+}));
 
 function ticksOf(container: HTMLElement) {
   return Array.from(container.querySelectorAll("svg text")).map(
@@ -263,6 +269,88 @@ describe("QuarterlyChart", () => {
     fireEvent.click(screen.getAllByRole("tab", { name: "四半期" })[0]!);
     expect(tabs[0]).toHaveAttribute("aria-selected", "false");
     expect(screen.getByRole("table", { name: /営業収益の四半期別業績/ })).toBeInTheDocument();
+  });
+
+  it("縦軸が変わると旧軸保持後に棒が新しい尺度へ補間される", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    vi.useFakeTimers();
+    try {
+      const { container } = render(
+        <QuarterlyChart series={revenue} movingAveragePoints={scaledMovingAverage} />,
+      );
+      const svg = container.querySelector("svg")!;
+      const height = () => Number(svg.querySelector("rect[class*='bar']")!.getAttribute("height"));
+      const initialHeight = height();
+      const targetUpper = getQuarterlyAxisScale(scaledMovingAverage.flatMap((point) =>
+        point.value === null ? [] : [point.value],
+      )).upperBound;
+      const sourceUpper = getQuarterlyAxisScale(
+        revenue.points.flatMap((point) => point.value === null ? [] : [point.value]),
+      ).upperBound;
+      expect(targetUpper).not.toBe(sourceUpper);
+      fireEvent.click(screen.getByRole("tab", { name: "4期MA" }));
+      const immediateHeight = height();
+      expect(immediateHeight).toBeLessThan(initialHeight);
+      act(() => vi.advanceTimersByTime(120));
+      expect(height()).toBe(immediateHeight);
+
+      act(() => vi.advanceTimersByTime(130));
+      const intermediateHeight = height();
+      expect(intermediateHeight).toBeGreaterThan(immediateHeight);
+
+      act(() => vi.advanceTimersByTime(250));
+      const finalHeight = height();
+      expect(finalHeight).toBeGreaterThan(intermediateHeight);
+
+      fireEvent.click(screen.getByRole("tab", { name: "四半期" }));
+      act(() => vi.advanceTimersByTime(600));
+      expect(height()).toBeCloseTo(initialHeight, 5);
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("軸補間中に別タブを選ぶと最後の選択に向かう", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    vi.useFakeTimers();
+    try {
+      const { container } = render(
+        <QuarterlyChart series={revenue} movingAveragePoints={scaledMovingAverage} />,
+      );
+      const svg = container.querySelector("svg")!;
+      const height = () => Number(svg.querySelector("rect[class*='bar']")!.getAttribute("height"));
+      const initialHeight = height();
+      fireEvent.click(screen.getByRole("tab", { name: "4期MA" }));
+      act(() => vi.advanceTimersByTime(250));
+      fireEvent.click(screen.getByRole("tab", { name: "四半期" }));
+      act(() => vi.advanceTimersByTime(600));
+      expect(height()).toBeCloseTo(initialHeight, 5);
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("モーション軽減設定では縦軸を即時に更新する", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    vi.useFakeTimers();
+    try {
+      const { container } = render(
+        <QuarterlyChart series={revenue} movingAveragePoints={scaledMovingAverage} />,
+      );
+      const svg = container.querySelector("svg")!;
+      const height = () => Number(svg.querySelector("rect[class*='bar']")!.getAttribute("height"));
+      const firstMovingAverageValue = scaledMovingAverage.find((point) => point.value !== null)!.value!;
+      const expectedHeight = 176 * firstMovingAverageValue / getQuarterlyAxisScale(
+        scaledMovingAverage.flatMap((point) => point.value === null ? [] : [point.value]),
+      ).upperBound;
+      fireEvent.click(screen.getByRole("tab", { name: "4期MA" }));
+      expect(height()).toBeCloseTo(expectedHeight, 5);
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
   });
 
   it("目盛り数値は桁区切りで表示される", () => {

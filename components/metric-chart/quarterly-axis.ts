@@ -1,4 +1,4 @@
-type AxisScale = {
+export type AxisScale = {
   step: number;
   lowerBound: number;
   upperBound: number;

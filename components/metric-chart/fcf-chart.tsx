@@ -16,6 +16,7 @@ import {
 import styles from "./fcf-chart.module.css";
 import motionStyles from "./chart-motion.module.css";
 import { useChartVisibility } from "./use-chart-visibility";
+import { useAxisTransition } from "./use-axis-transition";
 
 type FcfChartProps = {
   series: FcfSeries<string>;
@@ -118,7 +119,9 @@ export function FcfChart({
         point.operatingCashFlow,
         -point.capitalExpenditures,
       ]);
-  const { lowerBound, upperBound, ticks } = getQuarterlyAxisScale(allValues.length ? allValues : [0]);
+  const targetAxis = getQuarterlyAxisScale(allValues.length ? allValues : [0]);
+  const { axis, animateMarks } = useAxisTransition(targetAxis, effectiveMode);
+  const { lowerBound, upperBound, ticks } = axis;
   const plotHeight = PLOT_BOTTOM - PLOT_TOP;
   const yOf = (value: number) =>
     PLOT_BOTTOM -
@@ -259,7 +262,9 @@ export function FcfChart({
           id={chartId}
           label={series.label}
           selectedMode={effectiveMode}
-          onModeChange={setMode}
+          onModeChange={(nextMode) => {
+            setMode(nextMode);
+          }}
           includeMovingAverage={hasMovingAverage}
           includeFinancialAdjusted={hasAdjustedMovingAverage}
           includeReceivablesFinancialAdjusted={hasReceivablesAdjustedMovingAverage}
@@ -293,6 +298,11 @@ export function FcfChart({
           role="img"
           focusable="false"
         >
+          <defs>
+            <clipPath id={`${chartId}-plot-clip`}>
+              <path d={`M ${PLOT_LEFT - 6} ${PLOT_TOP - 6} H ${PLOT_RIGHT + 6} V ${PLOT_BOTTOM + 6} H ${PLOT_LEFT - 6} Z`} />
+            </clipPath>
+          </defs>
           <title>
             {isMovingAverage
               ? `${series.label}の${modeLabel}（${rangeLabel}）`
@@ -425,6 +435,10 @@ export function FcfChart({
               />
             );
           })}
+          <g
+            key={effectiveMode}
+            clipPath={animateMarks ? undefined : `url(#${chartId}-plot-clip)`}
+          >
           {!isMovingAverage ? series.points.map((point, index) => {
             const groupIndex = yearGroups.findIndex(
               (group) => index >= group.startIndex && index < group.endIndex,
@@ -448,8 +462,7 @@ export function FcfChart({
             return (
               <g key={point.periodId}>
                 <rect
-                  key={`${effectiveMode}-operating`}
-                  className={`${point.operatingCashFlow >= 0 ? styles.barOpPositive : styles.barOpNegative} ${styles.barOperating} ${point.operatingCashFlow >= 0 ? motionStyles.barGrowPositive : motionStyles.barGrowNegative}`}
+                  className={`${point.operatingCashFlow >= 0 ? styles.barOpPositive : styles.barOpNegative} ${styles.barOperating} ${animateMarks ? point.operatingCashFlow >= 0 ? motionStyles.barGrowPositive : motionStyles.barGrowNegative : ""}`}
                   x={opX}
                   y={opTop}
                   width={BAR_WIDTH}
@@ -457,8 +470,7 @@ export function FcfChart({
                   rx="2"
                 />
                 <rect
-                  key={`${effectiveMode}-investing`}
-                  className={`${styles.barInvesting} ${capExY >= zeroY ? motionStyles.barGrowNegative : motionStyles.barGrowPositive}`}
+                  className={`${styles.barInvesting} ${animateMarks ? capExY >= zeroY ? motionStyles.barGrowNegative : motionStyles.barGrowPositive : ""}`}
                   x={invX}
                   y={capExTop}
                   width={BAR_WIDTH}
@@ -470,22 +482,22 @@ export function FcfChart({
           }) : null}
           {fcfSegments.map((segment, index) => (
             <polyline
-              key={`${effectiveMode}-fcf-line-${index}`}
-              className={`${styles.line} ${motionStyles.lineDraw}`}
+              key={`fcf-line-${index}`}
+              className={`${styles.line} ${animateMarks ? motionStyles.lineDraw : ""}`}
               points={segment.join(" ")}
             />
           ))}
           {isMovingAverage ? operatingCashFlowSegments.map((segment, index) => (
             <polyline
-              key={`${effectiveMode}-operating-cash-flow-line-${index}`}
-              className={`${styles.operatingCashFlowLine} ${motionStyles.lineDraw}`}
+              key={`operating-cash-flow-line-${index}`}
+              className={`${styles.operatingCashFlowLine} ${animateMarks ? motionStyles.lineDraw : ""}`}
               points={segment.join(" ")}
             />
           )) : null}
           {isMovingAverage ? capitalExpenditureSegments.map((segment, index) => (
             <polyline
-              key={`${effectiveMode}-capital-expenditure-line-${index}`}
-              className={`${styles.capExLine} ${motionStyles.lineDraw}`}
+              key={`capital-expenditure-line-${index}`}
+              className={`${styles.capExLine} ${animateMarks ? motionStyles.lineDraw : ""}`}
               points={segment.join(" ")}
             />
           )) : null}
@@ -494,8 +506,8 @@ export function FcfChart({
             const y = yOf(point.value);
             return (
               <circle
-                key={`${effectiveMode}-marker-${point.periodId}`}
-                className={`${styles.marker} ${motionStyles.pointEnter}`}
+                key={`marker-${point.periodId}`}
+                className={`${styles.marker} ${animateMarks ? motionStyles.pointEnter : ""}`}
                 cx={x}
                 cy={y}
                 r={4}
@@ -516,11 +528,11 @@ export function FcfChart({
               },
             ];
             return (
-              <g key={`${effectiveMode}-average-markers-${point.periodId}`}>
+              <g key={`average-markers-${point.periodId}`}>
                 {markerValues.map(({ key, value, className }) => value === null ? null : (
                   <circle
                     key={key}
-                    className={`${className} ${motionStyles.pointEnter}`}
+                    className={`${className} ${animateMarks ? motionStyles.pointEnter : ""}`}
                     cx={x}
                     cy={yOf(value)}
                     r={4}
@@ -529,6 +541,7 @@ export function FcfChart({
               </g>
             );
           }) : null}
+          </g>
           {series.points.map((point, index) => {
             const groupIndex = yearGroups.findIndex(
               (group) => index >= group.startIndex && index < group.endIndex,

@@ -16,6 +16,7 @@ import {
 import styles from "./quarterly-chart.module.css";
 import motionStyles from "./chart-motion.module.css";
 import { useChartVisibility } from "./use-chart-visibility";
+import { useAxisTransition } from "./use-axis-transition";
 
 export { formatCompactTick, formatTick, getQuarterlyAxisScale } from "./quarterly-axis";
 
@@ -55,7 +56,9 @@ export function QuarterlyChart({
   const values = displayPoints.flatMap((point) =>
     point.value === null ? [] : [point.value],
   );
-  const { lowerBound, upperBound, ticks } = getQuarterlyAxisScale(values.length ? values : [0]);
+  const targetAxis = getQuarterlyAxisScale(values.length ? values : [0]);
+  const { axis, animateMarks } = useAxisTransition(targetAxis, mode);
+  const { lowerBound, upperBound, ticks } = axis;
   const plotHeight = PLOT_BOTTOM - PLOT_TOP;
   const yOf = (value: number) =>
     PLOT_BOTTOM -
@@ -229,7 +232,7 @@ export function QuarterlyChart({
               slotWidth * pointIndex +
               GROUP_GAP * groupIndex +
               (slotWidth - BAR_WIDTH) / 2;
-            const valueY = point.value === null ? zeroY : yOf(point.value);
+            const valueY = point.value === null ? zeroY : Math.max(PLOT_TOP, Math.min(PLOT_BOTTOM, yOf(point.value)));
             const top = Math.min(valueY, zeroY);
             const height = Math.abs(valueY - zeroY);
             const shortLabel = `${yearGroup.label.slice(-2)}${QUARTER_LABELS[quarterIndex]}`;
@@ -244,7 +247,7 @@ export function QuarterlyChart({
                 {point.value === null ? null : (
                   <rect
                     key={mode}
-                    className={`${barClassName} ${point.value >= 0 ? motionStyles.barGrowPositive : motionStyles.barGrowNegative}`}
+                    className={`${barClassName} ${animateMarks ? (point.value >= 0 ? motionStyles.barGrowPositive : motionStyles.barGrowNegative) : ""}`}
                     x={x}
                     y={top}
                     width={BAR_WIDTH}
