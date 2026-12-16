@@ -53,7 +53,7 @@
   overflow: auto;
   margin-bottom: 20px;
 }
-.scroll svg {
+.scroll > svg {
   display: block;
   width: 100%;
   font-size: 14px;
@@ -93,4 +93,169 @@
 .panel a {
   color: var(--color-accent);
   text-decoration: underline;
+}
+
+@media (max-width: 760px) {
+  main.page {
+    padding: 8px 12px 32px;
+  }
+  main.page:global(.page) > h1:global(.pageTitle) {
+    font-size: 28px;
+    margin-bottom: 4px;
+  }
+  .page > p {
+    font-size: 14px;
+  }
+  .panel {
+    margin-top: 14px;
+    font-size: 14px;
+  }
+  .panel button.primary,
+  .panel .sheetHeader button {
+    background: var(--color-accent);
+    color: white;
+  }
+  .panel button.primary {
+    width: 100%;
+  }
+  .panel :is(button, select, input[type="search"]) {
+    min-height: 44px;
+  }
+  .panel :is(select, input[type="search"]) {
+    font-size: 16px;
+  }
+  .sheet {
+    margin: auto auto 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: 90dvh;
+    border: 0;
+    border-radius: 18px 18px 0 0;
+    padding: 0 16px env(safe-area-inset-bottom);
+    color: inherit;
+    overscroll-behavior: contain;
+  }
+  .sheet::backdrop {
+    background: #10213e66;
+  }
+  .sheetHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    background: white;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .options,
+  .legend {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .options > :not(label) {
+    grid-column: 1/-1;
+    width: 100%;
+  }
+  .options label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+  }
+  .options input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--color-accent);
+  }
+  .legend {
+    margin: 8px 0;
+  }
+  .legend span {
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    gap: 0 4px;
+    align-items: center;
+    font-size: 13px;
+  }
+  .legend small {
+    grid-column: 2;
+    color: var(--color-muted);
+    font-size: 12px;
+  }
+  .legend svg,
+  .cards svg {
+    width: 28px;
+  }
+  .scroll {
+    margin-bottom: 12px;
+  }
+  .panel .cards,
+  .cards tbody,
+  .cards caption {
+    display: block;
+    white-space: normal;
+  }
+  .cards thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .cards tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 12px 0;
+    border-top: 1px solid var(--color-border);
+  }
+  .panel .cards :is(td, th) {
+    padding: 0;
+    border: 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .cards th {
+    grid-column: 1/-1;
+    grid-row: 1;
+  }
+  .cards td {
+    font-size: 13px;
+  }
+  .cards td:nth-last-child(-n + 2) {
+    grid-row: 2;
+    font-weight: 700;
+    font-size: 20px;
+  }
+  .cards td::before {
+    content: attr(data-label);
+    display: block;
+    font: 400 12px/1.6 sans-serif;
+    color: var(--color-muted);
+  }
+  .panel details th:first-child {
+    position: sticky;
+    left: 0;
+    background: white;
+    box-shadow: 1px 0 var(--color-border);
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+  .panel details summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .panel details summary::before {
+    content: "▸";
+    margin-right: 6px;
+  }
+  .panel details[open] summary::before {
+    content: "▾";
+  }
+  .panel details:not(.pick) {
+    padding: 4px 0;
+  }
 }

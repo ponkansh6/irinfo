@@ -49,6 +49,7 @@ export function Swatch({ row }: { row: StyledRow }) {
   return (
     <svg
       aria-hidden="true"
+      viewBox="0 0 38 14"
       width="38"
       height="14"
       style={{ verticalAlign: "middle" }}
@@ -69,11 +70,13 @@ export function Swatch({ row }: { row: StyledRow }) {
 export function Chart({
   rows,
   count,
+  compact,
   current,
   select,
 }: {
   rows: StyledRow[];
   count: number;
+  compact: boolean;
   current: number;
   select: (i: number) => void;
 }) {
@@ -84,9 +87,9 @@ export function Chart({
     Math.pow(10, Math.floor(Math.log10(Math.max(1, high - low)))) / 2;
   const min = Math.floor((low - 0.1 * step) / step) * step,
     max = Math.ceil((high + 0.1 * step) / step) * step;
-  const plotWidth = Math.max(840, (count - 1) * 84);
+  const plotWidth = compact ? 270 : Math.max(840, (count - 1) * 84);
   const interval = plotWidth / Math.max(1, count - 1);
-  const x = (i: number) => 68 + i * interval;
+  const x = (i: number) => (compact ? 52 : 68) + i * interval;
   const guides = low < 0 ? [0, 100] : [100];
   const y = (v: number) => 24 + (240 * (max - v)) / (max - min);
   const ticks = Array.from(
@@ -97,8 +100,12 @@ export function Chart({
     <div className={s.scroll}>
       <svg
         role="img"
-        viewBox={`0 0 ${plotWidth + 122} 326`}
-        style={{ minWidth: (plotWidth + 122) * 0.8 }}
+        viewBox={`0 0 ${compact ? 338 : plotWidth + 122} ${compact ? 306 : 326}`}
+        style={
+          compact
+            ? { maxWidth: 500, marginInline: "auto" }
+            : { minWidth: (plotWidth + 122) * 0.8 }
+        }
         aria-label={"4期MA指数 " + rows.map((r) => r.name + r.label).join("、")}
       >
         <title>2024年1〜3月＝100</title>
@@ -106,15 +113,15 @@ export function Chart({
         {[...ticks, ...guides].map((v) => (
           <g key={v}>
             <line
-              x1="60"
-              x2={plotWidth + 80}
+              x1={compact ? 46 : 60}
+              x2={plotWidth + (compact ? 60 : 80)}
               y1={y(v)}
               y2={y(v)}
               strokeWidth={v === 0 ? 1.6 : 1}
               stroke={guides.includes(v) ? "#53647b" : "#d4dce8"}
               strokeDasharray={v === 100 ? "5 4" : undefined}
             />
-            <text x="52" y={y(v) + 5} textAnchor="end">
+            <text x={compact ? 40 : 52} y={y(v) + 5} textAnchor="end">
               {+v.toFixed(2)}
             </text>
           </g>
@@ -156,13 +163,23 @@ export function Chart({
         ))}
         {Array.from({ length: count }, (_, i) => (
           <g key={i}>
-            <text x={x(i)} y="289" textAnchor="middle">
-              {period(i).split("年")[1]}
-            </text>
-            {i % 4 === 0 && (
-              <text x={x(i)} y="312" textAnchor="middle">
-                {2024 + i / 4}
-              </text>
+            {compact ? (
+              i % (4 * Math.ceil(count / 16)) === 0 && (
+                <text x={x(i)} y="292" textAnchor="middle">
+                  {2024 + i / 4}
+                </text>
+              )
+            ) : (
+              <>
+                <text x={x(i)} y="289" textAnchor="middle">
+                  {period(i).split("年")[1]}
+                </text>
+                {i % 4 === 0 && (
+                  <text x={x(i)} y="312" textAnchor="middle">
+                    {2024 + i / 4}
+                  </text>
+                )}
+              </>
             )}
             <rect
               x={x(i) - interval / 2}
@@ -170,7 +187,9 @@ export function Chart({
               height="315"
               fill="transparent"
               onClick={() => select(i)}
-              onPointerEnter={() => select(i)}
+              onPointerEnter={(event) => {
+                if (event.pointerType === "mouse") select(i);
+              }}
             />
           </g>
         ))}

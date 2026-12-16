@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useRef, useSyncExternalStore } from "react";
 import type { Row } from "@/lib/data/ma-comparison";
 import s from "./panel.module.css";
 import { Chart, period, styleRows, Swatch } from "./chart";
@@ -10,7 +10,20 @@ const change = new Intl.NumberFormat("ja-JP", {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
 });
+const shortName = (name: string) => name.replace("株式会社", "");
+const mobileQuery = "(max-width: 760px)";
+function subscribe(listener: () => void) {
+  const media = window.matchMedia?.(mobileQuery);
+  media?.addEventListener("change", listener);
+  return () => media?.removeEventListener("change", listener);
+}
 export default function Panel({ rows }: { rows: Row[] }) {
+  const compact = useSyncExternalStore(
+    subscribe,
+    () => window.matchMedia?.(mobileQuery).matches ?? false,
+    () => false,
+  );
+  const sheet = useRef<HTMLDialogElement>(null);
   const valid = useMemo(
     () => styleRows(rows.filter((r) => r.base !== null)),
     [rows],
@@ -43,84 +56,140 @@ export default function Panel({ rows }: { rows: Row[] }) {
     ),
   );
   if (!valid.length) return <p>比較可能な系列がありません。</p>;
+  const commonMetric = selected.every((r) => r.metric === selected[0].metric)
+    ? selected[0]?.metric
+    : null;
+  const options = (
+    <div className={s.options}>
+      <select
+        aria-label="指標"
+        value={metric}
+        onChange={(e) => choose(e.target.value)}
+      >
+        {metrics.map((m) => (
+          <option key={m}>{m}</option>
+        ))}
+      </select>
+      <input
+        type="search"
+        placeholder="企業名・証券コード"
+        aria-label="企業名・証券コード"
+        value={query}
+        onChange={(e) => search(e.target.value)}
+      />
+      {choices.map((r) => (
+        <label key={r.id}>
+          <input
+            type="checkbox"
+            checked={ids.includes(r.id)}
+            onChange={(e) =>
+              set(
+                e.target.checked
+                  ? [...ids, r.id]
+                  : ids.filter((id) => id !== r.id),
+              )
+            }
+          />{" "}
+          {compact ? shortName(r.name) : r.name}
+        </label>
+      ))}
+      {choices.length ? (
+        <button
+          onClick={() =>
+            set([...new Set([...ids, ...choices.map((r) => r.id)])])
+          }
+        >
+          表示中の企業をすべて追加
+        </button>
+      ) : (
+        <p>該当する企業がありません</p>
+      )}
+    </div>
+  );
+  const actions = (
+    <>
+      {" "}
+      <button onClick={() => set([])}>全解除</button>
+      <button
+        onClick={() => {
+          set(initial);
+          select(null);
+          choose(metrics[0]);
+          search("");
+        }}
+      >
+        初期表示に戻す
+      </button>
+    </>
+  );
   return (
     <section className={s.panel}>
       <div className={s.bar}>
-        <details className={s.pick}>
-          <summary>比較項目を選ぶ</summary>
-          <div className={s.options}>
-            <select
-              aria-label="指標"
-              value={metric}
-              onChange={(e) => choose(e.target.value)}
+        {compact ? (
+          <>
+            <button
+              className={s.primary}
+              onClick={() => sheet.current?.showModal()}
             >
-              {metrics.map((m) => (
-                <option key={m}>{m}</option>
-              ))}
-            </select>
-            <input
-              type="search"
-              placeholder="企業名・証券コード"
-              aria-label="企業名・証券コード"
-              value={query}
-              onChange={(e) => search(e.target.value)}
-            />
-            {choices.map((r) => (
-              <label key={r.id}>
-                <input
-                  type="checkbox"
-                  checked={ids.includes(r.id)}
-                  onChange={(e) =>
-                    set(
-                      e.target.checked
-                        ? [...ids, r.id]
-                        : ids.filter((id) => id !== r.id),
-                    )
-                  }
-                />{" "}
-                {r.name}
-              </label>
-            ))}
-            {choices.length ? (
-              <button
-                onClick={() =>
-                  set([...new Set([...ids, ...choices.map((r) => r.id)])])
-                }
-              >
-                表示中の企業をすべて追加
-              </button>
-            ) : (
-              <p>該当する企業がありません</p>
-            )}
-          </div>
-        </details>
-        <button onClick={() => set([])}>全解除</button>
-        <button
-          onClick={() => {
-            set(initial);
-            select(null);
-            choose(metrics[0]);
-            search("");
-          }}
-        >
-          初期表示に戻す
-        </button>
+              比較項目を選ぶ（{selected.length}）
+            </button>
+            <dialog ref={sheet} className={s.sheet} aria-label="比較項目を選ぶ">
+              <div className={s.sheetHeader}>
+                <strong>比較項目を選ぶ</strong>
+                <button onClick={() => sheet.current?.close()}>
+                  完了（{selected.length}）
+                </button>
+              </div>
+              {options}
+              <div className={s.bar}>{actions}</div>
+            </dialog>
+          </>
+        ) : (
+          <>
+            <details className={s.pick}>
+              <summary>比較項目を選ぶ</summary>
+              {options}
+            </details>
+            {actions}
+          </>
+        )}
       </div>
       {count ? (
         <>
-          <div className={s.bar}>
-            {selected.map((r, j) => (
-              <button
-                key={r.id}
-                onClick={() => set(ids.filter((id) => id !== r.id))}
-                aria-label={r.name + r.label + "を外す"}
-              >
-                <Swatch row={r} /> {j + 1}
-                {r.name} · {r.label} ×
-              </button>
-            ))}
-          </div>
-          <Chart rows={selected} count={count} current={i} select={select} />
+          {compact ? (
+            <>
+              <strong>{commonMetric ?? "比較中の項目"}</strong>
+              <div className={s.legend}>
+                {selected.map((r) => (
+                  <span key={r.id}>
+                    <Swatch row={r} />
+                    {shortName(r.name)}
+                    {!commonMetric && <small>{r.label}</small>}
+                  </span>
+                ))}
+              </div>
+            </>
+          ) : (
+            <div className={s.bar}>
+              {selected.map((r, j) => (
+                <button
+                  key={r.id}
+                  onClick={() => set(ids.filter((id) => id !== r.id))}
+                  aria-label={r.name + r.label + "を外す"}
+                >
+                  <Swatch row={r} /> {j + 1}
+                  {r.name} · {r.label} ×
+                </button>
+              ))}
+            </div>
+          )}
+          <Chart
+            compact={compact}
+            rows={selected}
+            count={count}
+            current={i}
+            select={select}
+          />
           <div className={s.bar}>
             <strong>基準期との比較</strong>
             <select
@@ -136,7 +205,7 @@ export default function Panel({ rows }: { rows: Row[] }) {
             </select>
           </div>
           <div className={s.scroll}>
-            <table>
+            <table className={compact ? s.cards : undefined}>
               <caption>4期MA（百万円）と指数</caption>
               <thead>
                 <tr>
@@ -159,15 +228,24 @@ export default function Panel({ rows }: { rows: Row[] }) {
                           href={"/companies/" + r.slug + "#" + r.anchor}
                           style={{ color: r.color }}
                         >
-                          {j + 1} {r.name} · {r.label}
+                          {compact ? (
+                            <>
+                              <Swatch row={r} /> {shortName(r.name)}
+                            </>
+                          ) : (
+                            `${j + 1} ${r.name}`
+                          )}{" "}
+                          · {r.label}
                         </a>
                       </th>
-                      <td>{amount(r.base)}</td>
-                      <td>{amount(p?.value)}</td>
-                      <td>
+                      <td data-label="基準期">{amount(r.base)}</td>
+                      <td data-label="参照期">{amount(p?.value)}</td>
+                      <td data-label="指数">
                         <b>{p?.index.toFixed(1) ?? "—"}</b>
                       </td>
-                      <td>{p ? change.format(p.index - 100) + "%" : "—"}</td>
+                      <td data-label="基準比">
+                        {p ? change.format(p.index - 100) + "%" : "—"}
+                      </td>
                     </tr>
                   );
                 })}
@@ -197,7 +275,7 @@ export default function Panel({ rows }: { rows: Row[] }) {
                     <th>期間</th>
                     {selected.map((r) => (
                       <th key={r.id}>
-                        {r.name} · {r.label}
+                        {compact ? shortName(r.name) : r.name} · {r.label}
                       </th>
                     ))}
                   </tr>

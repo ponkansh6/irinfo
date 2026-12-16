@@ -1,5 +1,5 @@
 import { render, screen, fireEvent } from "@testing-library/react";
-import { it, expect } from "vitest";
+import { it, expect, vi } from "vitest";
 import Compare from "@/app/compare/page";
 import Panel from "@/app/compare/panel";
 import { comparison } from "@/lib/data/ma-comparison";
@@ -77,4 +77,26 @@ it("searches, adds a second metric and updates the selected quarter", () => {
   ).toHaveAttribute("href", "/companies/kddi#free-cash-flow-chart");
   expect(screen.getByRole("img")).toHaveAccessibleName(/営業収益.*営業CF/);
   expect(screen.getAllByText("0.0%")).toHaveLength(5);
+});
+
+it("fits the mobile chart and synchronizes tapped quarters with the cards", () => {
+  vi.stubGlobal("matchMedia", () => ({
+    matches: true,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+  try {
+    render(<Compare />);
+    const chart = screen.getByRole("img");
+    expect(chart.style.minWidth).toBe("");
+    expect(
+      screen.getByRole("button", { name: "比較項目を選ぶ（4）" }),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: /NTT · 営業収益/ })).toBeVisible();
+    fireEvent.click(chart.querySelector("rect")!);
+    expect(screen.getByLabelText("参照期")).toHaveValue("0");
+    expect(screen.getAllByText("0.0%")).toHaveLength(4);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
