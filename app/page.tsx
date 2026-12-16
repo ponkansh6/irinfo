@@ -75,6 +75,7 @@ export default function Home() {
           <h2 id="companies-heading" className="sectionTitle">企業一覧</h2>
           <p className="companyCount">{companyPageEntries.length}社</p>
         </div>
+      <a className="backLink" style={{marginInlineStart: 12}} href="/compare">4期MAを比較する →</a>
         <ul className="companyList">
           {companyPageEntries.map(({ company, period }) => (
             <li key={company.slug} className="companyItem">

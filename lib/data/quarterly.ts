@@ -212,7 +212,7 @@ export type CumulativeCashFlowValues = {
   capitalExpenditures: number;
 };
 
-function movingAverageAtPeriod<PId extends string>(
+export function movingAverageAtPeriod<PId extends string>(
   valuesByPeriod: ReadonlyMap<string, number>,
   periodId: PId,
 ): number | null {

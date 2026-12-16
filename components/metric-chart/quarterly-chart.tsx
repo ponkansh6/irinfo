@@ -101,7 +101,7 @@ export function QuarterlyChart({
   ].filter((item): item is string => item !== null).join("。");
 
   return (
-    <figure className={styles.figure}>
+    <figure id={`${series.key}-chart`} className={styles.figure}>
       <h3 className={styles.title}>{series.label}</h3>
       {availableMovingAveragePoints ? (
         <ChartViewTabs

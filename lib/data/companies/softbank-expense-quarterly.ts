@@ -45,7 +45,7 @@ const cumulativeByYear = [
   { fiscalYear: 2026, costOfSales: [926_009, 1_959_316], sga: [590_154, 1_201_134] },
 ];
 
-// FY23 Q2–Q4 are retained as history for the first displayed four-quarter MA.
+// Retain FY23 Q1 as well for the January–March 2024 comparison window.
 const periods: readonly ExpenseQuarter[] = cumulativeByYear.flatMap(({ fiscalYear, costOfSales, sga }) =>
   costOfSales.map((cumulativeCost, index) => {
     const quarter = (index + 1) as 1 | 2 | 3 | 4;
@@ -59,7 +59,12 @@ const periods: readonly ExpenseQuarter[] = cumulativeByYear.flatMap(({ fiscalYea
       },
     };
   }),
-).filter(({ fiscalYear, quarter }) => !(fiscalYear === 2023 && quarter === 1));
+);
+
+export const softbankExpenseHistory = {
+  costOfSales: new Map(periods.map(p => [p.periodId, p.values.costOfSales])),
+  sga: new Map(periods.map(p => [p.periodId, p.values.sga])),
+};
 
 const displayPeriods = periods.filter(({ fiscalYear }) => fiscalYear >= 2024);
 

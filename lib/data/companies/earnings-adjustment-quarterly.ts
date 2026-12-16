@@ -15,6 +15,7 @@ type Period<PId extends string> = {
 };
 
 export type EarningsAdjustmentQuarterlyData<PId extends string = string> = {
+  incomeTaxHistory: ReadonlyMap<string, number>;
   quarterlySeries: readonly QuarterlyChartSeries<PId>[];
   movingAverageSeries: readonly QuarterlyChartMovingAverageSeries<PId>[];
   sources: readonly SourceRef[];
@@ -150,6 +151,7 @@ export function buildEarningsAdjustmentQuarterlyData<PId extends string>(input: 
   });
 
   return {
+    incomeTaxHistory: history.get("income-tax")!,
     quarterlySeries,
     movingAverageSeries,
     sources: [...new Map(input.records.map(({ source }) => [source.url, source])).values()],

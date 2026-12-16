@@ -1,0 +1,96 @@
+.panel {
+  margin-top: 24px;
+  background: white;
+  border: 1px solid var(--color-border);
+  padding: clamp(12px, 3vw, 32px);
+  border-radius: 14px;
+  color: var(--color-ink);
+  min-width: 0;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.panel :is(button, select, input, summary) {
+  font: inherit;
+  font-size: 14px;
+  color: inherit;
+  cursor: pointer;
+}
+.panel :is(button, select, input[type="search"]),
+.pick summary {
+  padding: 9px 12px;
+  background: white;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  max-width: 100%;
+}
+.panel button:hover {
+  background: var(--color-accent-soft);
+}
+.panel .pick summary {
+  background: var(--color-accent);
+  color: white;
+  width: fit-content;
+}
+.pick {
+  margin-right: auto;
+}
+.pick[open] {
+  width: 100%;
+}
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 0;
+}
+.scroll {
+  overflow: auto;
+  margin-bottom: 20px;
+}
+.scroll svg {
+  display: block;
+  width: 100%;
+  font-size: 14px;
+  fill: var(--color-muted);
+}
+.panel table {
+  border-collapse: collapse;
+  white-space: nowrap;
+  width: 100%;
+  font-size: 14px;
+}
+.panel :is(td, th) {
+  padding: 12px;
+  text-align: right;
+  border-bottom: 1px solid var(--color-border);
+}
+.panel td {
+  font-family: var(--font-mono);
+}
+.panel th:first-child {
+  text-align: left;
+}
+.panel thead {
+  background: var(--color-accent-tint);
+}
+.panel caption,
+.panel p {
+  font-size: 14px;
+  text-align: left;
+  color: var(--color-muted);
+  margin: 12px 0;
+}
+.panel details:not(.pick) {
+  border-top: 1px solid var(--color-border);
+  padding: 14px 0;
+}
+.panel a {
+  color: var(--color-accent);
+  text-decoration: underline;
+}

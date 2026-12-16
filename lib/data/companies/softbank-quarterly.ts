@@ -254,3 +254,12 @@ export function getSoftbankFreeCashFlowMovingAverageSeries(): readonly FcfMoving
   const displayFcf = getSoftbankFreeCashFlowSeries();
   return buildFcfMovingAverageSeries(historyFcf.points, displayFcf.points);
 }
+
+export function softbankComparisonHistory() {
+  const history = softbankHistoryQuarterlySeries;
+  const cash = createSoftbankFcfSeries(softbankAllPeriodIds).points;
+  return {
+    metrics: buildQuarterlyMovingAverageSeries(history, history),
+    cash: buildFcfMovingAverageSeries(cash, cash),
+  };
+}

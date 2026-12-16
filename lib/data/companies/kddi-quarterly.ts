@@ -265,3 +265,12 @@ export function getKddiFreeCashFlowMovingAverageSeries(): readonly FcfMovingAver
   const displayFcf = getKddiFreeCashFlowSeries();
   return buildFcfMovingAverageSeries(historyFcf.points, displayFcf.points);
 }
+
+export function kddiComparisonHistory() {
+  const history = kddiHistoryQuarterlySeries;
+  const cash = createKddiFcfSeries(kddiAllPeriodIds).points;
+  return {
+    metrics: buildQuarterlyMovingAverageSeries(history, history),
+    cash: buildFcfMovingAverageSeries(cash, cash),
+  };
+}

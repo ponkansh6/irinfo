@@ -71,6 +71,7 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
       <a className="backLink" href="/">
         企業一覧に戻る
       </a>
+      <a className="backLink" style={{marginInlineStart: 12}} href="/compare">4期MAを比較する →</a>
       <div className="pageHeader">
         <h1 className="pageTitle companyPageTitle">
           <span>{entry.company.name}</span>

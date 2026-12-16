@@ -364,3 +364,14 @@ export function getNttReceivablesBankAdjustedFreeCashFlowMovingAverageSeries(): 
   const displayFcf = getFreeCashFlowSeries();
   return buildFcfMovingAverageSeries(adjustedHistoryFcf.points, displayFcf.points);
 }
+
+export function nttComparisonHistory() {
+  const history = nttHistoryQuarterlySeries;
+  const cash = createNttFcfSeries(nttAllPeriodIds).points;
+  const adjusted = createNttFcfSeriesWithValues(nttAllPeriodIds, nttReceivablesBankAdjustedCashFlowValues).points;
+  return {
+    metrics: buildQuarterlyMovingAverageSeries(history, history),
+    cash: buildFcfMovingAverageSeries(cash, cash),
+    adjusted: buildFcfMovingAverageSeries(adjusted, adjusted),
+  };
+}

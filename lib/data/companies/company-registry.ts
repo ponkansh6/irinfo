@@ -1,3 +1,6 @@
+import { softbankComparisonHistory } from "./softbank-quarterly";
+import { kddiComparisonHistory } from "./kddi-quarterly";
+import { nttComparisonHistory } from "./ntt-quarterly";
 import { presentationComparison, type AnyPresentationComparison } from "@/lib/data/presentation-comparison";
 import type {
   QuarterlySeries,
@@ -81,6 +84,7 @@ import { kddiPresentationComparison } from "./kddi-presentation-comparison";
 import { rakutenNonGaapOperatingIncome } from "./rakuten-nongaap-quarterly";
 import { kddiAdjustedOperatingIncome } from "./kddi-adjusted-quarterly";
 import {
+  kddiExpenseHistory,
   kddiExpenseQuarterlySeries,
   kddiExpenseQuarterlyMovingAverageSeries,
 } from "./kddi-expense-quarterly";
@@ -107,6 +111,7 @@ import {
 } from "./softbank-segment-quarterly";
 import { softbankPresentationComparison } from "./softbank-presentation-comparison";
 import {
+  softbankExpenseHistory,
   softbankExpenseQuarterlySeries,
   softbankExpenseQuarterlyMovingAverageSeries,
 } from "./softbank-expense-quarterly";
@@ -163,6 +168,14 @@ const kddiCapitalCharts = buildCapitalChartSeries(kddiCapital, {
   retrievedAt: "2026-12-16",
 });
 export type CompanyPageEntry = {
+  fiscalStart: 1 | 4 | 7 | 10;
+  // Signed single-quarter amounts before the company chart's display window.
+  comparisonInputs?: Partial<Record<"incomeTax" | "costOfSales" | "sga", ReadonlyMap<string, number>>>;
+  comparisonHistory?: () => {
+    metrics: readonly QuarterlyMovingAverageSeries<string>[];
+    cash: readonly FcfMovingAveragePoint<string>[];
+    adjusted?: readonly FcfMovingAveragePoint<string>[];
+  };
   slug: string;
   company: typeof nttCompany;
   period: typeof nttEarningsSummary.period;
@@ -219,6 +232,11 @@ export type CompanyPageEntry = {
 export const companyPageEntries: readonly CompanyPageEntry[] = [
   {
     slug: nttCompany.slug,
+    fiscalStart: 4,
+    comparisonHistory: nttComparisonHistory,
+    comparisonInputs: {
+      incomeTax: nttEarningsAdjustmentQuarterlyData.incomeTaxHistory,
+    },
     company: nttCompany,
     period: nttEarningsSummary.period,
     summary: nttEarningsSummary,
@@ -268,6 +286,7 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
   },
   {
     slug: rakutenCompany.slug,
+    fiscalStart: 1,
     company: rakutenCompany,
     period: rakutenEarningsSummary.period,
     summary: rakutenEarningsSummary,
@@ -322,6 +341,12 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
   },
   {
     slug: kddiCompany.slug,
+    fiscalStart: 4,
+    comparisonHistory: kddiComparisonHistory,
+    comparisonInputs: {
+      incomeTax: kddiEarningsAdjustmentQuarterlyData.incomeTaxHistory,
+      ...kddiExpenseHistory,
+    },
     company: kddiCompany,
     period: kddiEarningsSummary.period,
     summary: kddiEarningsSummary,
@@ -378,6 +403,12 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
   },
   {
     slug: softbankCompany.slug,
+    fiscalStart: 4,
+    comparisonHistory: softbankComparisonHistory,
+    comparisonInputs: {
+      incomeTax: softbankEarningsAdjustmentQuarterlyData.incomeTaxHistory,
+      ...softbankExpenseHistory,
+    },
     company: softbankCompany,
     period: softbankEarningsSummary.period,
     summary: softbankEarningsSummary,
