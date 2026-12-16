@@ -64,13 +64,14 @@ it("distinguishes 13 lines and expands the time axis with a zero baseline", () =
 it("searches, adds a second metric and updates the selected quarter", () => {
   render(<Compare />);
   fireEvent.click(screen.getByText("比較項目を選ぶ"));
+  fireEvent.click(screen.getByLabelText("現在の比較に追加する"));
   fireEvent.change(screen.getByLabelText("指標"), {
     target: { value: "営業CF" },
   });
   fireEvent.change(screen.getByLabelText("企業名・証券コード"), {
     target: { value: "9433" },
   });
-  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(screen.getByRole("checkbox", { name: "KDDI株式会社" }));
   fireEvent.change(screen.getByLabelText("参照期"), { target: { value: "0" } });
   expect(
     screen.getByRole("link", { name: /KDDI株式会社 · 営業CF/ }),
@@ -96,6 +97,73 @@ it("fits the mobile chart and synchronizes tapped quarters with the cards", () =
     fireEvent.click(chart.querySelector("rect")!);
     expect(screen.getByLabelText("参照期")).toHaveValue("0");
     expect(screen.getAllByText("0.0%")).toHaveLength(4);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("switches the comparison to operating income without a separate add action", () => {
+  render(<Compare />);
+  fireEvent.click(screen.getByText("比較項目を選ぶ"));
+  fireEvent.change(screen.getByLabelText("指標"), {
+    target: { value: "営業利益" },
+  });
+  const chart = screen.getByRole("img");
+  expect(chart).toHaveAccessibleName(
+    /NTT株式会社営業利益.*KDDI株式会社営業利益.*ソフトバンク株式会社営業利益/,
+  );
+  expect(chart).not.toHaveAccessibleName(/売上|営業収益/);
+  expect(screen.getAllByRole("link", { name: / · 営業利益$/ })).toHaveLength(3);
+  expect(screen.getAllByRole("checkbox", { checked: true })).toHaveLength(3);
+});
+
+it("restores eligible companies on switching back, excluding manually removed companies", () => {
+  render(<Compare />);
+  fireEvent.click(screen.getByText("比較項目を選ぶ"));
+  fireEvent.click(screen.getByLabelText("KDDI株式会社"));
+  const metric = screen.getByLabelText("指標");
+  fireEvent.change(metric, { target: { value: "営業利益" } });
+  expect(screen.getByRole("img")).not.toHaveAccessibleName(/楽天|KDDI/);
+  fireEvent.change(metric, { target: { value: "売上高・営業収益" } });
+  expect(screen.getByRole("img")).toHaveAccessibleName(
+    /楽天グループ株式会社売上収益/,
+  );
+  expect(screen.getByRole("img")).not.toHaveAccessibleName(/KDDI/);
+});
+
+it("lets a mobile mixed comparison switch to the last added metric", () => {
+  vi.stubGlobal("matchMedia", () => ({
+    matches: true,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+  try {
+    render(<Compare />);
+    const dialog = screen.getByRole("dialog", {
+      hidden: true,
+    }) as HTMLDialogElement;
+    dialog.showModal = () => {
+      dialog.open = true;
+    };
+    dialog.close = () => {
+      dialog.open = false;
+      fireEvent(dialog, new Event("close"));
+    };
+    const open = () =>
+      fireEvent.click(screen.getByRole("button", { name: /比較項目を選ぶ/ }));
+    open();
+    fireEvent.click(screen.getByLabelText("現在の比較に追加する"));
+    fireEvent.change(screen.getByLabelText("指標"), {
+      target: { value: "営業利益" },
+    });
+    fireEvent.click(screen.getByText("表示中の企業をすべて追加"));
+    fireEvent.click(screen.getByRole("button", { name: "完了（7）" }));
+    open();
+    expect(screen.getByLabelText("現在の比較に追加する")).not.toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "この指標だけを表示" }));
+    fireEvent.click(screen.getByRole("button", { name: "完了（3）" }));
+    expect(screen.getByRole("img")).not.toHaveAccessibleName(/売上|営業収益/);
+    expect(screen.getByRole("link", { name: "NTT · 営業利益" })).toBeVisible();
   } finally {
     vi.unstubAllGlobals();
   }

@@ -35,6 +35,8 @@ export default function Panel({ rows }: { rows: Row[] }) {
     .map((r) => r.id);
   const [ids, set] = useState(initial),
     [metric, choose] = useState(metrics[0]),
+    [unavailable, setUnavailable] = useState<Row[]>([]),
+    [adding, setAdding] = useState(false),
     [query, search] = useState(""),
     [ref, select] = useState<number | null>(null);
   const selected = ids.map((id) => valid.find((r) => r.id === id)!);
@@ -59,17 +61,51 @@ export default function Panel({ rows }: { rows: Row[] }) {
   const commonMetric = selected.every((r) => r.metric === selected[0].metric)
     ? selected[0]?.metric
     : null;
+  function changeMetric(next: string) {
+    choose(next);
+    search("");
+    if (adding) return;
+    const companies = new Map(
+      [...selected, ...unavailable].map((r) => [r.slug, r]),
+    );
+    const matching = valid.filter(
+      (r) => r.metric === next && companies.has(r.slug),
+    );
+    set(matching.map((r) => r.id));
+    setUnavailable(
+      [...companies.values()].filter(
+        (company) => !matching.some((r) => r.slug === company.slug),
+      ),
+    );
+  }
+  const excludedNames = unavailable
+    .filter(
+      (company) =>
+        !valid.some((r) => r.slug === company.slug && r.metric === metric),
+    )
+    .map((company) => shortName(company.name));
   const options = (
     <div className={s.options}>
+      <label className={s.addMode}>
+        <input
+          type="checkbox"
+          checked={adding}
+          onChange={(event) => setAdding(event.target.checked)}
+        />
+        現在の比較に追加する
+      </label>
       <select
         aria-label="指標"
         value={metric}
-        onChange={(e) => choose(e.target.value)}
+        onChange={(e) => changeMetric(e.target.value)}
       >
         {metrics.map((m) => (
           <option key={m}>{m}</option>
         ))}
       </select>
+      {!adding && selected.some((r) => r.metric !== metric) && (
+        <button onClick={() => changeMetric(metric)}>この指標だけを表示</button>
+      )}
       <input
         type="search"
         placeholder="企業名・証券コード"
@@ -77,6 +113,12 @@ export default function Panel({ rows }: { rows: Row[] }) {
         value={query}
         onChange={(e) => search(e.target.value)}
       />
+      {!adding && excludedNames.length > 0 && (
+        <p>
+          {excludedNames.join("、")}
+          はこの指標で比較できません。
+        </p>
+      )}
       {choices.map((r) => (
         <label key={r.id}>
           <input
@@ -109,12 +151,21 @@ export default function Panel({ rows }: { rows: Row[] }) {
   const actions = (
     <>
       {" "}
-      <button onClick={() => set([])}>全解除</button>
+      <button
+        onClick={() => {
+          set([]);
+          setUnavailable([]);
+        }}
+      >
+        全解除
+      </button>
       <button
         onClick={() => {
           set(initial);
+          setUnavailable([]);
           select(null);
           choose(metrics[0]);
+          setAdding(false);
           search("");
         }}
       >
@@ -133,7 +184,12 @@ export default function Panel({ rows }: { rows: Row[] }) {
             >
               比較項目を選ぶ（{selected.length}）
             </button>
-            <dialog ref={sheet} className={s.sheet} aria-label="比較項目を選ぶ">
+            <dialog
+              onClose={() => setAdding(false)}
+              ref={sheet}
+              className={s.sheet}
+              aria-label="比較項目を選ぶ"
+            >
               <div className={s.sheetHeader}>
                 <strong>比較項目を選ぶ</strong>
                 <button onClick={() => sheet.current?.close()}>
@@ -146,7 +202,12 @@ export default function Panel({ rows }: { rows: Row[] }) {
           </>
         ) : (
           <>
-            <details className={s.pick}>
+            <details
+              className={s.pick}
+              onToggle={(e) => {
+                if (!e.currentTarget.open) setAdding(false);
+              }}
+            >
               <summary>比較項目を選ぶ</summary>
               {options}
             </details>
