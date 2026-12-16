@@ -10,16 +10,18 @@ export type CapitalRecord = {
 
 type CapitalChartOptions = {
   company: string;
-  periodSuffix: "年度" | "年12月期";
+  periodSuffix: "年度" | "年12月期" | "年3月期";
   rangeLabel: string;
   latestNote: string;
   debtNote: string;
   equityNote: string;
   additionalSources?: readonly SourceRef[];
+  debtLabel?: string;
+  retrievedAt?: string;
 };
 
 type SharedChartOptions = Pick<CapitalChartOptions,
-  "company" | "periodSuffix" | "rangeLabel" | "latestNote" | "additionalSources"
+  "company" | "periodSuffix" | "rangeLabel" | "latestNote" | "additionalSources" | "retrievedAt"
 >;
 
 type CashChartOptions = SharedChartOptions & {
@@ -33,12 +35,21 @@ function buildQuarterlyChartContext(
   records: readonly CapitalRecord[],
   options: SharedChartOptions,
 ) {
-  const recordSources = records.map((record) => [record.source, {
-    label: `${options.company} ${record.period.replace(/^fy(\d+)-q([1-4])$/, `$1${options.periodSuffix}Q$2`)} 決算短信`,
-    url: record.source,
-    retrievedAt,
-    docType: "決算短信" as const,
-  }] as const);
+  const sourceRetrievedAt = options.retrievedAt ?? retrievedAt;
+  const displayYear = (fiscalYear: number) =>
+    options.periodSuffix === "年3月期" ? fiscalYear + 1 : fiscalYear;
+  const recordSources = records.map((record) => {
+    const match = record.period.match(/^fy(\d+)-q([1-4])$/);
+    const sourceLabel = match
+      ? `${options.company} ${displayYear(Number(match[1]))}${options.periodSuffix}Q${match[2]} 決算短信`
+      : `${options.company} ${record.period} 決算短信`;
+    return [record.source, {
+      label: sourceLabel,
+      url: record.source,
+      retrievedAt: sourceRetrievedAt,
+      docType: "決算短信" as const,
+    }] as const;
+  });
   const sources = [...new Map([
     ...recordSources,
     ...(options.additionalSources ?? []).map((source) => [source.url, source] as const),
@@ -50,7 +61,7 @@ function buildQuarterlyChartContext(
     const endIndex = nextYearIndex === undefined
       ? records.length
       : records.findIndex(({ period }) => period.startsWith(`fy${nextYearIndex}-`));
-    return { label: String(year), suffix: options.periodSuffix, startIndex, endIndex };
+    return { label: String(displayYear(year)), suffix: options.periodSuffix, startIndex, endIndex };
   });
   const periodParts = records.map(({ period }) => {
     const match = period.match(/^fy(\d+)-q([1-4])$/);
@@ -67,7 +78,9 @@ function buildQuarterlyChartContext(
     quarter,
     label: options.periodSuffix === "年度"
       ? `${fiscalYear}年度 Q${quarter}`
-      : `${fiscalYear}年12月期 Q${quarter}`,
+      : options.periodSuffix === "年3月期"
+        ? `${fiscalYear + 1}年3月期 Q${quarter}`
+        : `${fiscalYear}年12月期 Q${quarter}`,
   }));
 
   return { sources, chart, pointLabels };
@@ -84,7 +97,7 @@ export function buildCapitalChartSeries(
 
   return {
     series: ([
-      { key: "capital-debt", label: "有利子負債（金融事業を除く）", value: "debt", note: options.debtNote },
+      { key: "capital-debt", label: options.debtLabel ?? "有利子負債（金融事業を除く）", value: "debt", note: options.debtNote },
       { key: "capital-equity", label: "自己資本", value: "equity", note: options.equityNote },
     ] as const).map(({ key, label, value, note }) => ({
       key,

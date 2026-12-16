@@ -70,12 +70,13 @@ export function buildEarningsAdjustmentQuarterlyData<PId extends string>(input: 
   labelFor: (periodId: PId) => string;
   latestNote: string;
   yearSuffix?: string;
+  chart?: QuarterlyChartConfig;
 }): EarningsAdjustmentQuarterlyData<PId> {
   const recordByPeriod = new Map(input.records.map((record) => [record.periodId, record]));
   const periods = input.displayPeriodIds.map((periodId) =>
     parsePeriod(periodId, input.labelFor(periodId)),
   );
-  const chart = buildChartConfig(periods, input.latestNote, input.yearSuffix ?? "年度");
+  const chart = input.chart ?? buildChartConfig(periods, input.latestNote, input.yearSuffix ?? "年度");
   const metrics = [
     { key: "finance-net", label: "金融収益・費用", field: "cumulativeFinanceNet" as const },
     { key: "income-tax", label: "法人税等", field: "cumulativeIncomeTax" as const },

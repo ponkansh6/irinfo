@@ -21,7 +21,7 @@ describe("CompanyPage（ソフトバンク）", () => {
     const navigation = screen.getByRole("navigation", { name: "ページ内目次" });
     expect(
       within(navigation).getAllByRole("link").map((link) => link.textContent),
-    ).toEqual(["業績概要", "業績グラフ", "事業別利益", "構成比", "利益要因", "FCF", "見解"]);
+    ).toEqual(["業績概要", "業績グラフ", "事業別利益", "構成比", "営業費用", "金融・税", "利益要因", "投下資本", "FCF", "見解"]);
 
     expect(
       screen.getByRole("heading", { name: "セグメント構成前年同期比比較", level: 3 }),
