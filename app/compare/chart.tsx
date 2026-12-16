@@ -71,62 +71,87 @@ export function Swatch({ row }: { row: StyledRow }) {
     </svg>
   );
 }
+export type Mode = "index" | "value";
 export function Chart({
+  mode,
   rows,
   count,
   compact,
   current,
   select,
 }: {
+  mode: Mode;
   rows: StyledRow[];
   count: number;
   compact: boolean;
   current: number;
   select: (i: number) => void;
 }) {
-  const values = rows.flatMap((r) => r.points.map((p) => p?.index ?? 100));
-  const low = Math.min(100, ...values),
-    high = Math.max(100, ...values);
+  const actual = mode === "value";
+  const series = rows.map((row) => ({
+    row,
+    values: row.points.map((p) => p?.[mode] ?? null),
+  }));
+  const values = series.flatMap((s) => s.values).filter((v) => v !== null);
+  const baseline = actual ? 0 : 100;
+  const low = Math.min(baseline, ...values),
+    high = Math.max(baseline, ...values);
   const step =
     Math.pow(10, Math.floor(Math.log10(Math.max(1, high - low)))) / 2;
-  const min = Math.floor((low - 0.1 * step) / step) * step,
+  const min =
+      actual && low === 0 ? 0 : Math.floor((low - 0.1 * step) / step) * step,
     max = Math.ceil((high + 0.1 * step) / step) * step;
-  const plotWidth = compact ? 270 : Math.max(840, (count - 1) * 84);
-  const interval = plotWidth / Math.max(1, count - 1);
-  const x = (i: number) => (compact ? 52 : 68) + i * interval;
-  const guides = low < 0 ? [0, 100] : [100];
+  const guides = actual ? [0] : low < 0 ? [0, 100] : [100];
   const y = (v: number) => 24 + (240 * (max - v)) / (max - min);
+  const intervals = actual ? 4 : 5;
   const ticks = Array.from(
-    { length: 6 },
-    (_, i) => min + (i * (max - min)) / 5,
+    { length: intervals + 1 },
+    (_, i) => min + (i * (max - min)) / intervals,
   ).filter((v) => guides.every((g) => Math.abs(v - g) > (max - min) / 12));
+  const labels = [...ticks, ...guides].map((v) => ({
+    v,
+    text: (+v.toFixed(2)).toLocaleString("ja-JP"),
+  }));
+  const left = Math.max(
+    compact ? 52 : 68,
+    ...labels.map((l) => l.text.length * 9 + 16),
+  );
+  const plotWidth = compact ? 338 - left - 16 : Math.max(840, (count - 1) * 84);
+  const interval = plotWidth / Math.max(1, count - 1);
+  const x = (i: number) => left + i * interval;
+  const title = actual ? "4期移動平均（百万円）" : "2024年1〜3月＝100";
   return (
     <div className={s.scroll}>
       <svg
         role="img"
-        viewBox={`0 0 ${compact ? 338 : plotWidth + 122} ${compact ? 306 : 326}`}
+        viewBox={`0 0 ${compact ? 338 : plotWidth + left + 54} ${compact ? 306 : 326}`}
         style={
           compact
             ? { maxWidth: 500, marginInline: "auto" }
-            : { minWidth: (plotWidth + 122) * 0.8 }
+            : { minWidth: (plotWidth + left + 54) * 0.8 }
         }
-        aria-label={"4期MA指数 " + rows.map((r) => r.name + r.label).join("、")}
+        aria-label={
+          (actual ? "4期MA実数（百万円） " : "4期MA指数 ") +
+          rows.map((r) => r.name + r.label).join("、")
+        }
       >
-        <title>2024年1〜3月＝100</title>
-        <desc>各期の指数は下の全期間の表で確認できます。</desc>
-        {[...ticks, ...guides].map((v) => (
+        <title>{title}</title>
+        <desc>
+          各期の{actual ? "実数" : "指数"}は下の全期間の表で確認できます。
+        </desc>
+        {labels.map(({ v, text }) => (
           <g key={v}>
             <line
-              x1={compact ? 46 : 60}
-              x2={plotWidth + (compact ? 60 : 80)}
+              x1={left - 6}
+              x2={left + plotWidth + 8}
               y1={y(v)}
               y2={y(v)}
               strokeWidth={v === 0 ? 1.6 : 1}
               stroke={guides.includes(v) ? "#53647b" : "#d4dce8"}
-              strokeDasharray={v === 100 ? "5 4" : undefined}
+              strokeDasharray={!actual && v === 100 ? "5 4" : undefined}
             />
-            <text x={compact ? 40 : 52} y={y(v) + 5} textAnchor="end">
-              {+v.toFixed(2)}
+            <text x={left - 12} y={y(v) + 5} textAnchor="end">
+              {text}
             </text>
           </g>
         ))}
@@ -137,13 +162,13 @@ export function Chart({
           y2="270"
           stroke="#899bb8"
         />
-        {rows.map((r) => (
+        {series.map(({ row: r, values }) => (
           <g key={r.id} fill={r.color}>
             <path
-              d={r.points
+              d={values
                 .map((p, i) =>
-                  p
-                    ? (r.points[i - 1] ? "L" : "M") + x(i) + " " + y(p.index)
+                  p !== null
+                    ? (values[i - 1] != null ? "L" : "M") + x(i) + " " + y(p)
                     : "",
                 )
                 .join(" ")}
@@ -152,13 +177,13 @@ export function Chart({
               strokeWidth="2.6"
               strokeDasharray={r.dash}
             />
-            {r.points.map(
+            {values.map(
               (p, i) =>
-                p && (
+                p !== null && (
                   <path
                     key={i}
                     d={r.marker}
-                    transform={`translate(${x(i)} ${y(p.index)}) scale(${i === current ? 1.5 : 1})`}
+                    transform={`translate(${x(i)} ${y(p)}) scale(${i === current ? 1.5 : 1})`}
                     style={{ stroke: "white", strokeWidth: 1 }}
                   />
                 ),

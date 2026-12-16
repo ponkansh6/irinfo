@@ -14,13 +14,13 @@
   flex-wrap: wrap;
   margin-bottom: 16px;
 }
-.panel :is(button, select, input, summary) {
+.panel :is(button:where(:not([role="tab"])), select, input, summary) {
   font: inherit;
   font-size: 14px;
   color: inherit;
   cursor: pointer;
 }
-.panel :is(button, select, input[type="search"]),
+.panel :is(button:where(:not([role="tab"])), select, input[type="search"]),
 .pick summary {
   padding: 9px 12px;
   background: white;
@@ -28,7 +28,7 @@
   border-radius: 8px;
   max-width: 100%;
 }
-.panel button:hover {
+.panel button:not([role="tab"]):hover {
   background: var(--color-accent-soft);
 }
 .panel .pick summary {
@@ -110,6 +110,15 @@
     margin-top: 14px;
     font-size: 14px;
   }
+  .panel [role="tablist"] {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+  .panel [role="tab"] {
+    min-height: 44px;
+    font-size: 14px;
+  }
   .panel button.primary,
   .panel .sheetHeader button {
     background: var(--color-accent);
@@ -118,7 +127,7 @@
   .panel button.primary {
     width: 100%;
   }
-  .panel :is(button, select, input[type="search"]) {
+  .panel :is(button:where(:not([role="tab"])), select, input[type="search"]) {
     min-height: 44px;
   }
   .panel :is(select, input[type="search"]) {
@@ -154,13 +163,9 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
-  .options > :not(label),
-  .options > .addMode {
+  .options > :not(label) {
     grid-column: 1/-1;
     width: 100%;
-  }
-  .options .addMode {
-    min-height: 36px;
   }
   .options label {
     display: flex;
@@ -182,11 +187,6 @@
     gap: 0 4px;
     align-items: center;
     font-size: 13px;
-  }
-  .legend small {
-    grid-column: 2;
-    color: var(--color-muted);
-    font-size: 12px;
   }
   .legend svg,
   .cards svg {
@@ -228,10 +228,12 @@
   .cards td {
     font-size: 13px;
   }
-  .cards td:nth-last-child(-n + 2) {
+  [data-mode="index"] .cards td:nth-last-child(-n + 2),
+  [data-mode="value"] .cards td:nth-child(2),
+  [data-mode="value"] .cards td:nth-child(3) {
     grid-row: 2;
     font-weight: 700;
-    font-size: 20px;
+    font-size: clamp(15px, 4.5vw, 20px);
   }
   .cards td::before {
     content: attr(data-label);

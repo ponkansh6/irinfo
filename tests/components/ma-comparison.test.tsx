@@ -4,13 +4,20 @@ import Compare from "@/app/compare/page";
 import Panel from "@/app/compare/panel";
 import { comparison } from "@/lib/data/ma-comparison";
 
-it("clears and restores the comparison", () => {
+it("toggles all visible companies", () => {
   render(<Compare />);
-  expect(screen.getByRole("img")).toBeInTheDocument();
-  fireEvent.click(screen.getByText("全解除"));
+  fireEvent.click(screen.getByText("比較項目を選ぶ"));
+  const bulk = screen.getByRole("button", { name: "全削除" });
+  fireEvent.click(bulk);
   expect(screen.queryByRole("img")).toBeNull();
-  fireEvent.click(screen.getByText("初期表示に戻す"));
-  expect(screen.getByRole("img")).toBeInTheDocument();
+  expect(bulk).toHaveAccessibleName("全追加");
+  fireEvent.click(bulk);
+  expect(screen.getByRole("img").querySelectorAll("path[stroke]")).toHaveLength(
+    4,
+  );
+  expect(
+    screen.queryByText(/初期表示に戻す|現在の比較に追加する|全解除/),
+  ).toBeNull();
 });
 it("keeps the same series color, links to each graph and labels sources by company", () => {
   render(<Compare />);
@@ -43,7 +50,7 @@ it("distinguishes 13 lines and expands the time axis with a zero baseline", () =
   }));
   render(<Panel rows={rows} />);
   fireEvent.click(screen.getByText("比較項目を選ぶ"));
-  fireEvent.click(screen.getByText("表示中の企業をすべて追加"));
+  fireEvent.click(screen.getByText("全追加"));
   const svg = screen.getByRole("img");
 
   expect(
@@ -61,13 +68,14 @@ it("distinguishes 13 lines and expands the time axis with a zero baseline", () =
   );
   expect(new Set(styles).size).toBe(13);
 });
-it("searches, adds a second metric and updates the selected quarter", () => {
+it("searches, switches metric and updates the selected quarter", () => {
   render(<Compare />);
   fireEvent.click(screen.getByText("比較項目を選ぶ"));
-  fireEvent.click(screen.getByLabelText("現在の比較に追加する"));
+
   fireEvent.change(screen.getByLabelText("指標"), {
     target: { value: "営業CF" },
   });
+  fireEvent.click(screen.getByText("全削除"));
   fireEvent.change(screen.getByLabelText("企業名・証券コード"), {
     target: { value: "9433" },
   });
@@ -76,8 +84,8 @@ it("searches, adds a second metric and updates the selected quarter", () => {
   expect(
     screen.getByRole("link", { name: /KDDI株式会社 · 営業CF/ }),
   ).toHaveAttribute("href", "/companies/kddi#free-cash-flow-chart");
-  expect(screen.getByRole("img")).toHaveAccessibleName(/営業収益.*営業CF/);
-  expect(screen.getAllByText("0.0%")).toHaveLength(5);
+  expect(screen.getByRole("img")).toHaveAccessibleName(/KDDI株式会社営業CF/);
+  expect(screen.getAllByText("0.0%")).toHaveLength(1);
 });
 
 it("fits the mobile chart and synchronizes tapped quarters with the cards", () => {
@@ -131,7 +139,7 @@ it("restores eligible companies on switching back, excluding manually removed co
   expect(screen.getByRole("img")).not.toHaveAccessibleName(/KDDI/);
 });
 
-it("lets a mobile mixed comparison switch to the last added metric", () => {
+it("retains the mobile metric when reopening the sheet", () => {
   vi.stubGlobal("matchMedia", () => ({
     matches: true,
     addEventListener: vi.fn(),
@@ -152,15 +160,13 @@ it("lets a mobile mixed comparison switch to the last added metric", () => {
     const open = () =>
       fireEvent.click(screen.getByRole("button", { name: /比較項目を選ぶ/ }));
     open();
-    fireEvent.click(screen.getByLabelText("現在の比較に追加する"));
+
     fireEvent.change(screen.getByLabelText("指標"), {
       target: { value: "営業利益" },
     });
-    fireEvent.click(screen.getByText("表示中の企業をすべて追加"));
-    fireEvent.click(screen.getByRole("button", { name: "完了（7）" }));
+    fireEvent.click(screen.getByRole("button", { name: "完了（3）" }));
     open();
-    expect(screen.getByLabelText("現在の比較に追加する")).not.toBeChecked();
-    fireEvent.click(screen.getByRole("button", { name: "この指標だけを表示" }));
+    expect(screen.getByLabelText("指標")).toHaveValue("営業利益");
     fireEvent.click(screen.getByRole("button", { name: "完了（3）" }));
     expect(screen.getByRole("img")).not.toHaveAccessibleName(/売上|営業収益/);
     expect(screen.getByRole("link", { name: "NTT · 営業利益" })).toBeVisible();
@@ -169,7 +175,7 @@ it("lets a mobile mixed comparison switch to the last added metric", () => {
   }
 });
 
-it("keeps company colors across metric switches and distinguishes simultaneous metrics", () => {
+it("keeps company colors across metric switches and back", () => {
   render(<Compare />);
   const lines = () =>
     Array.from(screen.getByRole("img").querySelectorAll("path[stroke]"));
@@ -181,13 +187,111 @@ it("keeps company colors across metric switches and distinguishes simultaneous m
     target: { value: "営業利益" },
   });
   expect(colors()).toEqual([initial[0], initial[2], initial[3]]);
-  fireEvent.click(screen.getByLabelText("現在の比較に追加する"));
+
   fireEvent.change(screen.getByLabelText("指標"), {
     target: { value: "売上高・営業収益" },
   });
-  fireEvent.click(screen.getByText("表示中の企業をすべて追加"));
-  expect(colors().slice(3)).toEqual(initial);
-  expect(lines()[0].getAttribute("stroke-dasharray")).not.toBe(
-    lines()[3].getAttribute("stroke-dasharray"),
+  expect(colors()).toEqual(initial);
+});
+
+it("limits bulk changes to search results and clears unavailable companies on full removal", () => {
+  render(<Compare />);
+  fireEvent.click(screen.getByText("比較項目を選ぶ"));
+  fireEvent.click(screen.getByLabelText("KDDI株式会社"));
+  const search = screen.getByLabelText("企業名・証券コード");
+  fireEvent.change(search, { target: { value: "9433" } });
+  fireEvent.click(screen.getByText("全追加"));
+  const lines = () => screen.getByRole("img").querySelectorAll("path[stroke]");
+  expect(lines()).toHaveLength(4);
+  fireEvent.click(screen.getByText("全削除"));
+  expect(lines()).toHaveLength(3);
+  fireEvent.change(search, { target: { value: "xxxx" } });
+  expect(screen.queryByText(/全追加|全削除/)).toBeNull();
+  expect(lines()).toHaveLength(3);
+  fireEvent.change(search, { target: { value: "" } });
+  fireEvent.click(screen.getByText("全追加"));
+  expect(lines()).toHaveLength(4);
+  const metric = screen.getByLabelText("指標");
+  fireEvent.change(metric, { target: { value: "営業利益" } });
+  fireEvent.click(screen.getByText("全削除"));
+  fireEvent.change(metric, { target: { value: "売上高・営業収益" } });
+  expect(screen.queryByRole("img")).toBeNull();
+});
+
+it("compares actual moving averages on one scale and preserves quarter and focus", () => {
+  const templates = comparison().filter((r) => r.key === "operatingRevenue");
+  const rows = [200, 1000].map((base, i) => ({
+    ...templates[i],
+    base,
+    points: [
+      { index: 100, value: base },
+      { index: 120, value: base * 1.2 },
+    ],
+  }));
+  render(<Panel rows={rows} />);
+  const index = screen.getByRole("tab", { name: "指数比較", selected: true });
+  const actual = screen.getByRole("tab", { name: "実数比較" });
+  const quarter = screen.getByLabelText("参照期");
+  fireEvent.change(quarter, { target: { value: "0" } });
+  const heights = () =>
+    Array.from(
+      screen.getByRole("img").querySelectorAll("path[stroke]"),
+      (line) => {
+        const last = line.parentElement!.querySelectorAll("path[transform]")[1];
+        const y = Number(
+          last
+            .getAttribute("transform")!
+            .match(/translate\([^ ]+ ([^)]+)\)/)![1],
+        );
+        expect(Number(line.getAttribute("d")!.split(" ").at(-1))).toBe(y);
+        return y;
+      },
+    );
+  const initial = heights();
+  expect(initial[0]).toEqual(initial[1]);
+  fireEvent.click(actual);
+  expect(screen.getByRole("img")).toHaveAccessibleName(/4期MA実数（百万円）/);
+  expect(heights()[1]).toBeLessThan(heights()[0]);
+  expect(
+    screen.getByRole("img").querySelector("line[stroke-dasharray]"),
+  ).toBeNull();
+  fireEvent.click(screen.getByText("全期間の実数"));
+  expect(screen.getByText("1,200")).toBeVisible();
+  expect(screen.getByText("240")).toBeVisible();
+  fireEvent.keyDown(actual, { key: "Home" });
+  expect(index).toHaveFocus();
+  expect(heights()).toEqual(initial);
+  expect(quarter).toHaveValue("0");
+});
+
+it("starts nonnegative amounts at zero and keeps gaps, zero and losses distinct", () => {
+  const template = comparison().find((r) => r.base !== null)!;
+  const data = (values: (number | null)[]) => [
+    {
+      ...template,
+      base: 200,
+      points: values.map((value) =>
+        value === null ? null : { value, index: value / 2 },
+      ),
+    },
+  ];
+  const { rerender } = render(<Panel rows={data([200])} />);
+  fireEvent.click(screen.getByText("実数比較"));
+  const svg = screen.getByRole("img");
+  expect(svg.textContent).not.toMatch(/-\d/);
+  rerender(<Panel rows={data([200, 0, null, -50])} />);
+  expect(
+    svg.querySelector("path[stroke]")!.getAttribute("d")!.match(/[ML]/g),
+  ).toEqual(["M", "L", "M"]);
+  const markers = Array.from(svg.querySelectorAll("path[transform]"), (node) =>
+    Number(
+      node.getAttribute("transform")!.match(/translate\([^ ]+ ([^)]+)\)/)![1],
+    ),
   );
+  expect(markers).toHaveLength(3);
+  const zeroY = Number(
+    svg.querySelector('line[stroke-width="1.6"]')!.getAttribute("y1"),
+  );
+  expect(markers[1]).toBe(zeroY);
+  expect(markers[2]).toBeGreaterThan(zeroY);
 });

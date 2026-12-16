@@ -9,11 +9,7 @@ export default function Compare() {
         企業一覧に戻る
       </a>
       <h1 className="pageTitle">4期MA比較</h1>
-      <p className="pageLead">
-        直近4四半期の移動平均を比較します。
-        <br />
-        2024年1〜3月＝100（指数110は＋10%）
-      </p>
+      <p className="pageLead">直近4四半期の移動平均を比較します。</p>
       <Panel rows={comparison()} />
     </main>
   );
