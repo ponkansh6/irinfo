@@ -168,3 +168,26 @@ it("lets a mobile mixed comparison switch to the last added metric", () => {
     vi.unstubAllGlobals();
   }
 });
+
+it("keeps company colors across metric switches and distinguishes simultaneous metrics", () => {
+  render(<Compare />);
+  const lines = () =>
+    Array.from(screen.getByRole("img").querySelectorAll("path[stroke]"));
+  const colors = () => lines().map((line) => line.getAttribute("stroke"));
+  const initial = colors();
+  expect(new Set(initial).size).toBe(4);
+  fireEvent.click(screen.getByText("比較項目を選ぶ"));
+  fireEvent.change(screen.getByLabelText("指標"), {
+    target: { value: "営業利益" },
+  });
+  expect(colors()).toEqual([initial[0], initial[2], initial[3]]);
+  fireEvent.click(screen.getByLabelText("現在の比較に追加する"));
+  fireEvent.change(screen.getByLabelText("指標"), {
+    target: { value: "売上高・営業収益" },
+  });
+  fireEvent.click(screen.getByText("表示中の企業をすべて追加"));
+  expect(colors().slice(3)).toEqual(initial);
+  expect(lines()[0].getAttribute("stroke-dasharray")).not.toBe(
+    lines()[3].getAttribute("stroke-dasharray"),
+  );
+});

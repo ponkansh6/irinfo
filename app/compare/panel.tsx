@@ -120,9 +120,10 @@ export default function Panel({ rows }: { rows: Row[] }) {
         </p>
       )}
       {choices.map((r) => (
-        <label key={r.id}>
+        <label key={r.id} style={{ color: r.color }}>
           <input
             type="checkbox"
+            style={{ accentColor: r.color }}
             checked={ids.includes(r.id)}
             onChange={(e) =>
               set(
@@ -335,7 +336,7 @@ export default function Panel({ rows }: { rows: Row[] }) {
                   <tr>
                     <th>期間</th>
                     {selected.map((r) => (
-                      <th key={r.id}>
+                      <th key={r.id} style={{ color: r.color }}>
                         {compact ? shortName(r.name) : r.name} · {r.label}
                       </th>
                     ))}

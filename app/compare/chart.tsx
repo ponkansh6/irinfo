@@ -1,13 +1,12 @@
 import type { Row } from "@/lib/data/ma-comparison";
 import s from "./panel.module.css";
-const colors = [
-  "#2454de",
-  "#a13e28",
-  "#007369",
-  "#7638a5",
-  "#82580e",
-  "#304563",
-];
+const companyColors = new Map([
+  ["ntt", "#2454de"],
+  ["rakuten", "#a13e28"],
+  ["kddi", "#007369"],
+  ["softbank", "#7638a5"],
+]);
+const fallbackColors = ["#82580e", "#304563", "#a02c70", "#52641b"];
 export const period = (i: number) =>
   Math.floor(2024 + i / 4) +
   "年" +
@@ -25,21 +24,26 @@ const markers = [
 
 // Allocate styles against the full catalog, never the selection order.
 export function styleRows(rows: Row[]) {
-  const keys = [...new Set(rows.map((r) => r.key))];
-  const slots = new Map(
-    keys
-      .flatMap((key) => rows.filter((r) => r.key === key))
-      .map((r, i) => [r.id, i]),
-  );
+  const companies = [
+    ...new Set([...companyColors.keys(), ...rows.map((r) => r.slug)]),
+  ];
+  const nextSeries = new Map<string, number>();
   return rows.map((row) => {
-    const slot = slots.get(row.id)!;
-    const group = Math.floor(slot / colors.length);
+    const company = companies.indexOf(row.slug);
+    const series = nextSeries.get(row.slug) ?? 0;
+    nextSeries.set(row.slug, series + 1);
+    // Rotate the first pattern by company so a single metric also works without color.
+    const pattern = company + series;
     return {
       ...row,
-      color: colors[slot % colors.length],
-      dash: dashes[(slot + group) % dashes.length],
+      color:
+        companyColors.get(row.slug) ??
+        fallbackColors[(company - companyColors.size) % fallbackColors.length],
+      dash: dashes[pattern % dashes.length],
       marker:
-        markers[(slot + Math.floor(group / dashes.length)) % markers.length],
+        markers[
+          (pattern + Math.floor(series / dashes.length)) % markers.length
+        ],
     };
   });
 }
