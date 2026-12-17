@@ -1,3 +1,4 @@
+import { ebitdaSeries } from "./ebitda";
 import { softbankComparisonHistory } from "./softbank-quarterly";
 import { kddiComparisonHistory } from "./kddi-quarterly";
 import { nttComparisonHistory } from "./ntt-quarterly";
@@ -183,6 +184,7 @@ export type CompanyPageEntry = {
   comparison: AnyPresentationComparison;
   earnings: {
     quarterlySeries: readonly QuarterlySeries<string>[];
+    ebitda: (typeof ebitdaSeries)[keyof typeof ebitdaSeries];
     nonGaapOperatingIncome?: NonGaapOperatingIncome;
     fcfSeries: FcfSeries<string>;
     quarterlyMovingAverageSeries: readonly QuarterlyMovingAverageSeries<string>[];
@@ -243,6 +245,7 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
     comparison: presentationComparison,
     earnings: {
       quarterlySeries: nttQuarterlySeries,
+      ebitda: ebitdaSeries.ntt,
       fcfSeries: getFreeCashFlowSeries(),
       quarterlyMovingAverageSeries: nttQuarterlyMovingAverageSeries,
       segmentQuarterlySeries: nttSegmentQuarterlySeries,
@@ -293,6 +296,7 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
     comparison: rakutenPresentationComparison,
     earnings: {
       quarterlySeries: rakutenQuarterlySeries,
+      ebitda: ebitdaSeries.rakuten,
       nonGaapOperatingIncome: rakutenNonGaapOperatingIncome,
       fcfSeries: getRakutenFreeCashFlowSeries(),
       quarterlyMovingAverageSeries: rakutenQuarterlyMovingAverageSeries,
@@ -353,6 +357,7 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
     comparison: kddiPresentationComparison,
     earnings: {
       quarterlySeries: kddiQuarterlySeries,
+      ebitda: ebitdaSeries.kddi,
       nonGaapOperatingIncome: kddiAdjustedOperatingIncome,
       fcfSeries: getKddiFreeCashFlowSeries(),
       quarterlyMovingAverageSeries: kddiQuarterlyMovingAverageSeries,
@@ -415,6 +420,7 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
     comparison: softbankPresentationComparison,
     earnings: {
       quarterlySeries: softbankQuarterlySeries,
+      ebitda: ebitdaSeries.softbank,
       fcfSeries: getSoftbankFreeCashFlowSeries(),
       quarterlyMovingAverageSeries: softbankQuarterlyMovingAverageSeries,
       segmentQuarterlySeries: softbankSegmentQuarterlySeries,

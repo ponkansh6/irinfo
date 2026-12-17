@@ -20,6 +20,7 @@ import styles from "./earnings-summary.module.css";
 type EarningsSummaryViewProps = {
   summary: EarningsSummary;
   quarterlySeries: readonly QuarterlySeries<string>[];
+  ebitda?: { series: readonly QuarterlyChartSeries<string>[]; movingAverageSeries: readonly QuarterlyChartMovingAverageSeries<string>[] };
   fcfSeries: FcfSeries<string>;
   quarterlyMovingAverageSeries?: readonly QuarterlyMovingAverageSeries<string>[];
   segmentQuarterlySeries?: readonly QuarterlyChartSeries<string>[];
@@ -67,6 +68,7 @@ type EarningsSummaryViewProps = {
 export function EarningsSummaryView({
   summary,
   quarterlySeries,
+  ebitda,
   fcfSeries,
   quarterlyMovingAverageSeries = [],
   segmentQuarterlySeries = [],
@@ -143,6 +145,12 @@ export function EarningsSummaryView({
             }
             nonGaap={item.key === "operatingIncome" ? nonGaapOperatingIncome : undefined}
           />
+        ))}
+        {ebitda?.series.map((item) => (
+          <div key={item.key}>
+            <QuarterlyChart series={item} movingAveragePoints={ebitda.movingAverageSeries.find(({ key }) => key === item.key)?.points} />
+            <p>{item.note}</p>
+          </div>
         ))}
         {segmentQuarterlySeries.length > 0 ? (
           segmentQuarterlyContext ? (
@@ -246,6 +254,7 @@ export function EarningsSummaryView({
         <SourceList
           sources={[
             ...quarterlySeries.flatMap((series) => series.sources),
+            ...(ebitda?.series.flatMap((series) => series.sources ?? []) ?? []),
             ...(segmentQuarterlySeries[0]?.sources ?? []),
             ...(expenseQuarterlySeries[0]?.sources ?? []),
             ...earningsAdjustmentSources,

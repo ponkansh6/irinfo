@@ -87,6 +87,7 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
       <EarningsSummaryView
         summary={entry.summary}
         quarterlySeries={entry.earnings.quarterlySeries}
+        ebitda={entry.earnings.ebitda}
         fcfSeries={entry.earnings.fcfSeries}
         quarterlyMovingAverageSeries={entry.earnings.quarterlyMovingAverageSeries}
         segmentQuarterlySeries={entry.earnings.segmentQuarterlySeries}

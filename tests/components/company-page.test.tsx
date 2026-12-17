@@ -42,7 +42,7 @@ describe("CompanyPage", () => {
     expect(screen.queryByRole("heading", { name: "決算プレゼンテーション", level: 2 })).toBeNull();
     expect(screen.queryByText("通期業績予想")).toBeNull();
     expect(screen.queryByText("配当")).toBeNull();
-    expect(screen.getAllByRole("table")).toHaveLength(18);
+    expect(screen.getAllByRole("table")).toHaveLength(19);
     expect(screen.getByRole("heading", { name: "投下資本の内訳", level: 3 })).toBeInTheDocument();
     const debtTable = screen.getByRole("table", {
       name: /有利子負債（金融事業を除く）の四半期別業績/,
