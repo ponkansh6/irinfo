@@ -230,6 +230,40 @@ a:active {
   text-decoration: none;
 }
 
+.compareLink {
+  align-items: center;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  color: var(--color-accent);
+  display: inline-flex;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  gap: var(--space-3);
+  justify-content: space-between;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  text-decoration: none;
+}
+
+.compareLink:hover {
+  background: var(--color-accent-tint);
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.companyListHeading + .compareLink {
+  margin-bottom: var(--space-4);
+}
+
+.pageActions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-3);
+}
+
 .companyList {
   list-style: none;
   margin: 0;
@@ -509,13 +543,13 @@ a:active {
   scroll-padding-inline: var(--space-2);
 }
 
-.irDetail > .backLink {
+.irDetail .pageActions .backLink {
   text-decoration: none;
   text-underline-offset: 0.2em;
 }
 
-.irDetail > .backLink:hover,
-.irDetail > .backLink:focus-visible {
+.irDetail .pageActions .backLink:hover,
+.irDetail .pageActions .backLink:focus-visible {
   text-decoration: underline;
 }
 
