@@ -15,9 +15,13 @@ it("uses trailing averages and only shared metrics", () => {
   expect(base("ntt:operatingRevenue")).toBe(3343642.25);
   expect(base("rakuten:operatingRevenue")).toBe(527326);
   expect(base("rakuten:operatingIncome")).toBeNull();
-  expect(base("ntt:adjusted")).toBe(740168.75);
+  expect(rows.some((r) => r.metric.includes("営業CF"))).toBe(false);
   expect(base("softbank:capitalExpenditures")).toBe(138518.5);
-  expect(base("kddi:operatingCashFlow")).toBe(426624.5);
+  expect(base("ntt:operatingExpenses")).toBe(
+    3343642.25 - base("ntt:operatingIncome")!,
+  );
+  // 2023年通期から前年Q1を除き、2024年Q1を加えた営業損失は169,935百万円。
+  expect(base("rakuten:operatingExpenses")).toBe(569809.75);
   expect(rows.some((r) => /segment|freeCashFlow|finance-net/i.test(r.id))).toBe(
     false,
   );
@@ -69,3 +73,59 @@ it("checks actual tax and expense bases, including a new company with a tax bene
   expect(extra.find((r) => r.id === "sample:incomeTax")?.base).toBe(25);
   expect(extra.filter((r) => r.key === "operatingRevenue")).toHaveLength(5);
 });
+
+it.each(["ntt", "rakuten", "kddi", "softbank"])(
+  "%s: checks expense amounts and indices by calendar quarter and retains capex",
+  (slug) => {
+    const company = companyPageEntries.find((c) => c.slug === slug)!;
+    const rows = comparison([company]);
+    const expenses = rows.find((r) => r.key === "operatingExpenses")!;
+    const capex = rows.find((r) => r.key === "capitalExpenditures")!;
+    const history = company.comparisonHistory?.();
+    const metrics = history?.metrics ?? company.earnings.quarterlyMovingAverageSeries;
+    const revenue = metrics.find((s) => s.key === "operatingRevenue")!;
+    const income = metrics.find((s) => s.key === "operatingIncome")!;
+    const cash = history?.cash ?? company.earnings.fcfMovingAveragePoints;
+    const first = slug === "rakuten" ? "fy2024-q1" : "fy2023-q4";
+    const periods = revenue.points.filter((p) => p.periodId >= first);
+    expect(periods[0].periodId).toBe(first);
+    expect(expenses.points).toHaveLength(periods.length);
+    expect(capex.points).toHaveLength(periods.length);
+    for (const [i, p] of periods.entries()) {
+      const profit = income.points.find((q) => q.periodId === p.periodId)!;
+      expect(p.value).toBeTypeOf("number");
+      expect(profit.value).toBeTypeOf("number");
+      const value = p.value! - profit.value!;
+      if (i === 0) expect(expenses.base).toBe(value);
+      expect(expenses.points[i]?.value).toBe(value);
+      expect(expenses.points[i]?.index).toBeCloseTo(100 * value / expenses.base!, 8);
+      expect(capex.points[i]?.value).toBe(
+        cash.find((q) => q.periodId === p.periodId)!.capitalExpenditures,
+      );
+    }
+  },
+);
+
+it.each(["operatingRevenue", "operatingIncome"])(
+  "leaves a gap for missing %s without shifting subsequent quarters",
+  (key) => {
+    const company = companyPageEntries.find((c) => c.slug === "rakuten")!;
+    const earnings = company.earnings;
+    const quarterlyMovingAverageSeries = earnings.quarterlyMovingAverageSeries.map(
+      (s) => s.key !== key ? s : {
+        ...s,
+        points: s.points
+          .filter((p) => p.periodId !== "fy2024-q2")
+          .map((p) => p.periodId === "fy2024-q3" ? { ...p, value: null } : p),
+      },
+    );
+    const rows = comparison([{
+      ...company,
+      earnings: { ...earnings, quarterlyMovingAverageSeries },
+    }]);
+    const expenses = rows.find((r) => r.key === "operatingExpenses")!;
+    const original = comparison([company]).find((r) => r.key === "operatingExpenses")!;
+    expect(expenses.points.slice(1, 3)).toEqual([null, null]);
+    expect(expenses.points.slice(3)).toEqual(original.points.slice(3));
+  },
+);

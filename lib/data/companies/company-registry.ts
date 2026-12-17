@@ -174,7 +174,6 @@ export type CompanyPageEntry = {
   comparisonHistory?: () => {
     metrics: readonly QuarterlyMovingAverageSeries<string>[];
     cash: readonly FcfMovingAveragePoint<string>[];
-    adjusted?: readonly FcfMovingAveragePoint<string>[];
   };
   slug: string;
   company: typeof nttCompany;

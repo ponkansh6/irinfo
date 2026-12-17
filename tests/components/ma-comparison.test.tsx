@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { it, expect, vi } from "vitest";
 import Compare from "@/app/compare/page";
 import Panel from "@/app/compare/panel";
@@ -73,8 +73,10 @@ it("searches, switches metric and updates the selected quarter", () => {
   fireEvent.click(screen.getByText("比較項目を選ぶ"));
 
   fireEvent.change(screen.getByLabelText("指標"), {
-    target: { value: "営業CF" },
+    target: { value: "営業費用" },
   });
+  expect(screen.queryByRole("option", { name: /営業CF/ })).toBeNull();
+  expect(screen.getAllByRole("link", { name: / · 営業費用$/ })).toHaveLength(4);
   fireEvent.click(screen.getByText("全削除"));
   fireEvent.change(screen.getByLabelText("企業名・証券コード"), {
     target: { value: "9433" },
@@ -82,9 +84,9 @@ it("searches, switches metric and updates the selected quarter", () => {
   fireEvent.click(screen.getByRole("checkbox", { name: "KDDI株式会社" }));
   fireEvent.change(screen.getByLabelText("参照期"), { target: { value: "0" } });
   expect(
-    screen.getByRole("link", { name: /KDDI株式会社 · 営業CF/ }),
-  ).toHaveAttribute("href", "/companies/kddi#free-cash-flow-chart");
-  expect(screen.getByRole("img")).toHaveAccessibleName(/KDDI株式会社営業CF/);
+    screen.getByRole("link", { name: /KDDI株式会社 · 営業費用/ }),
+  ).toHaveAttribute("href", "/companies/kddi#expense-quarterly-heading");
+  expect(screen.getByRole("img")).toHaveAccessibleName(/KDDI株式会社営業費用/);
   expect(screen.getAllByText("0.0%")).toHaveLength(1);
 });
 
@@ -294,4 +296,44 @@ it("starts nonnegative amounts at zero and keeps gaps, zero and losses distinct"
   );
   expect(markers[1]).toBe(zeroY);
   expect(markers[2]).toBeGreaterThan(zeroY);
+});
+
+it("shows expense methodology, company links and actual amounts alongside indices", () => {
+  render(<Compare />);
+  fireEvent.click(screen.getByText("比較項目を選ぶ"));
+  const metric = screen.getByLabelText("指標");
+  fireEvent.change(metric, { target: { value: "営業費用" } });
+  expect(screen.getByText(/売上高・営業収益から営業利益を引いた額.*開示額と異なる/)).toBeVisible();
+  for (const [name, slug] of [
+    ["NTT株式会社", "ntt"],
+    ["楽天グループ株式会社", "rakuten"],
+    ["KDDI株式会社", "kddi"],
+    ["ソフトバンク株式会社", "softbank"],
+  ]) {
+    expect(screen.getByRole("link", { name: new RegExp(name + " · 営業費用$") }))
+      .toHaveAttribute("href", "/companies/" + slug + "#expense-quarterly-heading");
+  }
+
+  fireEvent.click(screen.getByText("全期間の指数"));
+  const rakutenCell = () => {
+    const table = screen.getByRole("table", { name: /2024年1〜3月＝100|4期MA（百万円）$/ });
+    const column = within(table).getByRole("columnheader", {
+      name: "楽天グループ株式会社 · 営業費用",
+    }) as HTMLTableCellElement;
+    const row = within(table).getByText("2024年4〜6月").closest("tr")!;
+    return row.cells[column.cellIndex];
+  };
+  expect(rakutenCell()).toHaveTextContent(/^100\.4$/);
+  fireEvent.click(screen.getByRole("tab", { name: "実数比較" }));
+  expect(rakutenCell()).toHaveTextContent(/^572,199$/);
+  fireEvent.click(screen.getByRole("tab", { name: "指数比較" }));
+  expect(rakutenCell()).toHaveTextContent(/^100\.4$/);
+
+  fireEvent.change(metric, { target: { value: "設備投資額" } });
+  expect(screen.queryByText(/営業利益を引いた額/)).toBeNull();
+  const links = screen.getAllByRole("link", { name: / · 設備投資額$/ });
+  expect(links).toHaveLength(4);
+  for (const link of links) {
+    expect(link.getAttribute("href")).toMatch(/#free-cash-flow-chart$/);
+  }
 });

@@ -10,9 +10,8 @@ const metrics = {
   operatingRevenue: "売上高・営業収益",
   operatingIncome: "営業利益",
   netIncomeAttributableToOwners: "親会社帰属利益",
-  operatingCashFlow: "営業CF",
+  operatingExpenses: "営業費用",
   capitalExpenditures: "設備投資額",
-  adjusted: "調整後営業CF（参考）",
 };
 type Key = keyof typeof metrics;
 export function comparison(entries = companyPageEntries) {
@@ -50,7 +49,8 @@ export function comparison(entries = companyPageEntries) {
           ],
         };
       }
-      const rows = (history?.metrics ?? e.quarterlyMovingAverageSeries).flatMap(
+      const averages = history?.metrics ?? e.quarterlyMovingAverageSeries;
+      const rows = averages.flatMap(
         (s) => {
           const original = e.quarterlySeries.find((q) => q.key === s.key);
           return original && Object.hasOwn(metrics, s.key)
@@ -66,32 +66,37 @@ export function comparison(entries = companyPageEntries) {
             : [];
         },
       );
+      const revenue = averages.find((s) => s.key === "operatingRevenue");
+      const income = averages.find((s) => s.key === "operatingIncome");
+      if (revenue && income) {
+        const profits = new Map(income.points.map((p) => [p.periodId, p.value]));
+        rows.push(
+          row(
+            "operatingExpenses",
+            metrics.operatingExpenses,
+            revenue.points.map(({ periodId, value }) => {
+              const profit = profits.get(periodId);
+              return {
+                periodId,
+                value: value == null || profit == null ? null : value - profit,
+              };
+            }),
+            e.quarterlySeries
+              .filter((s) => s.key === revenue.key || s.key === income.key)
+              .flatMap((s) => s.sources),
+            "expense-quarterly-heading",
+          ),
+        );
+      }
       const cash = history?.cash ?? e.fcfMovingAveragePoints;
-      for (const key of ["operatingCashFlow", "capitalExpenditures"] as const)
-        rows.push(
-          row(
-            key,
-            metrics[key],
-            cash.map((p) => ({ periodId: p.periodId, value: p[key] })),
-            e.fcfSeries.sources,
-          ),
-        );
-      const adjusted =
-        history?.adjusted ??
-        e.fcfReceivablesFinancialAdjustedMovingAveragePoints ??
-        e.fcfFinancialAdjustedMovingAveragePoints;
-      if (adjusted)
-        rows.push(
-          row(
-            "adjusted",
-            metrics.adjusted,
-            adjusted.map((p) => ({
-              periodId: p.periodId,
-              value: p.operatingCashFlow,
-            })),
-            e.fcfSeries.sources,
-          ),
-        );
+      rows.push(
+        row(
+          "capitalExpenditures",
+          metrics.capitalExpenditures,
+          cash.map((p) => ({ periodId: p.periodId, value: p.capitalExpenditures })),
+          e.fcfSeries.sources,
+        ),
+      );
       for (const key of ["incomeTax", "costOfSales", "sga"] as const) {
         const tax = key === "incomeTax";
         const sourceKey = tax

@@ -337,14 +337,9 @@ export default function Panel({ rows }: { rows: Row[] }) {
                 設備投資額は有形・無形資産の取得支出。NTTは投資不動産の取得も含みます。
               </p>
             )}
-            {selected.some((r) => r.key === "operatingCashFlow") && (
+            {selected.some((r) => r.key === "operatingExpenses") && (
               <p>
-                営業CFは金融事業の預金・貸出やNTTの銀行連結の影響を受けます。
-              </p>
-            )}
-            {selected.some((r) => r.key === "adjusted") && (
-              <p>
-                参考値。NTTは営業債権等・端末割賦債権と銀行連結後の貸出金・預金・借入金、楽天は営業債権と銀行・カード・証券の6項目を控除しています。
+                営業費用は売上高・営業収益から営業利益を引いた額です。その他の収益・費用も反映されるため、各社の開示額と異なる場合があります。
               </p>
             )}
             <details>
