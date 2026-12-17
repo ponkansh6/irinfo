@@ -337,3 +337,12 @@ it("shows expense methodology, company links and actual amounts alongside indice
     expect(link.getAttribute("href")).toMatch(/#free-cash-flow-chart$/);
   }
 });
+
+it.each(["EBITDA", "EBITDA算出用の減価償却費等"])("%sを4社で比較し定義差を示す", (metric) => {
+  render(<Panel rows={comparison()} />);
+  fireEvent.change(screen.getByLabelText("指標"), { target: { value: metric } });
+  for (const name of ["NTT", "楽天", "KDDI", "ソフトバンク"]) {
+    expect(screen.getAllByRole("link").some((link) => link.textContent?.includes(name))).toBe(true);
+  }
+  expect(screen.getByText(/楽天は差額を減価償却費等の加算額として算出/)).toBeInTheDocument();
+});

@@ -342,6 +342,9 @@ export default function Panel({ rows }: { rows: Row[] }) {
                 営業費用は売上高・営業収益から営業利益を引いた額です。その他の収益・費用も反映されるため、各社の開示額と異なる場合があります。
               </p>
             )}
+            {selected.some((r) => r.key === "ebitda" || r.key === "ebitdaDepreciation") && (
+              <p>EBITDAの定義は各社で異なります。NTTは使用権資産の償却を除外、楽天はNon-GAAP営業利益との差額（減価償却費等）、ソフトバンクは除却損を含む加算額、KDDIは減価償却費及び償却費を表示します。KDDIの2025年3月期以前は訂正後EBITDA、2026年3月期以降は調整後EBITDAです。2026年3月期Q1〜Q3の4期MAには両方が混在します。楽天は差額を減価償却費等の加算額として算出し、減価償却費単独とは限りません。ソフトバンクは億円単位の公表値から算出しています。</p>
+            )}
             <details>
               <summary>全期間の{actual ? "実数" : "指数"}</summary>
               <div className={s.scroll}>

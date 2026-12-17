@@ -1,3 +1,4 @@
+import { ebitdaComparison } from "./companies/ebitda-comparison";
 import { movingAverageAtPeriod } from "./quarterly";
 import { calendar, indexPoints } from "./ma-index";
 import { companyPageEntries } from "./companies/company-registry";
@@ -12,6 +13,8 @@ const metrics = {
   netIncomeAttributableToOwners: "親会社帰属利益",
   operatingExpenses: "営業費用",
   capitalExpenditures: "設備投資額",
+  ebitda: "EBITDA",
+  ebitdaDepreciation: "EBITDA算出用の減価償却費等",
 };
 type Key = keyof typeof metrics;
 export function comparison(entries = companyPageEntries) {
@@ -48,6 +51,12 @@ export function comparison(entries = companyPageEntries) {
             ).values(),
           ],
         };
+      }
+      const rowsPushLater: ReturnType<typeof row>[] = [];
+      if (slug === "ntt" || slug === "rakuten" || slug === "kddi" || slug === "softbank") {
+        const data = ebitdaComparison(slug);
+        rowsPushLater.push(row("ebitda", e.ebitda.series[0].label, data.ebitda.points, data.ebitda.sources, "ebitda-chart"));
+        rowsPushLater.push(row("ebitdaDepreciation", metrics.ebitdaDepreciation, data.depreciation.points, data.depreciation.sources, "earnings-summary-heading"));
       }
       const averages = history?.metrics ?? e.quarterlyMovingAverageSeries;
       const rows = averages.flatMap(
@@ -136,6 +145,7 @@ export function comparison(entries = companyPageEntries) {
           ),
         );
       }
+      rows.push(...rowsPushLater);
       return rows;
     },
   );

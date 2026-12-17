@@ -129,3 +129,38 @@ it.each(["operatingRevenue", "operatingIncome"])(
     expect(expenses.points.slice(3)).toEqual(original.points.slice(3));
   },
 );
+
+it("compares EBITDA and its depreciation add-back using the 2024 calendar base", () => {
+  const rows = comparison();
+  const expected = {
+    ntt: [854550, 358200],
+    rakuten: [49361, 76741.5],
+    kddi: [416274.75, 171100.75],
+    softbank: [416900, 192275],
+  } as const;
+  for (const [slug, [ebitda, depreciation]] of Object.entries(expected)) {
+    for (const [key, base] of [["ebitda", ebitda], ["ebitdaDepreciation", depreciation]] as const) {
+      const row = rows.find((r) => r.id === `${slug}:${key}`)!;
+      expect(row.base).toBe(base);
+      expect(row.points[0]?.index).toBe(100);
+      expect(row.points.length).toBeGreaterThan(9);
+      expect(row.sources.length).toBeGreaterThan(0);
+    }
+  }
+});
+
+it("keeps the latest four-quarter averages for EBITDA and depreciation add-backs", () => {
+  const expected = {
+    ntt: [834625, 401425],
+    rakuten: [120427, 76710.25],
+    kddi: [482152.75, 172467],
+    softbank: [479700, 209225],
+  } as const;
+  const rows = comparison();
+  for (const [slug, values] of Object.entries(expected)) {
+    for (const [index, key] of ["ebitda", "ebitdaDepreciation"].entries()) {
+      const row = rows.find((candidate) => candidate.id === `${slug}:${key}`)!;
+      expect(row.points.at(-1)?.value).toBe(values[index]);
+    }
+  }
+});
