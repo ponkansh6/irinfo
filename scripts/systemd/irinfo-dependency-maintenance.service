@@ -1,0 +1,8 @@
+[Unit]
+Description=Audit and update compatible irinfo dependencies
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/working/irinfo
+ExecStart=%h/working/irinfo/scripts/dependency-maintenance.sh
+TimeoutStartSec=45min

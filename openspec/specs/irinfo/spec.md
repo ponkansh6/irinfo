@@ -151,6 +151,12 @@ KDDIページも上記の `CompanyPage` ツリーと同じ共通描画経路を�
 
 ## Requirements
 
+### Requirement: 依存関係の定期監査と更新
+
+- WHEN 毎週日曜の日本時間6時を迎える、または休止中に予定時刻を過ぎてユーザー用systemdが再開する THEN `irinfo-dependency-maintenance.timer` が `scripts/dependency-maintenance.sh` を起動し、GitHubのmainを一時ディレクトリに複製して `pnpm audit` を実行する。監査件数はユーザージャーナルに記録する。
+- WHEN package.jsonの指定範囲で更新がある THEN 更新後に再監査し、high・criticalがなく、固定した依存関係のインストールと通常のHuskyフック（型チェック、テスト、ビルド）が成功した場合のみ、`pnpm-lock.yaml` の変更をorigin/mainにプッシュする。
+- WHEN 差分がない、監査に失敗した、または想定外のファイル変更がある THEN プッシュしない。`--dry-run` で実行した場合もリモートを変更しない。
+
 ### Requirement: 共通指標の4期MA比較
 
 - WHEN 比較ページを開く THEN 3月期のfy2023-q4と楽天のfy2024-q1を同じ暦期の指数100として収益を表示する。
