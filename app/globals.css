@@ -109,37 +109,15 @@ a:active {
   margin-bottom: var(--space-7);
 }
 
-.page:not(.irDetail) .pageHeader {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 37%);
-  align-items: center;
-  column-gap: var(--space-6);
-  min-height: 190px;
-  margin-bottom: var(--space-4);
-  padding-block: var(--space-4) var(--space-5);
-}
-
-.page:not(.irDetail) > .section {
-  margin-top: var(--space-6);
-}
-
-.homeHeroCopy {
-  display: grid;
-  gap: var(--space-4);
-  max-width: 39rem;
-}
-.homeLead { display: flex; flex-direction: column; }
-
-.homeHeroArt {
-  width: 100%;
-  height: auto;
-  grid-column: 2;
-  grid-row: 1;
-  pointer-events: none;
+.home .pageHeader {
+  text-wrap: balance;
+  margin-bottom: var(--space-6);
+  padding-bottom: var(--space-5);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .page:not(.irDetail) .pageTitle {
-  font-size: clamp(2.25rem, 4vw, 3.25rem);
+  font-size: clamp(1.875rem, 4vw, 2.5rem);
   font-weight: 650;
   letter-spacing: -0.045em;
   line-height: 1.2;
@@ -173,8 +151,8 @@ a:active {
 .companyListHeading {
   align-items: center;
   display: flex;
-  justify-content: flex-start;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: var(--space-2);
   margin-bottom: var(--space-4);
 }
 
@@ -204,14 +182,6 @@ a:active {
 
 .muted {
   color: var(--color-muted);
-}
-
-.metaRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-  color: var(--color-muted);
-  font-size: 0.9375rem;
 }
 
 .backLink {
@@ -252,11 +222,19 @@ a:active {
   color: var(--color-accent);
 }
 
-.companyListHeading + .compareLink {
-  margin-bottom: var(--space-4);
+.companyListHeading .compareLink {
+  margin-left: auto;
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  border-color: transparent;
+}
+
+.companyListHeading .compareLink:hover {
+  background: var(--color-ink);
 }
 
 .pageActions {
+  justify-content: space-between;
   align-items: center;
   display: flex;
   flex-wrap: wrap;
@@ -276,79 +254,46 @@ a:active {
   overflow: hidden;
 }
 
-.companyItem {
-  align-items: center;
-  background: var(--color-surface);
-  border: 0;
-  border-bottom: 1px solid var(--color-border);
+.companyItem + .companyItem {
+  border-top: 1px solid var(--color-border);
+}
+
+.companyLink {
   display: grid;
-  gap: 8px 24px;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+  background: var(--color-surface);
   padding: var(--space-5);
-  transition: background-color 160ms ease;
+  color: var(--color-muted);
+  text-decoration: none;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
 }
 
-.companyItem:last-child { border-bottom: 0; }
-
-.companyItem:hover {
+.companyLink:hover,
+.companyLink:focus-visible {
   background: var(--color-accent-tint);
-}
-
-.companyItem:focus-within {
-  background: var(--color-accent-tint);
+  outline-offset: -3px;
 }
 
 .companyName {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: 1.3125rem;
-  font-weight: 650;
-  line-height: 1.4;
-}
-
-.companyInfo > .metaRow {
-  margin: 0;
-}
-
-.companyInfo { display: grid; gap: 8px; min-width: 0; }
-.companyMetaItem {
-  min-width: 0;
-  text-wrap: balance;
-  word-break: keep-all;
+  color: var(--color-ink);
+  font-size: 1.25rem;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
-.companyMetaItem + .companyMetaItem { border-left: 1px solid var(--color-border); padding-left: 14px; }
 
-.companyLink {
+.companyAction {
+  display: flex;
   align-items: center;
-  background: var(--color-accent);
-  border: 1px solid var(--color-accent);
-  border-radius: var(--radius-control);
-  display: inline-flex;
-  justify-content: space-between;
-  min-height: 44px;
-  min-width: 0;
-  grid-column: 2;
-  grid-row: 1;
-  width: min(100%, 185px);
-  padding: var(--space-2) 18px;
+  gap: var(--space-3);
   font-weight: 600;
-  color: var(--color-accent-ink);
-  text-decoration: none;
+  color: var(--color-accent);
 }
 
-.companyLinkArrow { width: 20px; height: 20px; flex: 0 0 auto; margin-left: 10px; }
-
-.companyLink:hover {
-  background: #1825c9;
-  color: var(--color-accent-ink);
-  box-shadow: 0 4px 12px rgb(31 45 230 / 20%);
-}
-
-.companyLink:focus-visible {
-  outline: 3px solid var(--color-accent);
-  outline-offset: 3px;
-}
+.companyAction > span:last-child { font-size: 1.25rem; }
 
 .surface {
   background: var(--color-surface);
@@ -427,14 +372,17 @@ a:active {
   border-top: 1px solid var(--color-border);
   color: var(--color-muted);
   font-size: 0.8125rem;
-  margin-top: var(--space-8);
+  margin-top: var(--space-6);
   padding-top: var(--space-2);
 }
 
 .irDetail .companyReference > summary {
   align-items: center;
   cursor: pointer;
-  display: inline-flex;
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.875rem;
+  font-weight: 600;
   font-family: var(--font-sans);
   letter-spacing: 0.04em;
   list-style: none;
@@ -447,6 +395,13 @@ a:active {
 
 .irDetail .companyReference > summary::after {
   content: "+";
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  border-radius: 50%;
+  text-align: center;
+  width: 1.75rem;
+  line-height: 1.75rem;
+  font-size: 1.125rem;
   font-family: var(--font-mono);
   margin-left: var(--space-2);
 }
@@ -707,25 +662,13 @@ a:active {
   margin: 0 0 var(--space-4);
 }
 
-.irDetail div:has(> article) {
-  display: grid;
-  gap: var(--space-4);
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
 .irDetail article {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-top: 3px solid var(--color-muted);
+  border-top: 2px solid var(--color-accent);
   border-radius: var(--radius);
-  box-shadow: var(--shadow-surface);
   padding: var(--space-5);
   position: relative;
-}
-
-.irDetail article:nth-child(2) {
-  background: var(--color-accent-soft);
-  border-top-color: var(--color-accent);
 }
 
 .irDetail article h4 {
@@ -738,63 +681,36 @@ a:active {
 
 .irDetail article p {
   margin: 0;
-  max-width: 62ch;
-}
-
-@media (max-width: 700px) {
-  .page:not(.irDetail) .pageHeader {
-    grid-template-columns: minmax(0, 1fr);
-    min-height: 0;
-    padding-block: var(--space-3) var(--space-5);
-    border-bottom: 1px solid var(--color-border);
-  }
-
-  .page:not(.irDetail) > .section {
-    margin-top: var(--space-5);
-  }
-
-  .homeHeroArt { display: none; }
-  .homeHeroCopy { max-width: none; }
-  .homeLead { display: block; }
-
-  .companyItem,
-  .surface,
-  .irDetail section[aria-labelledby="presentation-heading"] .surface {
-    padding: var(--space-4);
-  }
-}
-
-@media (max-width: 560px) {
-  .companyItem {
-    align-items: stretch;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-3);
-    padding-inline: var(--space-4);
-  }
-
-  .companyInfo,
-  .companyLink {
-    grid-column: 1;
-    grid-row: auto;
-  }
-
-  .companyLink { width: 100%; }
+  max-width: 76ch;
 }
 
 @media (max-width: 780px) {
-  .companyInfo > .metaRow { flex-direction: column; gap: var(--space-2); }
-  .companyMetaItem + .companyMetaItem { border-left: 0; padding-left: 0; }
-}
-
-@media (max-width: 640px) {
-  .irDetail div:has(> article) {
-    grid-template-columns: minmax(0, 1fr);
+  .companyLink {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 var(--space-2);
+    padding: var(--space-4);
+    font-size: 0.875rem;
   }
+  .companyName { font-size: 1.125rem; }
+  .companyLink > span:first-of-type { text-wrap: pretty; }
+  .companyAction { grid-area: 1 / 2 / 3 / 3; }
+  .companyAction > span:first-child { display: none; }
 }
 
-@media (max-width: 390px) {
-  .page {
-    padding-inline: var(--space-4);
+@media (max-width: 700px) {
+  .page { padding-inline: var(--space-4); }
+  .home { padding-top: var(--space-5); }
+  .home .pageHeader { margin-bottom: var(--space-4); padding-bottom: var(--space-4); }
+  .companyListHeading .sectionTitle { font-size: 1.125rem; }
+  .companyListHeading .companyCount { padding-inline: var(--space-2); }
+  .compareLink, .backLink { gap: var(--space-1); font-size: 0.875rem; }
+  .compareLink { padding-inline: var(--space-2); }
+  .backLink { padding-inline: 0; }
+  .pageActions { gap: var(--space-2); }
+  .irDetail { padding-top: var(--space-3); }
+  .surface,
+  .irDetail section[aria-labelledby="presentation-heading"] .surface {
+    padding: var(--space-4);
   }
 }
 
@@ -811,6 +727,10 @@ a:active {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
-    transform: none !important;
+  }
+
+  /* SVGの座標や凡例の配置に使うtransformは維持する。 */
+  a:active {
+    transform: none;
   }
 }

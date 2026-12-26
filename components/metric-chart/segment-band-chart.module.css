@@ -12,11 +12,11 @@
 }
 
 .title {
+  margin: 0;
   font-family: var(--font-display);
   font-size: 1.125rem;
-  font-weight: 500;
+  font-weight: 650;
   line-height: 1.4;
-  margin: 0;
 }
 
 .periods {

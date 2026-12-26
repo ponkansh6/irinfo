@@ -1,9 +1,9 @@
 .panel {
-  margin-top: 24px;
+  margin-top: var(--space-4);
   background: white;
   border: 1px solid var(--color-border);
-  padding: clamp(12px, 3vw, 32px);
-  border-radius: 14px;
+  padding: clamp(12px, 3vw, 24px);
+  border-radius: var(--radius);
   color: var(--color-ink);
   min-width: 0;
 }
@@ -36,9 +36,55 @@
   color: white;
   width: fit-content;
 }
-.pick {
-  margin-right: auto;
+.metric {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.4;
 }
+.panel .metric + p {
+  margin-top: var(--space-1);
+}
+.series {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.series button {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--space-2);
+  text-align: left;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.series svg { width: 30px; }
+.series small {
+  display: block;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+.series button > span:last-child { font-size: 1.125rem; }
+@media (max-width: 1040px) {
+  .series { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+.search input { min-width: 0; flex: 1 1 10rem; }
+.options label { cursor: pointer; }
+.panel .search input { cursor: text; }
+.panel :is(select, input[type="search"], summary, button:not([role="tab"])) {
+  min-height: 44px;
+}
+.panel select, .options { min-width: 0; }
+.panel .pick summary:hover { background: var(--color-ink); }
+
 .pick[open] {
   width: 100%;
 }
@@ -97,7 +143,7 @@
 
 @media (max-width: 760px) {
   main.page {
-    padding: 8px 12px 32px;
+    padding: 8px 16px 32px;
   }
   main.page:global(.page) > h1:global(.pageTitle) {
     font-size: 28px;
@@ -124,12 +170,12 @@
     background: var(--color-accent);
     color: white;
   }
+  .search input { flex-basis: 100%; }
   .panel button.primary {
     width: 100%;
   }
-  .panel :is(button:where(:not([role="tab"])), select, input[type="search"]) {
-    min-height: 44px;
-  }
+  .panel button.primary:hover,
+  .panel .sheetHeader button:hover { background: var(--color-ink); }
   .panel :is(select, input[type="search"]) {
     font-size: 16px;
   }
@@ -163,11 +209,12 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
-  .options > :not(label) {
+  .options > :not(label),
+  .options > .search {
     grid-column: 1/-1;
     width: 100%;
   }
-  .options label {
+  .options label:not(.search) {
     display: flex;
     align-items: center;
     gap: 6px;

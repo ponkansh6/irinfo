@@ -21,7 +21,8 @@
   font: inherit;
   font-size: 0.8125rem;
   line-height: 1.2;
-  white-space: nowrap;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   cursor: pointer;
   transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
 }
@@ -43,6 +44,20 @@
   outline-offset: 2px;
   position: relative;
   z-index: 1;
+}
+
+.tab:hover:not([aria-selected="true"]) {
+  background: var(--color-accent-tint);
+  color: var(--color-ink);
+}
+
+@media (max-width: 760px), (pointer: coarse) {
+  .tab { min-height: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab { transition: none; }
+  .tab:active { transform: none; }
 }
 
 @media (max-width: 380px) {

@@ -104,13 +104,14 @@ export default function Panel({ rows }: { rows: Row[] }) {
           <option key={m}>{m}</option>
         ))}
       </select>
-      <input
-        type="search"
-        placeholder="企業名・証券コード"
-        aria-label="企業名・証券コード"
-        value={query}
-        onChange={(e) => search(e.target.value)}
-      />
+      <label className={s.search}>
+        企業名・証券コード
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => search(e.target.value)}
+        />
+      </label>
       {excludedNames.length > 0 && (
         <p>
           {excludedNames.join("、")}
@@ -173,45 +174,45 @@ export default function Panel({ rows }: { rows: Row[] }) {
             {options}
           </details>
         )}
-      </div>
-      <div className={tabs.tabs} role="tablist" aria-label="比較方法">
-        {(["index", "value"] as const).map((key) => (
-          <button
-            type="button"
-            className={tabs.tab}
-            key={key}
-            id={"compare-" + key}
-            role="tab"
-            aria-selected={mode === key}
-            tabIndex={mode === key ? 0 : -1}
-            aria-controls="compare-panel"
-            onClick={() => setMode(key)}
-            onKeyDown={(event) => {
-              let next: Mode;
-              switch (event.key) {
-                case "Home":
-                  next = "index";
-                  break;
-                case "End":
-                  next = "value";
-                  break;
-                case "ArrowLeft":
-                case "ArrowRight":
-                case "ArrowUp":
-                case "ArrowDown":
-                  next = key === "index" ? "value" : "index";
-                  break;
-                default:
-                  return;
-              }
-              event.preventDefault();
-              setMode(next);
-              document.getElementById("compare-" + next)?.focus();
-            }}
-          >
-            {key === "index" ? "指数比較" : "実数比較"}
-          </button>
-        ))}
+        <div className={tabs.tabs} role="tablist" aria-label="比較方法">
+          {(["index", "value"] as const).map((key) => (
+            <button
+              type="button"
+              className={tabs.tab}
+              key={key}
+              id={"compare-" + key}
+              role="tab"
+              aria-selected={mode === key}
+              tabIndex={mode === key ? 0 : -1}
+              aria-controls="compare-panel"
+              onClick={() => setMode(key)}
+              onKeyDown={(event) => {
+                let next: Mode;
+                switch (event.key) {
+                  case "Home":
+                    next = "index";
+                    break;
+                  case "End":
+                    next = "value";
+                    break;
+                  case "ArrowLeft":
+                  case "ArrowRight":
+                  case "ArrowUp":
+                  case "ArrowDown":
+                    next = key === "index" ? "value" : "index";
+                    break;
+                  default:
+                    return;
+                }
+                event.preventDefault();
+                setMode(next);
+                document.getElementById("compare-" + next)?.focus();
+              }}
+            >
+              {key === "index" ? "指数比較" : "実数比較"}
+            </button>
+          ))}
+        </div>
       </div>
       <div
         id="compare-panel"
@@ -221,33 +222,35 @@ export default function Panel({ rows }: { rows: Row[] }) {
       >
         {count ? (
           <>
+            <h2 className={s.metric}>{metric}</h2>
             <p>
               {actual
                 ? "4期移動平均（百万円）"
                 : "2024年1〜3月＝100（指数110は＋10%）"}
             </p>
             {compact ? (
-              <>
-                <strong>{metric}</strong>
-                <div className={s.legend}>
-                  {selected.map((r) => (
-                    <span key={r.id}>
-                      <Swatch row={r} />
-                      {shortName(r.name)}
-                    </span>
-                  ))}
-                </div>
-              </>
+              <div className={s.legend}>
+                {selected.map((r) => (
+                  <span key={r.id}>
+                    <Swatch row={r} />
+                    {shortName(r.name)}
+                  </span>
+                ))}
+              </div>
             ) : (
-              <div className={s.bar}>
+              <div className={s.series}>
                 {selected.map((r, j) => (
                   <button
                     key={r.id}
                     onClick={() => set(ids.filter((id) => id !== r.id))}
                     aria-label={r.name + r.label + "を外す"}
                   >
-                    <Swatch row={r} /> {j + 1}
-                    {r.name} · {r.label} ×
+                    <Swatch row={r} />
+                    <span>
+                      {j + 1}. {r.name}
+                      <small>{r.label}</small>
+                    </span>
+                    <span aria-hidden="true">×</span>
                   </button>
                 ))}
               </div>

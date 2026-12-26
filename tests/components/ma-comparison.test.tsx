@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { act, render, screen, fireEvent, within } from "@testing-library/react";
 import { it, expect, vi } from "vitest";
 import Compare from "@/app/compare/page";
 import Panel from "@/app/compare/panel";
@@ -345,4 +345,48 @@ it.each(["EBITDA", "EBITDA算出用の減価償却費等"])("%sを4社で比較�
     expect(screen.getAllByRole("link").some((link) => link.textContent?.includes(name))).toBe(true);
   }
   expect(screen.getByText(/楽天は差額を減価償却費等の加算額として算出/)).toBeInTheDocument();
+});
+
+it("選択指標を見出しに反映し、図と参照期表を同じ指標に更新する", () => {
+  render(<Compare />);
+  const result = within(screen.getByRole("tabpanel"));
+  expect(result.getByRole("heading")).toHaveTextContent("売上高・営業収益");
+  fireEvent.click(screen.getByText("比較項目を選ぶ"));
+  fireEvent.change(screen.getByLabelText("指標"), { target: { value: "営業利益" } });
+  expect(result.getByRole("heading")).toHaveTextContent(/^営業利益$/);
+  expect(result.getByRole("img")).toHaveAccessibleName(/NTT株式会社営業利益/);
+  expect(result.getByRole("link", { name: /NTT株式会社 · 営業利益/ })).toBeVisible();
+  fireEvent.click(screen.getByRole("tab", { name: "実数比較" }));
+  expect(result.getByRole("heading")).toHaveTextContent(/^営業利益$/);
+  expect(result.getByRole("img")).toHaveAccessibleName(/実数（百万円）/);
+  fireEvent.click(screen.getByText("全削除"));
+  expect(result.queryByRole("heading")).toBeNull();
+});
+
+it("比較図が横にはみ出す間だけキーボード操作と案内を提供する", () => {
+  let resize = () => {};
+  vi.stubGlobal("ResizeObserver", class {
+    constructor(callback: () => void) { resize = callback; }
+    observe() {}
+    disconnect() {}
+  });
+  try {
+    render(<Compare />);
+    const viewport = screen.getByRole("img").parentElement!;
+    let width = 640;
+    Object.defineProperties(viewport, {
+      clientWidth: { get: () => width },
+      scrollWidth: { value: 820 },
+    });
+    act(() => resize());
+    expect(screen.getByRole("region", { name: "4期MA比較グラフ" })).toBe(viewport);
+    expect(viewport.tabIndex).toBe(0);
+    expect(viewport).toHaveAccessibleDescription(/横にスクロール/);
+    width = 820;
+    act(() => resize());
+    expect(viewport).not.toHaveAttribute("tabindex");
+    expect(screen.queryByText(/横にスクロール/)).toBeNull();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
