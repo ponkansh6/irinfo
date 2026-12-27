@@ -390,3 +390,32 @@ it("比較図が横にはみ出す間だけキーボード操作と案内を提�
     vi.unstubAllGlobals();
   }
 });
+
+it("restores actual-only profits unless manually removed", () => {
+  render(<Compare />);
+  fireEvent.click(screen.getByText("比較項目を選ぶ"));
+  fireEvent.change(screen.getByLabelText("指標"), { target: { value: "営業利益" } });
+  const tab = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));
+  tab("実数比較");
+  expect(screen.getByRole("img")).toHaveAccessibleName(/楽天/);
+  fireEvent.change(screen.getByLabelText("参照期"), { target: { value: "0" } });
+  const row = screen.getByRole("link", { name: /楽天.* · 営業利益$/ }).closest("tr")!;
+  expect(within(row).getAllByText("-42,483.75")).toHaveLength(2);
+  expect(within(row).getAllByText("—")).toHaveLength(2);
+  tab("指数比較");
+  expect(screen.getByRole("img")).not.toHaveAccessibleName(/楽天/);
+  tab("実数比較");
+  fireEvent.click(screen.getByLabelText("楽天グループ株式会社"));
+  tab("指数比較");
+  tab("実数比較");
+  expect(screen.getByRole("img")).not.toHaveAccessibleName(/楽天/);
+});
+
+it("keeps the actual tab reachable for tax expenses", () => {
+  render(<Compare />);
+  fireEvent.click(screen.getByText("比較項目を選ぶ"));
+  fireEvent.change(screen.getByLabelText("指標"), { target: { value: "法人税等" } });
+  expect(screen.getByRole("tabpanel")).toHaveTextContent("実数比較で確認できます");
+  fireEvent.click(screen.getByRole("tab", { name: "実数比較" }));
+  expect(screen.getByRole("img").querySelectorAll("path[stroke]")).toHaveLength(4);
+});

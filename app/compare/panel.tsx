@@ -28,7 +28,7 @@ export default function Panel({ rows }: { rows: Row[] }) {
   const actual = mode === "value";
   const sheet = useRef<HTMLDialogElement>(null);
   const valid = useMemo(
-    () => styleRows(rows.filter((r) => r.base !== null)),
+    () => styleRows(rows.filter((r) => r.points[0]?.value != null)),
     [rows],
   );
   const metrics = [...new Set(valid.map((r) => r.metric))];
@@ -41,10 +41,14 @@ export default function Panel({ rows }: { rows: Row[] }) {
     [unavailable, setUnavailable] = useState<Row[]>([]),
     [query, search] = useState(""),
     [ref, select] = useState<number | null>(null);
-  const selected = ids.map((id) => valid.find((r) => r.id === id)!);
-  const choices = valid.filter(
+  const remembered = valid.filter((r) => ids.includes(r.id));
+  const eligible = valid.filter(
+    (r) => r.metric === metric && (actual || r.base !== null),
+  );
+  const selected = eligible.filter((r) => ids.includes(r.id));
+  const actualOnly = remembered.filter((r) => r.base === null);
+  const choices = eligible.filter(
     (r) =>
-      r.metric === metric &&
       (r.name + (r.ticker ?? ""))
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
@@ -64,7 +68,7 @@ export default function Panel({ rows }: { rows: Row[] }) {
   function toggleAll() {
     const visible = new Set(choices.map((r) => r.id));
     if (allChecked) {
-      set(ids.filter((id) => !visible.has(id)));
+      set(query.trim() ? ids.filter((id) => !visible.has(id)) : []);
       if (!query.trim()) setUnavailable([]);
     } else {
       set([...new Set([...ids, ...visible])]);
@@ -75,7 +79,7 @@ export default function Panel({ rows }: { rows: Row[] }) {
     search("");
 
     const companies = new Map(
-      [...selected, ...unavailable].map((r) => [r.slug, r]),
+      [...remembered, ...unavailable].map((r) => [r.slug, r]),
     );
     const matching = valid.filter(
       (r) => r.metric === next && companies.has(r.slug),
@@ -101,7 +105,9 @@ export default function Panel({ rows }: { rows: Row[] }) {
         onChange={(e) => changeMetric(e.target.value)}
       >
         {metrics.map((m) => (
-          <option key={m}>{m}</option>
+          <option key={m} value={m}>
+              {m}{valid.some((r) => r.metric === m && r.base !== null) ? "" : "（実数比較のみ）"}
+            </option>
         ))}
       </select>
       <label className={s.search}>
@@ -220,6 +226,14 @@ export default function Panel({ rows }: { rows: Row[] }) {
         aria-labelledby={"compare-" + mode}
         data-mode={mode}
       >
+        {actualOnly.length > 0 && (
+          <p>
+            {actual
+              ? "基準期の4期MAが0以下の企業は、指数と基準比を「—」で表示します。"
+              : actualOnly.map((r) => shortName(r.name)).join("、") +
+                "は基準期の4期MAが0以下のため、実数比較で確認できます。"}
+          </p>
+        )}
         {count ? (
           <>
             <h2 className={s.metric}>{metric}</h2>
@@ -311,7 +325,7 @@ export default function Panel({ rows }: { rows: Row[] }) {
                             · {r.label}
                           </a>
                         </th>
-                        <td data-label="基準期">{amount(r.base)}</td>
+                        <td data-label="基準期">{amount(r.points[0]?.value)}</td>
                         <td data-label="参照期">
                           {actual ? (
                             <b>{amount(p?.value)}</b>
@@ -321,13 +335,13 @@ export default function Panel({ rows }: { rows: Row[] }) {
                         </td>
                         <td data-label="指数">
                           {actual ? (
-                            (p?.index.toFixed(1) ?? "—")
+                            (p?.index?.toFixed(1) ?? "—")
                           ) : (
-                            <b>{p?.index.toFixed(1) ?? "—"}</b>
+                            <b>{p?.index?.toFixed(1) ?? "—"}</b>
                           )}
                         </td>
                         <td data-label="基準比">
-                          {p ? change.format(p.index - 100) + "%" : "—"}
+                          {p?.index != null ? change.format(p.index - 100) + "%" : "—"}
                         </td>
                       </tr>
                     );
@@ -373,7 +387,7 @@ export default function Panel({ rows }: { rows: Row[] }) {
                           <td key={r.id}>
                             {actual
                               ? amount(r.points[k]?.value)
-                              : (r.points[k]?.index.toFixed(1) ?? "データなし")}
+                              : (r.points[k]?.index?.toFixed(1) ?? "データなし")}
                           </td>
                         ))}
                       </tr>
@@ -393,13 +407,13 @@ export default function Panel({ rows }: { rows: Row[] }) {
               ))}
             </details>
           </>
-        ) : (
+        ) : actualOnly.length ? null : (
           <p>「比較項目を選ぶ」から企業と指標を追加してください。</p>
         )}
       </div>
       <details>
         <summary>比較対象について</summary>
-        <p>基準期の4期MAが正の共通指標を掲載しています。</p>
+        <p>基準期の4期MAが正なら両方の比較に、0以下なら実数比較のみに表示します。基準期が欠測の系列は表示しません。</p>
         {rows
           .filter((r) => r.reason)
           .map((r) => (

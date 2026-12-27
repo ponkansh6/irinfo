@@ -14,23 +14,16 @@ export function indexPoints(points: readonly Point[], start: number) {
     values[i] = Number.isFinite(p.value) ? p.value : null;
   }
   const b = values[0];
-  if (b == null || b <= 0)
-    return {
-      base: null,
-      reason:
-        b == null
-          ? "基準データなし"
-          : b === 0
-            ? "基準値がゼロ"
-            : "基準値がマイナス",
-      points: [],
-    };
+  const base = b != null && b > 0 ? b : null;
   return {
-    base: b,
-    reason: "",
-    points: Array.from(values, (v) => {
-      const index = v == null ? NaN : (v / b) * 100;
-      return Number.isFinite(index) ? { index, value: v } : null;
+    base,
+    reason: b == null ? "基準データなし"
+      : b === 0 ? "基準値がゼロ"
+      : b < 0 ? "基準値がマイナス" : "",
+    points: Array.from(values, (value) => {
+      if (value == null) return null;
+      const index = base === null ? null : (value / base) * 100;
+      return { value, index: Number.isFinite(index) ? index : null };
     }),
   };
 }

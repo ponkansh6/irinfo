@@ -164,3 +164,11 @@ it("keeps the latest four-quarter averages for EBITDA and depreciation add-backs
     }
   }
 });
+
+it.each([-80, 0])("keeps actual amounts with base %i", (value) => {
+  const result = indexPoints([value, null, 20].map((v, i) => ({
+    periodId: "fy2024-q" + (i + 1), value: v,
+  })), 1);
+  expect(result.base).toBeNull();
+  expect(result.points).toEqual([{ value, index: null }, null, { value: 20, index: null }]);
+});
