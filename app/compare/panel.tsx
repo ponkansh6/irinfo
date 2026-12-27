@@ -42,13 +42,11 @@ export default function Panel({ rows }: { rows: Row[] }) {
     [query, search] = useState(""),
     [ref, select] = useState<number | null>(null);
   const remembered = valid.filter((r) => ids.includes(r.id));
-  const eligible = valid.filter(
-    (r) => r.metric === metric && (actual || r.base !== null),
-  );
-  const selected = eligible.filter((r) => ids.includes(r.id));
+  const selected = remembered.filter((r) => actual || r.base !== null);
   const actualOnly = remembered.filter((r) => r.base === null);
-  const choices = eligible.filter(
+  const choices = valid.filter(
     (r) =>
+      r.metric === metric &&
       (r.name + (r.ticker ?? ""))
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
@@ -149,6 +147,7 @@ export default function Panel({ rows }: { rows: Row[] }) {
             }
           />{" "}
           {compact ? shortName(r.name) : r.name}
+          {!actual && r.base === null && "（実数比較のみ）"}
         </label>
       ))}
     </div>
@@ -162,13 +161,13 @@ export default function Panel({ rows }: { rows: Row[] }) {
               className={s.primary}
               onClick={() => sheet.current?.showModal()}
             >
-              比較項目を選ぶ（{selected.length}）
+              比較項目を選ぶ（{remembered.length}）
             </button>
             <dialog ref={sheet} className={s.sheet} aria-label="比較項目を選ぶ">
               <div className={s.sheetHeader}>
                 <strong>比較項目を選ぶ</strong>
                 <button onClick={() => sheet.current?.close()}>
-                  完了（{selected.length}）
+                  完了（{remembered.length}）
                 </button>
               </div>
               {options}

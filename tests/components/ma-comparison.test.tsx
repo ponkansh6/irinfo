@@ -124,7 +124,7 @@ it("switches the comparison to operating income without a separate add action", 
   );
   expect(chart).not.toHaveAccessibleName(/売上|営業収益/);
   expect(screen.getAllByRole("link", { name: / · 営業利益$/ })).toHaveLength(3);
-  expect(screen.getAllByRole("checkbox", { checked: true })).toHaveLength(3);
+  expect(screen.getAllByRole("checkbox", { checked: true })).toHaveLength(4);
 });
 
 it("restores eligible companies on switching back, excluding manually removed companies", () => {
@@ -166,10 +166,10 @@ it("retains the mobile metric when reopening the sheet", () => {
     fireEvent.change(screen.getByLabelText("指標"), {
       target: { value: "営業利益" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "完了（3）" }));
+    fireEvent.click(screen.getByRole("button", { name: "完了（4）" }));
     open();
     expect(screen.getByLabelText("指標")).toHaveValue("営業利益");
-    fireEvent.click(screen.getByRole("button", { name: "完了（3）" }));
+    fireEvent.click(screen.getByRole("button", { name: "完了（4）" }));
     expect(screen.getByRole("img")).not.toHaveAccessibleName(/売上|営業収益/);
     expect(screen.getByRole("link", { name: "NTT · 営業利益" })).toBeVisible();
   } finally {
@@ -418,4 +418,21 @@ it("keeps the actual tab reachable for tax expenses", () => {
   expect(screen.getByRole("tabpanel")).toHaveTextContent("実数比較で確認できます");
   fireEvent.click(screen.getByRole("tab", { name: "実数比較" }));
   expect(screen.getByRole("img").querySelectorAll("path[stroke]")).toHaveLength(4);
+});
+
+it("lets users find and select Rakuten from the index tab for actual comparison", () => {
+  render(<Compare />);
+  fireEvent.click(screen.getByText("比較項目を選ぶ"));
+  fireEvent.change(screen.getByLabelText("指標"), { target: { value: "営業利益" } });
+  fireEvent.click(screen.getByText("全削除"));
+  fireEvent.change(screen.getByLabelText("企業名・証券コード"), {
+    target: { value: "4755" },
+  });
+  const rakuten = screen.getByRole("checkbox", { name: /楽天.*実数比較のみ/ });
+  fireEvent.click(rakuten);
+  expect(rakuten).toBeChecked();
+  expect(screen.queryByRole("img")).toBeNull();
+  fireEvent.click(screen.getByRole("tab", { name: "実数比較" }));
+  expect(screen.getByRole("img")).toHaveAccessibleName(/楽天/);
+  expect(screen.getByRole("img").querySelectorAll("path[stroke]")).toHaveLength(1);
 });
