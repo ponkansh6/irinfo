@@ -327,3 +327,25 @@ describe("CompanyPage", () => {
     expect(screen.queryByRole("link", { name: "現金等" })).not.toBeInTheDocument();
   });
 });
+
+it.each([
+  ["kddi", "-586,981"], ["softbank", "-581,904"],
+  ["ntt", "-3,214,887"], ["rakuten", "-380,873"],
+])("shows twelve annual personnel periods for %s", async (slug, latest) => {
+  render(await CompanyPage({ params: Promise.resolve({ slug }) }));
+  const chart = within(screen.getByRole("heading", { name: "人件費" }).closest("figure")!);
+  expect(chart.getAllByRole("tab")).toHaveLength(slug === "kddi" ? 1 : 3);
+  if (slug === "softbank") {
+    expect(chart.getByRole("table")).toHaveTextContent("-73,500");
+    fireEvent.click(chart.getByRole("tab", { name: "4期MA" }));
+    expect(chart.getByRole("table")).toHaveTextContent("-73,950");
+  }
+  fireEvent.click(chart.getByRole("tab", { name: "長期" }));
+  expect(chart.getByRole("table").querySelectorAll("tbody tr")).toHaveLength(12);
+  expect(chart.getByRole("table")).toHaveTextContent(latest);
+  expect(chart.getByRole("img").querySelectorAll("rect")).toHaveLength(slug === "softbank" ? 9 : 12);
+  if (slug !== "kddi") {
+    fireEvent.click(chart.getByRole("tab", { name: "四半期" }));
+    expect(chart.getByRole("table")).toHaveTextContent("四半期別業績");
+  }
+});

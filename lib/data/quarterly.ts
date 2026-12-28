@@ -178,7 +178,14 @@ export type NonGaapOperatingIncome = {
   sources: readonly SourceRef[];
 };
 
+export type AnnualPersonnel = {
+  points: { periodId: string; label: string; value: number | null }[];
+  note: string;
+  reports: [string, string][];
+};
+
 export type QuarterlyChartSeries<PId extends string = string> = {
+  annual?: AnnualPersonnel;
   key: string;
   label: string;
   unit: "百万円";

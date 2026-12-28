@@ -1,3 +1,4 @@
+import { personnelHistory, softbankPersonnel, withPersonnel } from "./personnel";
 import { ebitdaSeries } from "./ebitda";
 import { softbankComparisonHistory } from "./softbank-quarterly";
 import { kddiComparisonHistory } from "./kddi-quarterly";
@@ -230,6 +231,18 @@ export type CompanyPageEntry = {
   };
 };
 
+const sbPersonnel = softbankPersonnel(softbankExpenseQuarterlySeries[0].chart);
+const kddiPersonnel: QuarterlyChartSeries = {
+  key: "kddi-expense-personnel",
+  label: "人件費",
+  points: [],
+  unit: "百万円",
+  chart: kddiExpenseQuarterlySeries[0].chart,
+  latestNote: "",
+  note: personnelHistory.kddi.note,
+  annual: personnelHistory.kddi,
+};
+
 export const companyPageEntries: readonly CompanyPageEntry[] = [
   {
     slug: nttCompany.slug,
@@ -250,7 +263,7 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       quarterlyMovingAverageSeries: nttQuarterlyMovingAverageSeries,
       segmentQuarterlySeries: nttSegmentQuarterlySeries,
       segmentQuarterlyMovingAverageSeries: nttSegmentQuarterlyMovingAverageSeries,
-      expenseQuarterlySeries: nttCostQuarterlySeries,
+      expenseQuarterlySeries: withPersonnel(nttCostQuarterlySeries, personnelHistory.ntt),
       expenseQuarterlyMovingAverageSeries: nttCostQuarterlyMovingAverageSeries,
       earningsAdjustmentQuarterlySeries: [...nttEarningsAdjustmentQuarterlyData.quarterlySeries, ...nttAdjustedInterestSeries],
       earningsAdjustmentQuarterlyMovingAverageSeries: [...nttEarningsAdjustmentQuarterlyData.movingAverageSeries, ...nttAdjustedInterestMovingAverageSeries],
@@ -302,7 +315,7 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       quarterlyMovingAverageSeries: rakutenQuarterlyMovingAverageSeries,
       segmentQuarterlySeries: rakutenSegmentQuarterlySeries,
       segmentQuarterlyMovingAverageSeries: rakutenSegmentQuarterlyMovingAverageSeries,
-      expenseQuarterlySeries: rakutenExpenseQuarterlySeries,
+      expenseQuarterlySeries: withPersonnel(rakutenExpenseQuarterlySeries, personnelHistory.rakuten),
       expenseQuarterlyMovingAverageSeries: rakutenExpenseQuarterlyMovingAverageSeries,
       earningsAdjustmentQuarterlySeries: [...rakutenEarningsAdjustmentQuarterlyData.quarterlySeries, ...rakutenAdjustedInterestSeries],
       earningsAdjustmentQuarterlyMovingAverageSeries: [...rakutenEarningsAdjustmentQuarterlyData.movingAverageSeries, ...rakutenAdjustedInterestMovingAverageSeries],
@@ -363,7 +376,7 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       quarterlyMovingAverageSeries: kddiQuarterlyMovingAverageSeries,
       segmentQuarterlySeries: kddiSegmentQuarterlySeries,
       segmentQuarterlyMovingAverageSeries: kddiSegmentQuarterlyMovingAverageSeries,
-      expenseQuarterlySeries: kddiExpenseQuarterlySeries,
+      expenseQuarterlySeries: [...kddiExpenseQuarterlySeries, kddiPersonnel],
       expenseQuarterlyMovingAverageSeries: kddiExpenseQuarterlyMovingAverageSeries,
       expenseQuarterlyContext: {
         heading: "営業費用の四半期推移",
@@ -425,8 +438,8 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       quarterlyMovingAverageSeries: softbankQuarterlyMovingAverageSeries,
       segmentQuarterlySeries: softbankSegmentQuarterlySeries,
       segmentQuarterlyMovingAverageSeries: softbankSegmentQuarterlyMovingAverageSeries,
-      expenseQuarterlySeries: softbankExpenseQuarterlySeries,
-      expenseQuarterlyMovingAverageSeries: softbankExpenseQuarterlyMovingAverageSeries,
+      expenseQuarterlySeries: withPersonnel([...softbankExpenseQuarterlySeries, ...sbPersonnel.series], personnelHistory.softbank),
+      expenseQuarterlyMovingAverageSeries: [...softbankExpenseQuarterlyMovingAverageSeries, ...sbPersonnel.movingAverageSeries],
       expenseQuarterlyContext: {
         heading: "営業費用の四半期推移",
         methodology:

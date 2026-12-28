@@ -110,10 +110,10 @@ describe("ソフトバンク・KDDI 投下資本", () => {
     expect(kddiCapital.at(-1)).toMatchObject({ period: "fy2026-q2", debt: 3_551_169, equity: 5_001_786 });
   });
 
-  it("registryに両社の3群7カードが接続される", () => {
+  it("registryに両社の3群8カードが接続される", () => {
     for (const slug of ["softbank", "kddi"]) {
       const entry = companyPageEntries.find((e) => e.slug === slug)!;
-      expect(entry.earnings.expenseQuarterlySeries).toHaveLength(2);
+      expect(entry.earnings.expenseQuarterlySeries).toHaveLength(3);
       expect(entry.earnings.earningsAdjustmentQuarterlySeries).toHaveLength(3);
       expect(entry.earnings.earningsAdjustmentQuarterlySeries?.at(-1)?.label).toBe("調整後支払利息（推計）");
       expect(entry.earnings.capitalQuarterlySeries).toHaveLength(2);

@@ -4,6 +4,7 @@ import type { KeyboardEvent } from "react";
 import styles from "./chart-view-tabs.module.css";
 
 export type ChartViewMode =
+  | "annual"
   | "quarterly"
   | "moving-average"
   | "financial-adjusted-moving-average"
@@ -15,6 +16,7 @@ type ChartViewTabsProps = {
   label: string;
   selectedMode: ChartViewMode;
   onModeChange: (mode: ChartViewMode) => void;
+  annual?: "only" | "additional";
   includeMovingAverage?: boolean;
   nonGaapLabel?: string;
   includeFinancialAdjusted?: boolean;
@@ -47,6 +49,7 @@ export function ChartViewTabs({
   label,
   selectedMode,
   onModeChange,
+  annual,
   includeMovingAverage = true,
   nonGaapLabel,
   includeFinancialAdjusted = false,
@@ -55,8 +58,8 @@ export function ChartViewTabs({
   receivablesFinancialAdjustedLabel = "調整後4期MA",
 }: ChartViewTabsProps) {
   const modes = [
-    DEFAULT_MODES[0],
-    ...(includeMovingAverage ? [DEFAULT_MODES[1]] : []),
+    ...(annual === "only" ? [] : DEFAULT_MODES.slice(0, includeMovingAverage ? 2 : 1)),
+    ...(annual ? [{ value: "annual" as const, label: "長期" }] : []),
     ...(nonGaapLabel ? [{ ...NON_GAAP_MODE, label: nonGaapLabel }] : []),
     ...(includeFinancialAdjusted
       ? [{ ...FINANCIAL_ADJUSTED_MODE, label: financialAdjustedLabel }]
