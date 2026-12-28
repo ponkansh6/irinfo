@@ -61,9 +61,10 @@ export const personnelHistory = {
   ),
   softbank: annual(
     3,
-    [null, null, null, 197445, 312400, 320169, 365396, 468273, 501133, 540092, 549011, 581904],
-    "連結全体の従業員および役員に対する給付費用。2015〜2017年3月期は連結値を確認できず空欄。2019年3月期は翌期の比較値を使用。",
+    [null, 175735, 182711, 197445, 312400, 320169, 365396, 468273, 501133, 540092, 549011, 581904],
+    "連結全体の従業員および役員に対する給付費用。2015年3月期は連結値を確認できず空欄。2019年3月期は翌期の比較値を使用。",
     [
+      ["2016・2017年3月期（上場時有価証券届出書）", "https://f.irbank.net/pdf/E04426/etc/S100EJ15.pdf"],
       ["2019年3月期", "https://www.softbank.jp/corp/set/data/ir/documents/security_reports/pdf/sbkk_fy2018_security_reports.pdf"],
       ["2020年3月期", "https://www.softbank.jp/corp/set/data/ir/documents/security_reports/pdf/sbkk_fy2019_security_reports.pdf"],
       ["2022年3月期", "https://www.softbank.jp/corp/set/data/ir/documents/security_reports/pdf/sbkk_fy2021_security_reports.pdf"],

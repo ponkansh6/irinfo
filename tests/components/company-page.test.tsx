@@ -343,7 +343,15 @@ it.each([
   fireEvent.click(chart.getByRole("tab", { name: "長期" }));
   expect(chart.getByRole("table").querySelectorAll("tbody tr")).toHaveLength(12);
   expect(chart.getByRole("table")).toHaveTextContent(latest);
-  expect(chart.getByRole("img").querySelectorAll("rect")).toHaveLength(slug === "softbank" ? 9 : 12);
+  expect(chart.getByRole("img").querySelectorAll("rect")).toHaveLength(slug === "softbank" ? 11 : 12);
+  if (slug === "softbank") {
+    expect(chart.getByRole("table")).toHaveTextContent("2016年3月期-175,735百万円");
+    expect(chart.getByRole("table")).toHaveTextContent("2017年3月期-182,711百万円");
+    expect(chart.getByRole("link", { name: /上場時有価証券届出書/ })).toHaveAttribute(
+      "href",
+      "https://f.irbank.net/pdf/E04426/etc/S100EJ15.pdf",
+    );
+  }
   if (slug !== "kddi") {
     fireEvent.click(chart.getByRole("tab", { name: "四半期" }));
     expect(chart.getByRole("table")).toHaveTextContent("四半期別業績");
