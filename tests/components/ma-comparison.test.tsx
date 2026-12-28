@@ -148,24 +148,21 @@ it("retains the mobile metric when reopening the sheet", () => {
   }));
   try {
     render(<Compare />);
-    const dialog = screen.getByRole("dialog", {
-      hidden: true,
-    }) as HTMLDialogElement;
-    dialog.showModal = () => {
-      dialog.open = true;
-    };
-    dialog.close = () => {
-      dialog.open = false;
-      fireEvent(dialog, new Event("close"));
-    };
-    const open = () =>
-      fireEvent.click(screen.getByRole("button", { name: /企業を選ぶ/ }));
-    fireEvent.click(maMetric("営業利益"));
+    const region = maRegion();
+    region.querySelectorAll("dialog").forEach((d) => {
+      const dialog = d as HTMLDialogElement;
+      dialog.showModal = () => { dialog.open = true; };
+      dialog.close = () => { dialog.open = false; fireEvent(dialog, new Event("close")); };
+    });
+    fireEvent.click(within(region).getByRole("button", { name: "売上高・営業収益" }));
+    const sheet = within(region).getByRole("dialog", { name: "指標を選ぶ" });
+    fireEvent.click(within(sheet).getByRole("button", { name: /^営業利益/ }));
+    const open = () => fireEvent.click(within(region).getByRole("button", { name: /企業を選ぶ/ }));
     open();
-    fireEvent.click(screen.getByRole("button", { name: "完了（4社）" }));
+    fireEvent.click(within(region).getByRole("button", { name: "完了（4社）" }));
     open();
-    expect(maMetric("営業利益")).toBeChecked();
-    fireEvent.click(screen.getByRole("button", { name: "完了（4社）" }));
+    fireEvent.click(within(region).getByRole("button", { name: "完了（4社）" }));
+    expect(within(region).getByRole("button", { name: "営業利益" })).toBeInTheDocument();
     expect(screen.getByRole("img")).not.toHaveAccessibleName(/売上|営業収益/);
     expect(screen.getByRole("link", { name: "NTT · 営業利益" })).toBeVisible();
   } finally {
@@ -443,4 +440,107 @@ it("switches to attributable profit in one click with company picker closed", ()
   fireEvent.click(maMetric("営業利益"));
   expect(panel.getByRole("heading")).toHaveTextContent(/^営業利益$/);
   expect(panel.queryByText(/親会社帰属利益.*対象外/)).toBeNull();
+});
+
+const stubCompact = () =>
+  vi.stubGlobal("matchMedia", () => ({
+    matches: true,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+const mockDialogs = (root: HTMLElement) => {
+  root.querySelectorAll("dialog").forEach((d) => {
+    const dialog = d as HTMLDialogElement;
+    dialog.showModal = () => { dialog.open = true; };
+    dialog.close = () => { dialog.open = false; fireEvent(dialog, new Event("close")); };
+  });
+};
+
+it("スマホで指標を2タップで変更", () => {
+  stubCompact();
+  try {
+    render(<Compare />);
+    const region = maRegion();
+    mockDialogs(region);
+    expect(within(region).queryByText("選択4社・表示4社")).toBeNull();
+    const headingButton = within(region).getByRole("button", { name: "売上高・営業収益" });
+    expect(headingButton).toHaveAttribute("aria-haspopup", "dialog");
+    fireEvent.click(headingButton);
+    const sheet = within(region).getByRole("dialog", { name: "指標を選ぶ" });
+    const options = within(sheet).getAllByRole("button").filter((b) => b.textContent !== "閉じる");
+    expect(options).toHaveLength(10);
+    expect(within(sheet).getByRole("button", { name: /売上高・営業収益/ })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(within(sheet).getByRole("button", { name: /^営業利益/ }));
+    expect((sheet as HTMLDialogElement).open).toBe(false);
+    expect(within(region).getAllByRole("heading")).toHaveLength(1);
+    expect(within(region).getByRole("button", { name: "営業利益" })).toBeInTheDocument();
+    expect(within(region).getByRole("img")).toHaveAccessibleName(/NTT株式会社営業利益/);
+    expect(within(region).getByRole("link", { name: "NTT · 営業利益" })).toBeVisible();
+    expect(within(region).getByText("選択4社・表示3社")).toBeInTheDocument();
+    expect(within(region).getByText(/楽天グループ（.*）は指数比較の対象外/)).toBeInTheDocument();
+    fireEvent.click(within(region).getByRole("tab", { name: "実数比較" }));
+    expect(within(region).queryByText("選択4社・表示4社")).toBeNull();
+    expect(within(region).getByRole("img").getAttribute("aria-label")).toContain("楽天");
+    expect(within(region).getByRole("button", { name: "企業を選ぶ（4社）" })).toBeInTheDocument();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("スマホの指標シートを閉じる・同じ指標では検索語と参照期を保持し、変更時だけ検索語を消す", () => {
+  stubCompact();
+  try {
+    render(<Compare />);
+    const region = maRegion();
+    mockDialogs(region);
+    fireEvent.change(within(region).getByLabelText("参照期"), { target: { value: "0" } });
+    fireEvent.click(within(region).getByRole("button", { name: "企業を選ぶ（4社）" }));
+    fireEvent.change(within(region).getByLabelText("企業名・証券コード"), { target: { value: "943" } });
+    fireEvent.click(within(region).getByRole("button", { name: "完了（4社）" }));
+    const headingButton = within(region).getByRole("button", { name: "売上高・営業収益" });
+    fireEvent.click(headingButton);
+    let sheet = within(region).getByRole("dialog", { name: "指標を選ぶ" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "閉じる" }));
+    expect(headingButton).toHaveFocus();
+    expect(within(region).getByLabelText("参照期")).toHaveValue("0");
+    fireEvent.click(headingButton);
+    sheet = within(region).getByRole("dialog", { name: "指標を選ぶ" });
+    fireEvent.click(within(sheet).getByRole("button", { name: /売上高・営業収益/ }));
+    expect((sheet as HTMLDialogElement).open).toBe(false);
+    fireEvent.click(within(region).getByRole("button", { name: "企業を選ぶ（4社）" }));
+    expect(within(region).getByLabelText("企業名・証券コード")).toHaveValue("943");
+    fireEvent.click(within(region).getByRole("button", { name: "完了（4社）" }));
+    fireEvent.click(headingButton);
+    sheet = within(region).getByRole("dialog", { name: "指標を選ぶ" });
+    fireEvent.click(within(sheet).getByRole("button", { name: /^営業利益/ }));
+    expect(within(region).getByLabelText("参照期")).toHaveValue("0");
+    fireEvent.click(within(region).getByRole("button", { name: "企業を選ぶ（4社）" }));
+    expect(within(region).getByLabelText("企業名・証券コード")).toHaveValue("");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("スマホで0社でも指標変更と企業再選択ができる", () => {
+  stubCompact();
+  try {
+    render(<Compare />);
+    const region = maRegion();
+    mockDialogs(region);
+    fireEvent.click(within(region).getByRole("button", { name: "企業を選ぶ（4社）" }));
+    fireEvent.click(within(region).getByRole("button", { name: "全削除" }));
+    fireEvent.click(within(region).getByRole("button", { name: "完了（0社）" }));
+    expect(within(region).getByText("比較する企業を選んでください。")).toBeInTheDocument();
+    fireEvent.click(within(region).getByRole("button", { name: "売上高・営業収益" }));
+    const sheet = within(region).getByRole("dialog", { name: "指標を選ぶ" });
+    fireEvent.click(within(sheet).getByRole("button", { name: /^営業利益/ }));
+    expect(within(region).getByRole("button", { name: "営業利益" })).toBeInTheDocument();
+    expect(within(region).getByText("比較する企業を選んでください。")).toBeInTheDocument();
+    fireEvent.click(within(region).getByRole("button", { name: "企業を選ぶ（0社）" }));
+    fireEvent.click(within(region).getByRole("button", { name: "全追加" }));
+    fireEvent.click(within(region).getByRole("button", { name: "完了（4社）" }));
+    expect(within(region).getByRole("img")).toHaveAccessibleName(/NTT株式会社営業利益/);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

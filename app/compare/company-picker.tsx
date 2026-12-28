@@ -92,9 +92,15 @@ export default function CompanyPicker({
           ref={opener}
           type="button"
           className={s.primary}
-          onClick={() => sheet.current?.showModal()}
+          aria-label={label}
+          aria-haspopup="dialog"
+          onClick={() => {
+            const dialog = sheet.current;
+            if (dialog && !dialog.open) dialog.showModal?.();
+          }}
         >
-          {label}
+          企業 {selectedCount}社
+          <span aria-hidden="true" className={s.chevron}>⌄</span>
         </button>
         <dialog
           ref={sheet}
@@ -104,7 +110,7 @@ export default function CompanyPicker({
         >
           <div className={s.sheetHeader}>
             <strong>企業を選ぶ</strong>
-            <button type="button" onClick={() => sheet.current?.close()}>
+            <button type="button" onClick={() => sheet.current?.close?.()}>
               完了（{selectedCount}社）
             </button>
           </div>

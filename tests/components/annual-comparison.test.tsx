@@ -350,3 +350,50 @@ it("searches by ticker and removes only that company in annual picker", () => {
   fireEvent.click(annualMetric("人件費"));
   expect(within(screen.getByRole("tabpanel")).getByRole("img").getAttribute("aria-label")).not.toContain("KDDI");
 });
+
+it("長期の指標シート", () => {
+  vi.stubGlobal("matchMedia", () => ({
+    matches: true,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+  try {
+    render(<Compare />);
+    fireEvent.click(screen.getByRole("radio", { name: "長期比較" }));
+    const region = annualRegion();
+    region.querySelectorAll("dialog").forEach((d) => {
+      const dialog = d as HTMLDialogElement;
+      dialog.showModal = () => { dialog.open = true; };
+      dialog.close = () => { dialog.open = false; fireEvent(dialog, new Event("close")); };
+    });
+    const panel = () => within(region).getByRole("tabpanel");
+    expect(within(panel()).getByLabelText("参照年度")).toHaveValue("2025");
+    fireEvent.change(within(panel()).getByLabelText("参照年度"), { target: { value: "2020" } });
+    fireEvent.click(within(region).getByRole("button", { name: "人件費" }));
+    const sheet = within(region).getByRole("dialog", { name: "指標を選ぶ" });
+    expect(within(sheet).getAllByRole("button").filter((b) => b.textContent !== "閉じる")).toHaveLength(6);
+    fireEvent.click(within(sheet).getByRole("button", { name: /^親会社帰属利益/ }));
+    expect((sheet as HTMLDialogElement).open).toBe(false);
+    expect(within(region).getByRole("button", { name: "親会社帰属利益" })).toBeInTheDocument();
+    expect(within(panel()).getByLabelText("参照年度")).toHaveValue("2020");
+    const refTable = () => within(panel()).getAllByRole("table").find((tb) => tb.querySelectorAll("tbody tr").length >= 3)!;
+    expect(within(refTable()).getByRole("row", { name: /楽天グループ株式会社/ })).toHaveTextContent("-114,199");
+    fireEvent.click(within(region).getByRole("tab", { name: "増減率比較" }));
+    expect(within(panel()).getByRole("img").getAttribute("aria-label")).not.toContain("楽天");
+    expect(within(panel()).getByText(/楽天グループ（2015年度基準: 比較期間中に親会社帰属損失があるため増減率の対象外です）/)).toBeInTheDocument();
+    fireEvent.click(within(region).getByRole("tab", { name: "実数比較" }));
+    expect(within(refTable()).getByRole("row", { name: /楽天グループ株式会社/ })).toBeInTheDocument();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("PCでは指標ラジオが常設でスマホ用見出しボタンがない", () => {
+  render(<Compare />);
+  const region = screen.getByRole("region", { name: "4期MA比較" });
+  expect(within(region).getByRole("radio", { name: "売上高・営業収益" })).toBeChecked();
+  expect(within(region).queryByRole("button", { name: "売上高・営業収益" })).toBeNull();
+  fireEvent.click(screen.getByRole("radio", { name: "長期比較" }));
+  expect(annualMetric("人件費")).toBeChecked();
+  expect(within(annualRegion()).queryByRole("button", { name: "人件費" })).toBeNull();
+});

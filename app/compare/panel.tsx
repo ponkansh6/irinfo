@@ -121,79 +121,100 @@ export default function Panel({ rows }: { rows: Row[] }) {
         !valid.some((r) => r.slug === company.slug && r.key === metricKey),
     )
     .map((company) => shortName(company.name));
+  const metricPicker = <MetricPicker name="ma-metric" value={metricKey} options={metricOptions} onChange={changeMetric} compact={compact} />;
+  const companyPicker = (
+    <CompanyPicker
+      idPrefix="ma"
+      compact={compact}
+      companies={metricRows.map((r) => ({
+        slug: r.slug,
+        name: r.name,
+        ticker: r.ticker,
+        color: r.color,
+        dash: r.dash,
+        marker: r.marker,
+        actualOnly: !actual && r.base === null,
+      }))}
+      selectedSlugs={remembered.map((r) => r.slug)}
+      selectedCount={remembered.length}
+      query={query}
+      onQueryChange={search}
+      onToggle={toggleCompany}
+      onToggleAll={toggleAll}
+      unavailableNames={excludedNames}
+    />
+  );
+  const tablist = (
+    <div className={tabs.tabs} role="tablist" aria-label="比較方法">
+      {(["index", "value"] as const).map((key) => (
+        <button
+          type="button"
+          className={tabs.tab}
+          key={key}
+          id={"ma-" + key}
+          role="tab"
+          aria-selected={mode === key}
+          tabIndex={mode === key ? 0 : -1}
+          aria-controls="ma-panel"
+          onClick={() => setMode(key)}
+          onKeyDown={(event) => {
+            let next: Mode;
+            switch (event.key) {
+              case "Home":
+                next = "index";
+                break;
+              case "End":
+                next = "value";
+                break;
+              case "ArrowLeft":
+              case "ArrowRight":
+              case "ArrowUp":
+              case "ArrowDown":
+                next = key === "index" ? "value" : "index";
+                break;
+              default:
+                return;
+            }
+            event.preventDefault();
+            setMode(next);
+            document.getElementById("ma-" + next)?.focus();
+          }}
+        >
+          {key === "index" ? "指数比較" : "実数比較"}
+        </button>
+      ))}
+    </div>
+  );
   return (
     <section className={s.panel} aria-label="4期MA比較">
-      <MetricPicker name="ma-metric" value={metricKey} options={metricOptions} onChange={changeMetric} />
-      <div className={s.controlBar}>
-        <CompanyPicker
-          idPrefix="ma"
-          compact={compact}
-          companies={metricRows.map((r) => ({
-            slug: r.slug,
-            name: r.name,
-            ticker: r.ticker,
-            color: r.color,
-            dash: r.dash,
-            marker: r.marker,
-            actualOnly: !actual && r.base === null,
-          }))}
-          selectedSlugs={remembered.map((r) => r.slug)}
-          selectedCount={remembered.length}
-          query={query}
-          onQueryChange={search}
-          onToggle={toggleCompany}
-          onToggleAll={toggleAll}
-          unavailableNames={excludedNames}
-        />
-        <div className={tabs.tabs} role="tablist" aria-label="比較方法">
-          {(["index", "value"] as const).map((key) => (
-            <button
-              type="button"
-              className={tabs.tab}
-              key={key}
-              id={"ma-" + key}
-              role="tab"
-              aria-selected={mode === key}
-              tabIndex={mode === key ? 0 : -1}
-              aria-controls="ma-panel"
-              onClick={() => setMode(key)}
-              onKeyDown={(event) => {
-                let next: Mode;
-                switch (event.key) {
-                  case "Home":
-                    next = "index";
-                    break;
-                  case "End":
-                    next = "value";
-                    break;
-                  case "ArrowLeft":
-                  case "ArrowRight":
-                  case "ArrowUp":
-                  case "ArrowDown":
-                    next = key === "index" ? "value" : "index";
-                    break;
-                  default:
-                    return;
-                }
-                event.preventDefault();
-                setMode(next);
-                document.getElementById("ma-" + next)?.focus();
-              }}
-            >
-              {key === "index" ? "指数比較" : "実数比較"}
-            </button>
-          ))}
-        </div>
-      </div>
+      {compact ? (
+        <>
+          <div className={s.headingRow}>
+            {metricPicker}
+            {companyPicker}
+          </div>
+          <div className={s.controlBar}>{tablist}</div>
+        </>
+      ) : (
+        <>
+          {metricPicker}
+          <div className={s.controlBar}>
+            {companyPicker}
+            {tablist}
+          </div>
+        </>
+      )}
       <div
         id="ma-panel"
         role="tabpanel"
         aria-labelledby={"ma-" + mode}
         data-mode={mode}
       >
-        <h2 className={s.metric}>{metric}</h2>
-        <p>{actual ? "4期移動平均（百万円）" : "2024年1〜3月＝100（指数110は＋10%）"}</p>
-        <p>選択{remembered.length}社・表示{selected.length}社</p>
+        {!compact && <h2 className={s.metric}>{metric}</h2>}
+        <p className={s.scale}>{actual ? "4期移動平均（百万円）" : "2024年1〜3月＝100（指数110は＋10%）"}</p>
+        {(!compact || remembered.length !== selected.length) && (
+          <p className={s.countLine}>選択{remembered.length}社・表示{selected.length}社</p>
+        )}
         {actualOnly.length > 0 && (
           <p>
             {actual
@@ -379,7 +400,7 @@ export default function Panel({ rows }: { rows: Row[] }) {
       </div>
       <details>
         <summary>比較対象について</summary>
-        <p>基準期の4期MAが正で、営業利益・親会社帰属利益については比較期間中に赤字の4期MAがない企業を指数比較に表示します。それ以外は実数比較のみに表示します。基準期が欠測の系列は表示しません。</p>
+        <p>4期MAは直近4四半期の移動平均です。基準期の4期MAが正で、営業利益・親会社帰属利益については比較期間中に赤字の4期MAがない企業を指数比較に表示します。それ以外は実数比較のみに表示します。基準期が欠測の系列は表示しません。</p>
         {rows
           .filter((r) => r.reason)
           .map((r) => (

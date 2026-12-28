@@ -67,97 +67,122 @@ export default function AnnualPanel({ datasets }: { datasets: Record<AnnualMetri
     setQuery("");
   }
 
+  const metricPicker = (
+    <MetricPicker
+      name="annual-metric"
+      value={metric}
+      options={annualMetricKeys.map((key) => ({
+        key,
+        label: annualMetricLabels[key],
+        shortLabel: annualMetricShortLabels[key],
+        actualOnly: datasets[key].baseYear == null || !datasets[key].rows.some((r) => !r.reason),
+      }))}
+      onChange={changeMetric}
+      compact={compact}
+    />
+  );
+  const companyPicker = (
+  <CompanyPicker
+      idPrefix="annual"
+      compact={compact}
+      companies={styled.map((r) => ({
+        slug: r.slug,
+        name: r.name,
+        ticker: r.ticker,
+        color: r.color,
+        dash: r.dash,
+        marker: r.marker,
+        actualOnly: Boolean(r.reason),
+      }))}
+      selectedSlugs={selectedSlugs}
+      selectedCount={selected.length}
+      query={query}
+      onQueryChange={setQuery}
+      onToggle={(slug, checked) =>
+        setSelectedSlugs(checked ? [...new Set([...selectedSlugs, slug])] : selectedSlugs.filter((s2) => s2 !== slug))
+      }
+      onToggleAll={toggleAll}
+      />
+  );
+  const tablist = (
+    <>
+      <div className={tabs.tabs} role="tablist" aria-label="長期の比較方法">
+        {tabKeys.map((key) => (
+          <button
+            type="button"
+            className={tabs.tab}
+            key={key}
+            id={"annual-" + key}
+            role="tab"
+            aria-selected={effectiveMode === key}
+            tabIndex={effectiveMode === key ? 0 : -1}
+            aria-controls="annual-panel"
+            onClick={() => setMode(key)}
+            onKeyDown={(event) => {
+              let next: "value" | "index";
+              switch (event.key) {
+                case "Home":
+                  next = canIndex ? "index" : "value";
+                  break;
+                case "End":
+                  next = "value";
+                  break;
+                case "ArrowLeft":
+                case "ArrowRight":
+                case "ArrowUp":
+                case "ArrowDown":
+                  next = canIndex ? (key === "value" ? "index" : "value") : "value";
+                  break;
+                default:
+                  return;
+              }
+              event.preventDefault();
+              setMode(next);
+              document.getElementById("annual-" + next)?.focus();
+            }}
+          >
+            {key === "value" ? "実数比較" : "増減率比較"}
+          </button>
+        ))}
+      </div>
+      {!canIndex && (
+        <p>
+          {data.baseYear == null
+            ? "全社共通の基準年度がないため、増減率を表示できません。"
+            : "増減率の対象となる企業がないため、実数のみ表示します。"}
+        </p>
+      )}
+    </>
+  );
   return (
     <section className={s.panel} aria-label="長期比較">
-      <MetricPicker
-        name="annual-metric"
-        value={metric}
-        options={annualMetricKeys.map((key) => ({
-          key,
-          label: annualMetricLabels[key],
-          shortLabel: annualMetricShortLabels[key],
-          actualOnly: datasets[key].baseYear == null || !datasets[key].rows.some((r) => !r.reason),
-        }))}
-        onChange={changeMetric}
-      />
-      <div className={s.controlBar}>
-        <CompanyPicker
-          idPrefix="annual"
-          compact={compact}
-          companies={styled.map((r) => ({
-            slug: r.slug,
-            name: r.name,
-            ticker: r.ticker,
-            color: r.color,
-            dash: r.dash,
-            marker: r.marker,
-            actualOnly: Boolean(r.reason),
-          }))}
-          selectedSlugs={selectedSlugs}
-          selectedCount={selected.length}
-          query={query}
-          onQueryChange={setQuery}
-          onToggle={(slug, checked) =>
-            setSelectedSlugs(checked ? [...new Set([...selectedSlugs, slug])] : selectedSlugs.filter((s2) => s2 !== slug))
-          }
-          onToggleAll={toggleAll}
-        />
-        <div className={tabs.tabs} role="tablist" aria-label="長期の比較方法">
-          {tabKeys.map((key) => (
-            <button
-              type="button"
-              className={tabs.tab}
-              key={key}
-              id={"annual-" + key}
-              role="tab"
-              aria-selected={effectiveMode === key}
-              tabIndex={effectiveMode === key ? 0 : -1}
-              aria-controls="annual-panel"
-              onClick={() => setMode(key)}
-              onKeyDown={(event) => {
-                let next: "value" | "index";
-                switch (event.key) {
-                  case "Home":
-                    next = canIndex ? "index" : "value";
-                    break;
-                  case "End":
-                    next = "value";
-                    break;
-                  case "ArrowLeft":
-                  case "ArrowRight":
-                  case "ArrowUp":
-                  case "ArrowDown":
-                    next = canIndex ? (key === "value" ? "index" : "value") : "value";
-                    break;
-                  default:
-                    return;
-                }
-                event.preventDefault();
-                setMode(next);
-                document.getElementById("annual-" + next)?.focus();
-              }}
-            >
-              {key === "value" ? "実数比較" : "増減率比較"}
-            </button>
-          ))}
-        </div>
-        {!canIndex && (
-          <p>
-            {data.baseYear == null
-              ? "全社共通の基準年度がないため、増減率を表示できません。"
-              : "増減率の対象となる企業がないため、実数のみ表示します。"}
-          </p>
-        )}
-      </div>
-
+      {compact ? (
+        <>
+          <div className={s.headingRow}>
+            {metricPicker}
+            {companyPicker}
+          </div>
+          <div className={s.controlBar}>{tablist}</div>
+        </>
+      ) : (
+        <>
+          {metricPicker}
+          <div className={s.controlBar}>
+            {companyPicker}
+            {tablist}
+          </div>
+        </>
+      )}
       <div id="annual-panel" role="tabpanel" aria-labelledby={"annual-" + effectiveMode} data-mode={effectiveMode}>
-        <h2 className={s.metric}>{data.label}</h2>
-        <p>
+        {!compact && <h2 className={s.metric}>{data.label}</h2>}
+        <p className={s.scale}>
           {actual
             ? "連結・年次実績（百万円）"
             : `${data.baseYear}年度＝0%（＋10%は基準年度比1.1倍）`}
         </p>
-        <p>選択{selected.length}社・表示{displayed.length}社</p>
+        {(!compact || selected.length !== displayed.length) && (
+          <p className={s.countLine}>選択{selected.length}社・表示{displayed.length}社</p>
+        )}
 
         {excludedSelected.length > 0 && (
           <p className={s.excludedNote}>
