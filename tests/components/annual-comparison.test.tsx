@@ -18,8 +18,8 @@ it("shows MA by default and switches to annual personnel comparison", () => {
   }
   expect(within(annual).getAllByText("2026年3月期").length).toBeGreaterThan(0);
   expect(within(annual).getAllByText("2025年12月期").length).toBeGreaterThan(0);
-  expect(within(annual).getAllByText("-3,214,887").length).toBeGreaterThan(0);
-  expect(within(annual).getAllByText("-380,873").length).toBeGreaterThan(0);
+  expect(within(annual).getAllByText("3,214,887").length).toBeGreaterThan(0);
+  expect(within(annual).getAllByText("380,873").length).toBeGreaterThan(0);
 
   expect(screen.queryByRole("tab", { name: "実数比較" })).toBeNull();
   expect(screen.queryByRole("tablist", { name: "比較方法" })).toBeNull();
@@ -45,11 +45,11 @@ it("syncs reference year, shows missing as データなし, and renders 12-row f
 
   fireEvent.change(refSelect, { target: { value: "2015" } });
   const sbRow2 = within(getRefTable()).getByRole("row", { name: /ソフトバンク株式会社/ });
-  expect(within(sbRow2).getByText("-175,735")).toBeInTheDocument();
+  expect(within(sbRow2).getByText("175,735")).toBeInTheDocument();
 
   fireEvent.change(refSelect, { target: { value: "2025" } });
   const sbRow3 = within(getRefTable()).getByRole("row", { name: /ソフトバンク株式会社/ });
-  expect(within(sbRow3).getByText("-581,904")).toBeInTheDocument();
+  expect(within(sbRow3).getByText("581,904")).toBeInTheDocument();
 
   fireEvent.click(within(annual).getByText("全期間の人件費（百万円）"));
   const tables = within(annual).getAllByRole("table", { name: "人件費（百万円）" });
@@ -73,42 +73,43 @@ it("keeps the 2015 base when switching value/index, changing reference year, and
   render(<Compare />);
   fireEvent.click(screen.getByRole("radio", { name: "長期比較" }));
 
-  fireEvent.click(screen.getByRole("tab", { name: "指数比較" }));
-  expect(getAnnualPanel()).toHaveTextContent("2015年度＝100。指数110は基準年度より人件費が10%多いことを示します。");
-  expect(within(getAnnualPanel()).getByRole("img").textContent).toContain("100");
+  fireEvent.click(screen.getByRole("tab", { name: "増減率比較" }));
+  expect(getAnnualPanel()).toHaveTextContent("2015年度＝0%。各社の人件費が基準年度から10%増えると+10%、10%減ると-10%です。");
+  expect(within(getAnnualPanel()).getByRole("img").textContent).toContain("0%");
   const refSelect = within(getAnnualPanel()).getByLabelText("参照年度");
   expect(refSelect).toHaveValue("2025");
-  let row = within(getTable("人件費指数（2015年度＝100）", 4)).getByRole("row", { name: /ソフトバンク株式会社/ });
-  expect(within(row).getByText("331.1")).toBeInTheDocument();
+  let row = within(getTable("人件費増減率（2015年度＝0%）", 4)).getByRole("row", { name: /ソフトバンク株式会社/ });
+  expect(within(row).getByText("+231.1%")).toBeInTheDocument();
 
   fireEvent.change(refSelect, { target: { value: "2014" } });
-  row = within(getTable("人件費指数（2015年度＝100）", 4)).getByRole("row", { name: /NTT株式会社/ });
-  expect(within(row).getByText("99.2")).toBeInTheDocument();
+  row = within(getTable("人件費増減率（2015年度＝0%）", 4)).getByRole("row", { name: /NTT株式会社/ });
+  expect(within(row).getByText("-0.8%")).toBeInTheDocument();
 
   const sbCheckbox = within(getAnnualPanel()).getByRole("checkbox", { name: /ソフトバンク株式会社/ });
   fireEvent.click(sbCheckbox);
-  expect(within(getTable("人件費指数（2015年度＝100）", 3)).getByRole("row", { name: /NTT株式会社/ })).toHaveTextContent("99.2");
-  expect(within(getAnnualPanel()).getByRole("img").getAttribute("aria-label")).toMatch(/人件費指数（2015年度＝100）/);
+  expect(within(getTable("人件費増減率（2015年度＝0%）", 3)).getByRole("row", { name: /NTT株式会社/ })).toHaveTextContent("-0.8%");
+  expect(within(getAnnualPanel()).getByRole("img").getAttribute("aria-label")).toMatch(/人件費増減率（2015年度＝0%）/);
 
   fireEvent.click(screen.getByRole("tab", { name: "実額比較" }));
-  expect(getAnnualPanel()).toHaveTextContent("費用は負値で、下ほど金額が大きくなります。");
+  expect(getAnnualPanel()).toHaveTextContent("人件費は正の金額で表示し、上ほど金額が大きくなります。");
   expect(within(getAnnualPanel()).getByRole("img").textContent).toContain("0");
-  expect(within(getTable("人件費（百万円）", 3)).getByRole("row", { name: /NTT株式会社/ })).toHaveTextContent("-2,280,200");
+  expect(within(getTable("人件費（百万円）", 3)).getByRole("row", { name: /NTT株式会社/ })).toHaveTextContent("2,280,200");
 
-  fireEvent.click(screen.getByRole("tab", { name: "指数比較" }));
-  expect(within(getTable("人件費指数（2015年度＝100）", 3)).getByRole("row", { name: /NTT株式会社/ })).toHaveTextContent("99.2");
+  fireEvent.click(screen.getByRole("tab", { name: "増減率比較" }));
+  expect(within(getTable("人件費増減率（2015年度＝0%）", 3)).getByRole("row", { name: /NTT株式会社/ })).toHaveTextContent("-0.8%");
 
-  fireEvent.click(within(getAnnualPanel()).getByText("全期間の人件費指数（2015年度＝100）"));
-  const full = within(getAnnualPanel()).getAllByRole("table", { name: "人件費指数（2015年度＝100）" }).find((t) => t.querySelectorAll("tbody tr").length === 12)!;
+  fireEvent.click(within(getAnnualPanel()).getByText("全期間の人件費増減率（2015年度＝0%）"));
+  const full = within(getAnnualPanel()).getAllByRole("table", { name: "人件費増減率（2015年度＝0%）" }).find((t) => t.querySelectorAll("tbody tr").length === 12)!;
+  expect(within(full).getByRole("row", { name: /2015年度/ })).toHaveTextContent("0%");
   const row2014 = within(full).getByRole("row", { name: /2014年度/ });
-  expect(within(row2014).getByText("99.2")).toBeInTheDocument();
+  expect(within(row2014).getByText("-0.8%")).toBeInTheDocument();
 });
 
 it("moves annual comparison tabs with arrow keys, Home and End without touching MA tabs", () => {
   render(<Compare />);
   fireEvent.click(screen.getByRole("radio", { name: "長期比較" }));
   const valueTab = screen.getByRole("tab", { name: "実額比較" });
-  const indexTab = screen.getByRole("tab", { name: "指数比較" });
+  const indexTab = screen.getByRole("tab", { name: "増減率比較" });
   valueTab.focus();
   fireEvent.keyDown(valueTab, { key: "ArrowRight" });
   expect(indexTab).toHaveFocus();
@@ -150,7 +151,7 @@ it("toggles company selection, keeps catalog colors, and handles empty selection
   fireEvent.click(checkbox(/KDDI株式会社/));
   expect(within(panel).getByRole("img").querySelectorAll("path[stroke]")).toHaveLength(1);
   expect(checkbox(/NTT株式会社/).closest("label")!.style.color).toBe(nttColor);
-  expect(within(getTable("人件費（百万円）", 1)).getByRole("row", { name: /KDDI株式会社/ })).toHaveTextContent("-586,981");
+  expect(within(getTable("人件費（百万円）", 1)).getByRole("row", { name: /KDDI株式会社/ })).toHaveTextContent("586,981");
 });
 
 it("shows company-specific definitions and report links including SoftBank listing documents", () => {
@@ -174,10 +175,10 @@ it("keeps MA and annual selections independent across switching", () => {
   expect(screen.getByLabelText("参照期")).toHaveValue("0");
 
   switchTo("長期比較");
-  fireEvent.click(screen.getByRole("tab", { name: "指数比較" }));
+  fireEvent.click(screen.getByRole("tab", { name: "増減率比較" }));
   fireEvent.click(within(getAnnualPanel()).getByRole("checkbox", { name: /NTT株式会社/ }));
   fireEvent.change(within(getAnnualPanel()).getByLabelText("参照年度"), { target: { value: "2015" } });
-  expect(getTable("人件費指数（2015年度＝100）", 3)).toBeInTheDocument();
+  expect(getTable("人件費増減率（2015年度＝0%）", 3)).toBeInTheDocument();
   expect(screen.queryByRole("heading", { name: "営業利益" })).toBeNull();
 
   switchTo("4期MA比較");
@@ -187,9 +188,9 @@ it("keeps MA and annual selections independent across switching", () => {
   expect(screen.queryByRole("tablist", { name: "長期の比較方法" })).toBeNull();
 
   switchTo("長期比較");
-  expect(screen.getByRole("tab", { name: "指数比較", selected: true })).toBeInTheDocument();
+  expect(screen.getByRole("tab", { name: "増減率比較", selected: true })).toBeInTheDocument();
   expect(within(getAnnualPanel()).getByLabelText("参照年度")).toHaveValue("2015");
-  expect(getTable("人件費指数（2015年度＝100）", 3)).toBeInTheDocument();
+  expect(getTable("人件費増減率（2015年度＝0%）", 3)).toBeInTheDocument();
   expect(screen.queryByRole("tablist", { name: "比較方法" })).toBeNull();
 });
 
@@ -234,7 +235,7 @@ it("keeps years, amounts and select readable in compact layout", () => {
     const panel = getAnnualPanel();
     expect(within(panel).getByRole("img").style.minWidth).toBe("");
     expect(within(panel).getByLabelText("参照年度")).toHaveValue("2025");
-    expect(within(getTable("人件費（百万円）", 4)).getByRole("row", { name: /NTT株式会社/ })).toHaveTextContent("-3,214,887");
+    expect(within(getTable("人件費（百万円）", 4)).getByRole("row", { name: /NTT株式会社/ })).toHaveTextContent("3,214,887");
     fireEvent.click(within(panel).getByRole("img").querySelector("rect")!);
     expect(within(panel).getByLabelText("参照年度")).toHaveValue("2014");
     expect(within(getTable("人件費（百万円）", 4)).getByRole("row", { name: /ソフトバンク株式会社/ })).toHaveTextContent("データなし");

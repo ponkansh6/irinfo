@@ -93,6 +93,7 @@ type AxisText = { text: string; y: number; anchor: "start" | "middle" | "end" };
 function Plot({
   series,
   actual,
+  percent = false,
   guides,
   count,
   compact,
@@ -106,6 +107,7 @@ function Plot({
 }: {
   series: PlotSeries[];
   actual: boolean;
+  percent?: boolean;
   guides: number[];
   count: number;
   compact: boolean;
@@ -118,7 +120,7 @@ function Plot({
   labelAt: (i: number) => AxisText[];
 }) {
   const values = series.flatMap((s) => s.values).filter((v): v is number => v !== null);
-  const baseline = actual ? 0 : 100;
+  const baseline = actual || percent ? 0 : 100;
   const low = values.length ? Math.min(baseline, ...values) : baseline - 1;
   const high = values.length ? Math.max(baseline, ...values) : baseline + 1;
   const step = Math.pow(10, Math.floor(Math.log10(Math.max(1, high - low)))) / 2;
@@ -132,7 +134,7 @@ function Plot({
   ).filter((v) => guides.every((g) => Math.abs(v - g) > (max - min) / 12));
   const labels = [...ticks, ...guides].map((v) => ({
     v,
-    text: (+v.toFixed(2)).toLocaleString("ja-JP"),
+    text: percent ? `${+v.toFixed(2)}%` : (+v.toFixed(2)).toLocaleString("ja-JP"),
   }));
   const left = Math.max(
     compact ? 52 : 68,
@@ -191,7 +193,7 @@ function Plot({
                 y2={y(v)}
                 strokeWidth={v === 0 ? 1.6 : 1}
                 stroke={guides.includes(v) ? "#53647b" : "#d4dce8"}
-                strokeDasharray={!actual && v === 100 ? "5 4" : undefined}
+                strokeDasharray={!actual && v === baseline ? "5 4" : undefined}
               />
               <text x={left - 12} y={y(v) + 5} textAnchor="end">
                 {text}
@@ -326,17 +328,21 @@ export function AnnualChart({
   const actual = mode === "value";
   const series = rows.map((row) => ({
     ...row,
-    values: row.points.map((p) => (actual ? p.value : p.index)),
+    values: row.points.map(({ value, index }) => {
+      if (actual) return value == null ? null : Math.abs(value);
+      return index == null ? null : index - 100;
+    }),
   }));
   const count = years.length;
   const title = actual
     ? "人件費の年次実績（百万円）"
-    : `人件費指数（${baseYear}年度＝100）`;
+    : `人件費増減率（${baseYear}年度＝0%）`;
   return (
     <Plot
       series={series}
       actual={actual}
-      guides={actual ? [0] : [100]}
+      percent={!actual}
+      guides={[0]}
       count={count}
       compact={compact}
       current={current}

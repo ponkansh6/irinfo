@@ -6,7 +6,12 @@ import tabs from "@/components/metric-chart/chart-view-tabs.module.css";
 import { AnnualChart, styleRows, Swatch, useCompact } from "./chart";
 
 const amount = (n: number | null | undefined) =>
-  n == null ? "データなし" : n.toLocaleString("ja-JP");
+  n == null ? "データなし" : Math.abs(n).toLocaleString("ja-JP");
+const change = (index: number | null | undefined) =>
+  index == null ? "データなし" : (index - 100).toLocaleString("ja-JP", {
+    maximumFractionDigits: 1,
+    signDisplay: "exceptZero",
+  }) + "%";
 const shortName = (name: string) => name.replace("株式会社", "");
 const endMonth = (label: string | null | undefined) =>
   label?.match(/(\d+月期)$/)?.[1] ?? "";
@@ -23,7 +28,7 @@ export default function AnnualPanel({ data }: { data: AnnualComparison }) {
   const canIndex = data.baseYear != null;
   const effectiveMode: "value" | "index" = !canIndex ? "value" : mode;
   const actual = effectiveMode === "value";
-  const column = actual ? "人件費（百万円）" : `人件費指数（${data.baseYear}年度＝100）`;
+  const column = actual ? "人件費（百万円）" : `人件費増減率（${data.baseYear}年度＝0%）`;
   const tabKeys = canIndex ? (["value", "index"] as const) : (["value"] as const);
 
   if (!data.rows.length) return <p>比較できる年次データがありません。</p>;
@@ -74,20 +79,20 @@ export default function AnnualPanel({ data }: { data: AnnualComparison }) {
                 document.getElementById("annual-" + next)?.focus();
               }}
             >
-              {key === "value" ? "実額比較" : "指数比較"}
+              {key === "value" ? "実額比較" : "増減率比較"}
             </button>
           ))}
         </div>
-        {!canIndex && <p>全社共通の基準年度がないため、指数を表示できません。</p>}
+        {!canIndex && <p>全社共通の基準年度がないため、増減率を表示できません。</p>}
       </div>
 
       <div id="annual-panel" role="tabpanel" aria-labelledby={"annual-" + effectiveMode} data-mode={effectiveMode}>
-        <p>{actual ? "連結・年次実績（百万円）" : `人件費指数（${data.baseYear}年度＝100）`}</p>
+        <p>{actual ? "連結・年次実績（百万円）" : `人件費増減率（${data.baseYear}年度＝0%）`}</p>
         <p>
           年度は期首の年です。3月決算の3社は4月〜翌3月、楽天は1〜12月です。
           {actual
-            ? "費用は負値で、下ほど金額が大きくなります。"
-            : `${data.baseYear}年度＝100。指数110は基準年度より人件費が10%多いことを示します。`}
+            ? "人件費は正の金額で表示し、上ほど金額が大きくなります。"
+            : `${data.baseYear}年度＝0%。各社の人件費が基準年度から10%増えると+10%、10%減ると-10%です。`}
         </p>
         <p>会社ごとに人件費の定義や範囲が異なります。個別の定義と出典は下で確認できます。</p>
 
@@ -162,7 +167,7 @@ export default function AnnualPanel({ data }: { data: AnnualComparison }) {
                         </th>
                         <td data-label="決算期">{p?.label ?? "—"}</td>
                         <td data-label={column}>
-                          <b>{actual ? amount(p?.value) : (p?.index == null ? "データなし" : p.index.toFixed(1))}</b>
+                          <b>{actual ? amount(p?.value) : change(p?.index)}</b>
                         </td>
                       </tr>
                     );
@@ -195,7 +200,7 @@ export default function AnnualPanel({ data }: { data: AnnualComparison }) {
                           const p = r.points[yi];
                           return (
                             <td key={r.id}>
-                              {actual ? amount(p?.value) : (p?.index == null ? "データなし" : p.index.toFixed(1))}
+                              {actual ? amount(p?.value) : change(p?.index)}
                             </td>
                           );
                         })}
