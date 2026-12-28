@@ -3,10 +3,13 @@ import { it, expect, vi } from "vitest";
 import Compare from "@/app/compare/page";
 import Panel from "@/app/compare/panel";
 import { comparison } from "@/lib/data/ma-comparison";
+const maRegion = () => screen.getByRole("region", { name: "4期MA比較" });
+const maMetric = (name: string) => within(maRegion()).getByRole("radio", { name: (n) => n === name || n === `${name}（実数比較のみ）` });
+const openCompanies = () => fireEvent.click(within(maRegion()).getByText(/企業を選ぶ（\d+社）/));
 
 it("toggles all visible companies", () => {
   render(<Compare />);
-  fireEvent.click(screen.getByText("比較項目を選ぶ"));
+  openCompanies();
   const bulk = screen.getByRole("button", { name: "全削除" });
   fireEvent.click(bulk);
   expect(screen.queryByRole("img")).toBeNull();
@@ -42,6 +45,7 @@ it("distinguishes 13 lines and expands the time axis with a zero baseline", () =
   const rows = Array.from({ length: 13 }, (_, i) => ({
     ...template,
     id: String(i),
+    slug: "company" + i,
     name: "企業" + i,
     points: Array.from({ length: 25 }, (_, k) => ({
       index: 100 - 5 * k,
@@ -49,8 +53,8 @@ it("distinguishes 13 lines and expands the time axis with a zero baseline", () =
     })),
   }));
   render(<Panel rows={rows} />);
-  fireEvent.click(screen.getByText("比較項目を選ぶ"));
-  fireEvent.click(screen.getByText("全追加"));
+  openCompanies();
+fireEvent.click(screen.getByText("全追加"));
   const svg = screen.getByRole("img");
 
   expect(
@@ -70,12 +74,10 @@ it("distinguishes 13 lines and expands the time axis with a zero baseline", () =
 });
 it("searches, switches metric and updates the selected quarter", () => {
   render(<Compare />);
-  fireEvent.click(screen.getByText("比較項目を選ぶ"));
+  openCompanies();
 
-  fireEvent.change(screen.getByLabelText("指標"), {
-    target: { value: "営業費用" },
-  });
-  expect(screen.queryByRole("option", { name: /営業CF/ })).toBeNull();
+  fireEvent.click(maMetric("営業費用"));
+  expect(within(maRegion()).queryByRole("radio", { name: /営業CF/ })).toBeNull();
   expect(screen.getAllByRole("link", { name: / · 営業費用$/ })).toHaveLength(4);
   fireEvent.click(screen.getByText("全削除"));
   fireEvent.change(screen.getByLabelText("企業名・証券コード"), {
@@ -101,7 +103,7 @@ it("fits the mobile chart and synchronizes tapped quarters with the cards", () =
     const chart = screen.getByRole("img");
     expect(chart.style.minWidth).toBe("");
     expect(
-      screen.getByRole("button", { name: "比較項目を選ぶ（4）" }),
+      screen.getByRole("button", { name: "企業を選ぶ（4社）" }),
     ).toBeVisible();
     expect(screen.getByRole("link", { name: /NTT · 営業収益/ })).toBeVisible();
     fireEvent.click(chart.querySelector("rect")!);
@@ -114,10 +116,8 @@ it("fits the mobile chart and synchronizes tapped quarters with the cards", () =
 
 it("switches the comparison to operating income without a separate add action", () => {
   render(<Compare />);
-  fireEvent.click(screen.getByText("比較項目を選ぶ"));
-  fireEvent.change(screen.getByLabelText("指標"), {
-    target: { value: "営業利益" },
-  });
+  openCompanies();
+  fireEvent.click(maMetric("営業利益"));
   const chart = screen.getByRole("img");
   expect(chart).toHaveAccessibleName(
     /NTT株式会社営業利益.*KDDI株式会社営業利益.*ソフトバンク株式会社営業利益/,
@@ -129,12 +129,11 @@ it("switches the comparison to operating income without a separate add action", 
 
 it("restores eligible companies on switching back, excluding manually removed companies", () => {
   render(<Compare />);
-  fireEvent.click(screen.getByText("比較項目を選ぶ"));
+  openCompanies();
   fireEvent.click(screen.getByLabelText("KDDI株式会社"));
-  const metric = screen.getByLabelText("指標");
-  fireEvent.change(metric, { target: { value: "営業利益" } });
+  fireEvent.click(maMetric("営業利益"));
   expect(screen.getByRole("img")).not.toHaveAccessibleName(/楽天|KDDI/);
-  fireEvent.change(metric, { target: { value: "売上高・営業収益" } });
+  fireEvent.click(maMetric("売上高・営業収益"));
   expect(screen.getByRole("img")).toHaveAccessibleName(
     /楽天グループ株式会社売上収益/,
   );
@@ -160,16 +159,13 @@ it("retains the mobile metric when reopening the sheet", () => {
       fireEvent(dialog, new Event("close"));
     };
     const open = () =>
-      fireEvent.click(screen.getByRole("button", { name: /比較項目を選ぶ/ }));
+      fireEvent.click(screen.getByRole("button", { name: /企業を選ぶ/ }));
+    fireEvent.click(maMetric("営業利益"));
     open();
-
-    fireEvent.change(screen.getByLabelText("指標"), {
-      target: { value: "営業利益" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "完了（4）" }));
+    fireEvent.click(screen.getByRole("button", { name: "完了（4社）" }));
     open();
-    expect(screen.getByLabelText("指標")).toHaveValue("営業利益");
-    fireEvent.click(screen.getByRole("button", { name: "完了（4）" }));
+    expect(maMetric("営業利益")).toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "完了（4社）" }));
     expect(screen.getByRole("img")).not.toHaveAccessibleName(/売上|営業収益/);
     expect(screen.getByRole("link", { name: "NTT · 営業利益" })).toBeVisible();
   } finally {
@@ -184,21 +180,17 @@ it("keeps company colors across metric switches and back", () => {
   const colors = () => lines().map((line) => line.getAttribute("stroke"));
   const initial = colors();
   expect(new Set(initial).size).toBe(4);
-  fireEvent.click(screen.getByText("比較項目を選ぶ"));
-  fireEvent.change(screen.getByLabelText("指標"), {
-    target: { value: "営業利益" },
-  });
+  openCompanies();
+  fireEvent.click(maMetric("営業利益"));
   expect(colors()).toEqual([initial[0], initial[2], initial[3]]);
 
-  fireEvent.change(screen.getByLabelText("指標"), {
-    target: { value: "売上高・営業収益" },
-  });
+  fireEvent.click(maMetric("売上高・営業収益"));
   expect(colors()).toEqual(initial);
 });
 
 it("limits bulk changes to search results and clears unavailable companies on full removal", () => {
   render(<Compare />);
-  fireEvent.click(screen.getByText("比較項目を選ぶ"));
+  openCompanies();
   fireEvent.click(screen.getByLabelText("KDDI株式会社"));
   const search = screen.getByLabelText("企業名・証券コード");
   fireEvent.change(search, { target: { value: "9433" } });
@@ -213,10 +205,9 @@ it("limits bulk changes to search results and clears unavailable companies on fu
   fireEvent.change(search, { target: { value: "" } });
   fireEvent.click(screen.getByText("全追加"));
   expect(lines()).toHaveLength(4);
-  const metric = screen.getByLabelText("指標");
-  fireEvent.change(metric, { target: { value: "営業利益" } });
+  fireEvent.click(maMetric("営業利益"));
   fireEvent.click(screen.getByText("全削除"));
-  fireEvent.change(metric, { target: { value: "売上高・営業収益" } });
+  fireEvent.click(maMetric("売上高・営業収益"));
   expect(screen.queryByRole("img")).toBeNull();
 });
 
@@ -300,9 +291,8 @@ it("starts nonnegative amounts at zero and keeps gaps, zero and losses distinct"
 
 it("shows expense methodology, company links and actual amounts alongside indices", () => {
   render(<Compare />);
-  fireEvent.click(screen.getByText("比較項目を選ぶ"));
-  const metric = screen.getByLabelText("指標");
-  fireEvent.change(metric, { target: { value: "営業費用" } });
+  openCompanies();
+fireEvent.click(maMetric("営業費用"));
   expect(screen.getByText(/売上高・営業収益から営業利益を引いた額.*開示額と異なる/)).toBeVisible();
   for (const [name, slug] of [
     ["NTT株式会社", "ntt"],
@@ -329,7 +319,7 @@ it("shows expense methodology, company links and actual amounts alongside indice
   fireEvent.click(screen.getByRole("tab", { name: "指数比較" }));
   expect(rakutenCell()).toHaveTextContent(/^100\.4$/);
 
-  fireEvent.change(metric, { target: { value: "設備投資額" } });
+  fireEvent.click(maMetric("設備投資額"));
   expect(screen.queryByText(/営業利益を引いた額/)).toBeNull();
   const links = screen.getAllByRole("link", { name: / · 設備投資額$/ });
   expect(links).toHaveLength(4);
@@ -340,7 +330,7 @@ it("shows expense methodology, company links and actual amounts alongside indice
 
 it.each(["EBITDA", "EBITDA算出用の減価償却費等"])("%sを4社で比較し定義差を示す", (metric) => {
   render(<Panel rows={comparison()} />);
-  fireEvent.change(screen.getByLabelText("指標"), { target: { value: metric } });
+  fireEvent.click(maMetric(metric));
   for (const name of ["NTT", "楽天", "KDDI", "ソフトバンク"]) {
     expect(screen.getAllByRole("link").some((link) => link.textContent?.includes(name))).toBe(true);
   }
@@ -351,8 +341,8 @@ it("選択指標を見出しに反映し、図と参照期表を同じ指標に�
   render(<Compare />);
   const result = within(screen.getByRole("tabpanel"));
   expect(result.getByRole("heading")).toHaveTextContent("売上高・営業収益");
-  fireEvent.click(screen.getByText("比較項目を選ぶ"));
-  fireEvent.change(screen.getByLabelText("指標"), { target: { value: "営業利益" } });
+  openCompanies();
+  fireEvent.click(maMetric("営業利益"));
   expect(result.getByRole("heading")).toHaveTextContent(/^営業利益$/);
   expect(result.getByRole("img")).toHaveAccessibleName(/NTT株式会社営業利益/);
   expect(result.getByRole("link", { name: /NTT株式会社 · 営業利益/ })).toBeVisible();
@@ -360,7 +350,8 @@ it("選択指標を見出しに反映し、図と参照期表を同じ指標に�
   expect(result.getByRole("heading")).toHaveTextContent(/^営業利益$/);
   expect(result.getByRole("img")).toHaveAccessibleName(/実数（百万円）/);
   fireEvent.click(screen.getByText("全削除"));
-  expect(result.queryByRole("heading")).toBeNull();
+  expect(result.getByRole("heading")).toHaveTextContent(/^営業利益$/);
+  expect(result.getByText("比較する企業を選んでください。")).toBeInTheDocument();
 });
 
 it("比較図が横にはみ出す間だけキーボード操作と案内を提供する", () => {
@@ -393,8 +384,8 @@ it("比較図が横にはみ出す間だけキーボード操作と案内を提�
 
 it("restores actual-only profits unless manually removed", () => {
   render(<Compare />);
-  fireEvent.click(screen.getByText("比較項目を選ぶ"));
-  fireEvent.change(screen.getByLabelText("指標"), { target: { value: "営業利益" } });
+  openCompanies();
+  fireEvent.click(maMetric("営業利益"));
   const tab = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));
   tab("実数比較");
   expect(screen.getByRole("img")).toHaveAccessibleName(/楽天/);
@@ -413,8 +404,8 @@ it("restores actual-only profits unless manually removed", () => {
 
 it("keeps the actual tab reachable for tax expenses", () => {
   render(<Compare />);
-  fireEvent.click(screen.getByText("比較項目を選ぶ"));
-  fireEvent.change(screen.getByLabelText("指標"), { target: { value: "法人税等" } });
+  openCompanies();
+  fireEvent.click(maMetric("法人税等"));
   expect(screen.getByRole("tabpanel")).toHaveTextContent("実数比較で確認できます");
   fireEvent.click(screen.getByRole("tab", { name: "実数比較" }));
   expect(screen.getByRole("img").querySelectorAll("path[stroke]")).toHaveLength(4);
@@ -422,8 +413,8 @@ it("keeps the actual tab reachable for tax expenses", () => {
 
 it("lets users find and select Rakuten from the index tab for actual comparison", () => {
   render(<Compare />);
-  fireEvent.click(screen.getByText("比較項目を選ぶ"));
-  fireEvent.change(screen.getByLabelText("指標"), { target: { value: "営業利益" } });
+  openCompanies();
+  fireEvent.click(maMetric("営業利益"));
   fireEvent.click(screen.getByText("全削除"));
   fireEvent.change(screen.getByLabelText("企業名・証券コード"), {
     target: { value: "4755" },
@@ -435,4 +426,21 @@ it("lets users find and select Rakuten from the index tab for actual comparison"
   fireEvent.click(screen.getByRole("tab", { name: "実数比較" }));
   expect(screen.getByRole("img")).toHaveAccessibleName(/楽天/);
   expect(screen.getByRole("img").querySelectorAll("path[stroke]")).toHaveLength(1);
+});
+
+it("switches to attributable profit in one click with company picker closed", () => {
+  render(<Compare />);
+  fireEvent.click(maMetric("親会社帰属利益"));
+  const panel = within(screen.getByRole("tabpanel"));
+  expect(panel.getByRole("heading")).toHaveTextContent(/^親会社帰属利益$/);
+  expect(panel.getByText("選択4社・表示3社")).toBeInTheDocument();
+  expect(panel.getByText(/楽天グループ（.*）は指数比較の対象外/)).toBeInTheDocument();
+  expect(panel.getByRole("img").getAttribute("aria-label")).not.toContain("楽天");
+  expect(panel.getAllByRole("link", { name: / · .*帰属.*利益$/ }).length).toBeGreaterThanOrEqual(3);
+  fireEvent.click(screen.getByRole("tab", { name: "実数比較" }));
+  expect(panel.getByText("選択4社・表示4社")).toBeInTheDocument();
+  expect(panel.getByRole("img").getAttribute("aria-label")).toContain("楽天");
+  fireEvent.click(maMetric("営業利益"));
+  expect(panel.getByRole("heading")).toHaveTextContent(/^営業利益$/);
+  expect(panel.queryByText(/親会社帰属利益.*対象外/)).toBeNull();
 });

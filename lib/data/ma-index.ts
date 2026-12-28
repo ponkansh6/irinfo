@@ -8,7 +8,7 @@ type Point = { periodId: string; value: number | null };
 export function indexPoints(
   points: readonly Point[],
   start: number,
-  options?: { excludeIfNegativeInPeriod?: boolean },
+  options?: { excludeIfNegativeInPeriod?: boolean; metricLabel?: string },
 ) {
   const values: (number | null)[] = [];
   for (const p of points) {
@@ -27,7 +27,7 @@ export function indexPoints(
     reason: b == null ? "基準データなし"
       : b === 0 ? "基準値がゼロ"
       : b < 0 ? "基準値がマイナス"
-      : hasNegative ? "比較期間中の営業利益の4期MAが赤字" : "",
+      : hasNegative ? `比較期間中の${options?.metricLabel ?? "営業利益"}の4期MAが赤字` : "",
     points: Array.from(values, (value) => {
       if (value == null) return null;
       const index = base === null ? null : (value / base) * 100;

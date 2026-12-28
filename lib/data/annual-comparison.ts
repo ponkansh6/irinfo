@@ -13,6 +13,7 @@ export type AnnualRow = {
   id: string;
   slug: string;
   name: string;
+  ticker?: string;
   note: string;
   reports: [string, string][];
   reportDetails?: readonly AnnualReportDetail[];
@@ -47,6 +48,11 @@ function findAnnual(metric: AnnualMetricKey, entry: CompanyPageEntry): AnnualSer
   if (metric === "personnel") return findPersonnelAnnual(entry);
   return entry.earnings.annualFinancials[metric];
 }
+
+const profitMetricLabels: Partial<Record<AnnualMetricKey, string>> = {
+  operatingIncome: "営業利益",
+  netIncomeAttributableToOwners: "親会社帰属利益",
+};
 
 function amountFor(metric: AnnualMetricKey, value: number): number {
   return metric === "personnel" ? Math.abs(value) : value;
@@ -83,7 +89,7 @@ export function annualComparison(
       const p = s.byYear.get(year);
       if (p?.value == null) return false;
       const a = amountFor(metric, p.value);
-      return metric === "operatingIncome" ? true : a > 0;
+      return profitMetricLabels[metric] ? true : a > 0;
     });
     if (ok) {
       baseYear = year;
@@ -96,15 +102,18 @@ export function annualComparison(
     const hasAny = source.annual.points.some((p) => p.value != null);
     if (!hasAny) continue;
     const baseValue = baseYear == null ? null : source.byYear.get(baseYear)?.value ?? null;
-    const hasNegative = metric === "operatingIncome" && years.some((y) => {
+    const profitLabel = profitMetricLabels[metric];
+    const hasNegative = profitLabel != null && years.some((y) => {
       const v = source.byYear.get(y)?.value;
       return v != null && v < 0;
     });
     let reason: string | undefined;
-    if (metric === "operatingIncome") {
-      if (baseValue == null) reason = "基準年度の営業利益が未開示のため増減率を算出できません";
-      else if (baseValue <= 0) reason = "基準年度の営業利益が0以下のため増減率を算出できません";
-      else if (hasNegative) reason = "比較期間中に営業赤字があるため増減率の対象外です";
+    if (profitLabel) {
+      if (baseValue == null) reason = `基準年度の${profitLabel}が未開示のため増減率を算出できません`;
+      else if (baseValue <= 0) reason = `基準年度の${profitLabel}が0以下のため増減率を算出できません`;
+      else if (hasNegative) reason = metric === "operatingIncome"
+        ? "比較期間中に営業赤字があるため増減率の対象外です"
+        : "比較期間中に親会社帰属損失があるため増減率の対象外です";
     }
 
     const points: AnnualPoint[] = years.map((year) => {
@@ -116,7 +125,7 @@ export function annualComparison(
         baseYear != null &&
         baseValue != null &&
         value != null &&
-        (!reason || metric !== "operatingIncome")
+        !reason
       ) {
         const baseAmount = amountFor(metric, baseValue);
         if (baseAmount > 0) {
@@ -129,6 +138,7 @@ export function annualComparison(
       id: `${source.entry.slug}:${metric}:annual`,
       slug: source.entry.slug,
       name: source.entry.company.name,
+      ticker: source.entry.company.ticker,
       note: source.annual.note,
       reports: source.annual.reports,
       reportDetails: source.annual.reportDetails,

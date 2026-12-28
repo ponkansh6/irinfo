@@ -103,6 +103,9 @@ export function EarningsSummaryView({
     if (item.key === "operatingIncome" && annualFinancials?.operatingIncome) {
       return { ...item, annual: annualFinancials.operatingIncome };
     }
+    if (item.key === "netIncomeAttributableToOwners" && annualFinancials?.netIncomeAttributableToOwners?.points.some((point) => point.value != null)) {
+      return { ...item, annual: annualFinancials.netIncomeAttributableToOwners };
+    }
     return item;
   });
 

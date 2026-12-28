@@ -19,6 +19,7 @@ function inputs(rows: Partial<AnnualFinancialInput>[]): AnnualFinancialInput[] {
     unit: "百万円",
     revenue: 120,
     income: 30,
+    attributableProfit: 10,
     capex: -10,
     ...row,
   }));
@@ -44,15 +45,16 @@ describe("buildAnnualFinancialSeries", () => {
     const result = buildAnnualFinancialSeries({
       ...base,
       inputs: [
-        { periodId: "2020", unit: "億円", revenue: 12, income: 3, capex: -4 },
-        { periodId: "2021", unit: "十億円", revenue: 1.2, income: 0.3, capex: -0.4 },
+        { periodId: "2020", unit: "億円", revenue: 12, income: 8, attributableProfit: -2, capex: -4 },
+        { periodId: "2021", unit: "十億円", revenue: 1.2, income: 0.8, attributableProfit: 0, capex: -0.4 },
       ],
     });
     expect(result.operatingRevenue.points).toEqual([
       { periodId: "2020", label: "2020年3月期", value: 1200 },
       { periodId: "2021", label: "2021年3月期", value: 1200 },
     ]);
-    expect(result.operatingIncome.points.map((p) => p.value)).toEqual([300, 300]);
+    expect(result.operatingIncome.points.map((p) => p.value)).toEqual([800, 800]);
+    expect(result.netIncomeAttributableToOwners.points.map((p) => p.value)).toEqual([-200, 0]);
     expect(result.capitalExpenditures.points.map((p) => p.value)).toEqual([400, 400]);
   });
 
@@ -106,6 +108,9 @@ describe("buildAnnualFinancialSeries", () => {
     expect(() =>
       buildAnnualFinancialSeries({ ...base, inputs: inputs([{ income: Infinity }]) }),
     ).toThrow(/Infinity|非有限|有限/);
+    expect(() =>
+      buildAnnualFinancialSeries({ ...base, inputs: inputs([{ attributableProfit: Number.NaN }]) }),
+    ).toThrow(/NaN|非有限|有限/);
   });
 });
 
@@ -113,8 +118,8 @@ describe("normalizeAnnualFinancialRecords", () => {
   it("converts raw inputs into million-yen records with positive capex", () => {
     expect(
       normalizeAnnualFinancialRecords([
-        { periodId: "2020", unit: "億円", revenue: 12, income: -3, capex: [-4, -2] },
+        { periodId: "2020", unit: "億円", revenue: 12, income: -3, attributableProfit: null, capex: [-4, -2] },
       ]),
-    ).toEqual([{ year: 2020, revenue: 1200, income: -300, capex: 600 }]);
+    ).toEqual([{ year: 2020, revenue: 1200, income: -300, attributableProfit: null, capex: 600 }]);
   });
 });

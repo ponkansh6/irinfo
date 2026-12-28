@@ -139,3 +139,17 @@ describe("Home（企業一覧）", () => {
     ).toHaveAttribute("href", "/companies/rakuten");
   });
 });
+
+it("shows attributable profit annual history with signed values and source, and returns to quarterly", async () => {
+  const { container } = render(await CompanyPage({ params: Promise.resolve({ slug: "rakuten" }) }));
+  const chart = container.querySelector("#netIncomeAttributableToOwners-chart") as HTMLElement;
+  expect(chart).not.toBeNull();
+  fireEvent.click(within(chart).getByRole("tab", { name: "長期" }));
+  expect(within(chart).getByRole("table", { name: /年間推移/ })).toHaveTextContent("2025年12月期");
+  expect(chart).toHaveTextContent("-177,886");
+  expect(chart).toHaveTextContent("有価証券報告書");
+  fireEvent.click(within(chart).getByRole("tab", { name: "四半期" }));
+  expect(within(chart).getByRole("table", { name: /四半期別業績/ })).toBeInTheDocument();
+  fireEvent.click(within(chart).getByRole("tab", { name: "4期MA" }));
+  expect(within(chart).getByRole("table", { name: /4期移動平均/ })).toBeInTheDocument();
+});

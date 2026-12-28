@@ -57,9 +57,7 @@ export function styleRows<T extends { slug: string }>(rows: T[]): Styled<T>[] {
         fallbackColors[(company - companyColors.size) % fallbackColors.length],
       dash: dashes[pattern % dashes.length],
       marker:
-        markers[
-          (pattern + Math.floor(series / dashes.length)) % markers.length
-        ],
+        markers[(pattern + Math.floor(pattern / dashes.length)) % markers.length],
     };
   });
 }

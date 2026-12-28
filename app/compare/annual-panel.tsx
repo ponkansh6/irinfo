@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import {
   annualMetricKeys,
   annualMetricLabels,
+  annualMetricShortLabels,
   type AnnualMetricKey,
 } from "@/lib/data/annual-metrics";
 import type {
@@ -12,6 +13,8 @@ import type {
 import s from "./panel.module.css";
 import tabs from "@/components/metric-chart/chart-view-tabs.module.css";
 import { AnnualChart, styleRows, Swatch, useCompact } from "./chart";
+import MetricPicker from "./metric-picker";
+import CompanyPicker from "./company-picker";
 
 const amount = (n: number | null | undefined) =>
   n == null ? "データなし" : Math.abs(n).toLocaleString("ja-JP");
@@ -35,6 +38,7 @@ export default function AnnualPanel({ datasets }: { datasets: Record<AnnualMetri
   const [selectedSlugs, setSelectedSlugs] = useState<string[]>(() => data.rows.map((r) => r.slug));
   const [mode, setMode] = useState<"value" | "index">("value");
   const [refYear, setRefYear] = useState<number | null>(() => data.years.at(-1) ?? null);
+  const [query, setQuery] = useState("");
 
 
   const selected = styled.filter((r) => selectedSlugs.includes(r.slug));
@@ -49,35 +53,55 @@ export default function AnnualPanel({ datasets }: { datasets: Record<AnnualMetri
   const displayed = actual ? selected : selected.filter((r) => !r.reason);
   const excludedSelected = selected.filter((r) => r.reason);
   const column = actual ? `${data.label}（百万円）` : `${data.label}増減率（${data.baseYear}年度＝0%）`;
-  const tabKeys = canIndex ? (["value", "index"] as const) : (["value"] as const);
+  const tabKeys = canIndex ? (["index", "value"] as const) : (["value"] as const);
 
-  const allChecked = styled.every((r) => selectedSlugs.includes(r.slug));
-  function toggleAll() {
-    setSelectedSlugs(allChecked ? [] : styled.map((r) => r.slug));
+  function toggleAll(visibleSlugs: string[], allChecked: boolean) {
+    if (allChecked) {
+      setSelectedSlugs(query.trim() ? selectedSlugs.filter((slug) => !visibleSlugs.includes(slug)) : []);
+    } else {
+      setSelectedSlugs([...new Set([...selectedSlugs, ...visibleSlugs])]);
+    }
+  }
+  function changeMetric(next: string) {
+    setMetric(next as AnnualMetricKey);
+    setQuery("");
   }
 
   return (
-    <section className={s.panel}>
-      <div className={s.bar} style={{ marginBottom: "1rem" }}>
-        <label>
-          長期比較の指標
-          <select
-            aria-label="長期比較の指標"
-            value={metric}
-            onChange={(e) => setMetric(e.target.value as AnnualMetricKey)}
-            style={{ marginLeft: "0.5rem", padding: "0.25rem 0.5rem" }}
-          >
-            {annualMetricKeys.map((k) => (
-              <option key={k} value={k}>
-                {annualMetricLabels[k]}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-
-      <h2 className={s.metric}>{data.label}</h2>
-      <div className={s.bar}>
+    <section className={s.panel} aria-label="長期比較">
+      <MetricPicker
+        name="annual-metric"
+        value={metric}
+        options={annualMetricKeys.map((key) => ({
+          key,
+          label: annualMetricLabels[key],
+          shortLabel: annualMetricShortLabels[key],
+          actualOnly: datasets[key].baseYear == null || !datasets[key].rows.some((r) => !r.reason),
+        }))}
+        onChange={changeMetric}
+      />
+      <div className={s.controlBar}>
+        <CompanyPicker
+          idPrefix="annual"
+          compact={compact}
+          companies={styled.map((r) => ({
+            slug: r.slug,
+            name: r.name,
+            ticker: r.ticker,
+            color: r.color,
+            dash: r.dash,
+            marker: r.marker,
+            actualOnly: Boolean(r.reason),
+          }))}
+          selectedSlugs={selectedSlugs}
+          selectedCount={selected.length}
+          query={query}
+          onQueryChange={setQuery}
+          onToggle={(slug, checked) =>
+            setSelectedSlugs(checked ? [...new Set([...selectedSlugs, slug])] : selectedSlugs.filter((s2) => s2 !== slug))
+          }
+          onToggleAll={toggleAll}
+        />
         <div className={tabs.tabs} role="tablist" aria-label="長期の比較方法">
           {tabKeys.map((key) => (
             <button
@@ -94,18 +118,16 @@ export default function AnnualPanel({ datasets }: { datasets: Record<AnnualMetri
                 let next: "value" | "index";
                 switch (event.key) {
                   case "Home":
-                    next = "value";
+                    next = canIndex ? "index" : "value";
                     break;
                   case "End":
-                    next = canIndex ? "index" : "value";
+                    next = "value";
                     break;
                   case "ArrowLeft":
                   case "ArrowRight":
                   case "ArrowUp":
                   case "ArrowDown":
-                    next = canIndex
-                      ? key === "value" ? "index" : "value"
-                      : "value";
+                    next = canIndex ? (key === "value" ? "index" : "value") : "value";
                     break;
                   default:
                     return;
@@ -115,7 +137,7 @@ export default function AnnualPanel({ datasets }: { datasets: Record<AnnualMetri
                 document.getElementById("annual-" + next)?.focus();
               }}
             >
-              {key === "value" ? "実額比較" : "増減率比較"}
+              {key === "value" ? "実数比較" : "増減率比較"}
             </button>
           ))}
         </div>
@@ -123,48 +145,26 @@ export default function AnnualPanel({ datasets }: { datasets: Record<AnnualMetri
           <p>
             {data.baseYear == null
               ? "全社共通の基準年度がないため、増減率を表示できません。"
-              : "増減率の対象となる企業がないため、実額のみ表示します。"}
+              : "増減率の対象となる企業がないため、実数のみ表示します。"}
           </p>
         )}
       </div>
 
       <div id="annual-panel" role="tabpanel" aria-labelledby={"annual-" + effectiveMode} data-mode={effectiveMode}>
+        <h2 className={s.metric}>{data.label}</h2>
         <p>
           {actual
             ? "連結・年次実績（百万円）"
             : `${data.baseYear}年度＝0%（＋10%は基準年度比1.1倍）`}
         </p>
-
-        <div className={s.options}>
-          {styled.map((r) => (
-            <label key={r.id} style={{ color: r.color }}>
-              <input
-                type="checkbox"
-                style={{ accentColor: r.color }}
-                checked={selectedSlugs.includes(r.slug)}
-                onChange={(e) =>
-                  setSelectedSlugs(
-                    e.target.checked
-                      ? [...selectedSlugs, r.slug]
-                      : selectedSlugs.filter((slug) => slug !== r.slug),
-                  )
-                }
-              />
-              {" "}<Swatch row={r} /> {compact ? shortName(r.name) : r.name}
-              {r.reason ? <small style={{ marginLeft: "0.25rem", color: "#a13e28" }}>（実額比較のみ）</small> : null}
-            </label>
-          ))}
-          <button type="button" onClick={toggleAll}>
-            {allChecked ? "全削除" : "全追加"}
-          </button>
-        </div>
+        <p>選択{selected.length}社・表示{displayed.length}社</p>
 
         {excludedSelected.length > 0 && (
-          <p style={{ fontSize: "0.9rem", color: "#a13e28", marginTop: "0.5rem" }}>
+          <p className={s.excludedNote}>
             {excludedSelected
               .map((r) => `${shortName(r.name)}（${data.baseYear}年度基準: ${r.reason}）`)
               .join("、")}
-            は増減率比較の対象外（実額比較のみ）です。
+            は増減率比較の対象外（実数比較のみ）です。実数比較で確認できます。
           </p>
         )}
 
@@ -173,9 +173,34 @@ export default function AnnualPanel({ datasets }: { datasets: Record<AnnualMetri
         ) : selected.length === 0 ? (
           <p>比較する企業を選んでください。</p>
         ) : displayed.length === 0 ? (
-          <p>選択中の企業は増減率比較の対象外です。実額比較で確認できます。</p>
+          <p>選択中の企業は増減率比較の対象外です。実数比較で確認できます。</p>
         ) : (
           <>
+            {compact ? (
+              <div className={s.legend}>
+                {displayed.map((r) => (
+                  <span key={r.id}>
+                    <Swatch row={r} />
+                    {shortName(r.name)}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <div className={s.series}>
+                {displayed.map((r, j) => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => setSelectedSlugs(selectedSlugs.filter((slug) => slug !== r.slug))}
+                    aria-label={`${r.name}${data.label}を外す`}
+                  >
+                    <Swatch row={r} />
+                    <span>{j + 1}. {r.name}</span>
+                    <span aria-hidden="true">×</span>
+                  </button>
+                ))}
+              </div>
+            )}
             <AnnualChart
               mode={effectiveMode}
               rows={displayed}
@@ -235,12 +260,12 @@ export default function AnnualPanel({ datasets }: { datasets: Record<AnnualMetri
               </table>
             </div>
             {metric === "operatingExpenses" && (
-              <p style={{ fontSize: "0.9rem", color: "#53647b" }}>
+              <p>
                 ※ 営業費用は「売上高・営業収益 − 営業利益」の算式で算出した差額であり、その他の収益・費用等を含むため、開示される費用合計とは異なる場合があります。
               </p>
             )}
             {metric === "capitalExpenditures" && (
-              <p style={{ fontSize: "0.9rem", color: "#53647b" }}>
+              <p>
                 ※ 設備投資額は有形固定資産および無形資産等の取得による支出で、範囲は会社ごとに異なります（NTTは投資不動産等を含む）。
               </p>
             )}
@@ -307,6 +332,8 @@ export default function AnnualPanel({ datasets }: { datasets: Record<AnnualMetri
             ? "人件費は正の金額で表示し、上ほど金額が大きくなります。"
             : metric === "operatingIncome"
               ? "営業利益は連結営業利益の実績で、営業損失はマイナスで表示します。"
+              : metric === "netIncomeAttributableToOwners"
+                ? "親会社帰属利益は親会社の所有者／株主に帰属する当期利益の実績で、帰属損失はマイナスで表示します。"
               : metric === "operatingExpenses"
                 ? "営業費用は「売上高・営業収益 − 営業利益」の算式による差額です。"
                 : metric === "capitalExpenditures"
@@ -315,8 +342,8 @@ export default function AnnualPanel({ datasets }: { datasets: Record<AnnualMetri
           会社ごとに定義や範囲が異なります。個別の定義と出典は「各社の定義と出典」で確認できます。
           {canIndex
             ? `${data.baseYear}年度＝0%。各社の${data.label}が基準年度から10%増えると+10%、10%減ると-10%です。`
-            : "全社共通の基準年度がない、または増減率の対象企業がないため、実額のみ表示します。"}
-          営業利益の増減率比較では、基準年度が赤字・ゼロまたは比較期間中に営業赤字がある企業は対象外となり、実額のみの比較となります。
+            : "全社共通の基準年度がない、または増減率の対象企業がないため、実数のみ表示します。"}
+          営業利益・親会社帰属利益の増減率比較では、基準年度が赤字・ゼロまたは比較期間中に赤字がある企業は対象外となり、実数のみの比較となります。
           欠測期間は線が途切れ、表では「データなし」と表示されます。
         </p>
       </details>

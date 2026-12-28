@@ -1,9 +1,11 @@
 "use client";
-import { useMemo, useState, useRef } from "react";
+import { useMemo, useState } from "react";
 import type { Row } from "@/lib/data/ma-comparison";
 import s from "./panel.module.css";
 import tabs from "@/components/metric-chart/chart-view-tabs.module.css";
 import { type Mode, Chart, period, styleRows, Swatch, useCompact } from "./chart";
+import MetricPicker from "./metric-picker";
+import CompanyPicker from "./company-picker";
 const amount = (n: number | null | undefined) =>
   n == null ? "データなし" : n.toLocaleString("ja-JP");
 const change = new Intl.NumberFormat("ja-JP", {
@@ -12,35 +14,64 @@ const change = new Intl.NumberFormat("ja-JP", {
   maximumFractionDigits: 1,
 });
 const shortName = (name: string) => name.replace("株式会社", "");
+const metricOrder = [
+  "operatingRevenue",
+  "operatingIncome",
+  "netIncomeAttributableToOwners",
+  "operatingExpenses",
+  "capitalExpenditures",
+  "costOfSales",
+  "sga",
+  "incomeTax",
+  "ebitda",
+  "ebitdaDepreciation",
+];
+const metricShortLabels: Record<string, string> = {
+  operatingRevenue: "売上・収益",
+  operatingIncome: "営業利益",
+  netIncomeAttributableToOwners: "帰属利益",
+  operatingExpenses: "営業費用",
+  capitalExpenditures: "設備投資",
+  costOfSales: "売上原価",
+  sga: "販管費",
+  incomeTax: "法人税等",
+  ebitda: "EBITDA",
+  ebitdaDepreciation: "償却費等",
+};
 export default function Panel({ rows }: { rows: Row[] }) {
   const compact = useCompact();
   const [mode, setMode] = useState<Mode>("index");
   const actual = mode === "value";
-  const sheet = useRef<HTMLDialogElement>(null);
   const valid = useMemo(
     () => styleRows(rows.filter((r) => r.points[0]?.value != null)),
     [rows],
   );
-  const metrics = [...new Set(valid.map((r) => r.metric))];
+  const metricOptions = metricOrder
+    .filter((key) => valid.some((r) => r.key === key))
+    .concat([...new Set(valid.map((r) => r.key))].filter((key) => !metricOrder.includes(key)))
+    .map((key) => ({
+      key,
+      label: valid.find((r) => r.key === key)!.metric,
+      shortLabel: metricShortLabels[key],
+      actualOnly: !valid.some((r) => r.key === key && r.base !== null),
+    }));
+  const initialMetric = metricOptions.some((o) => o.key === "operatingRevenue")
+    ? "operatingRevenue"
+    : metricOptions[0]?.key ?? "";
   const initial = valid
-    .filter((r) => r.metric === metrics[0])
+    .filter((r) => r.key === initialMetric)
     .slice(0, 4)
     .map((r) => r.id);
   const [ids, set] = useState(initial),
-    [metric, choose] = useState(metrics[0]),
+    [metricKey, choose] = useState(initialMetric),
     [unavailable, setUnavailable] = useState<Row[]>([]),
     [query, search] = useState(""),
     [ref, select] = useState<number | null>(null);
+  const metric = metricOptions.find((o) => o.key === metricKey)?.label ?? "";
   const remembered = valid.filter((r) => ids.includes(r.id));
   const selected = remembered.filter((r) => actual || r.base !== null);
   const actualOnly = remembered.filter((r) => r.base === null);
-  const choices = valid.filter(
-    (r) =>
-      r.metric === metric &&
-      (r.name + (r.ticker ?? ""))
-        .toLowerCase()
-        .includes(query.trim().toLowerCase()),
-  );
+  const metricRows = valid.filter((r) => r.key === metricKey);
   const count = Math.max(0, ...selected.map((r) => r.points.length));
   const i = ref === null || ref >= count ? count - 1 : ref;
   const periods = Array.from({ length: count }, (_, k) => k);
@@ -52,9 +83,10 @@ export default function Panel({ rows }: { rows: Row[] }) {
     ),
   );
   if (!valid.length) return <p>比較可能な系列がありません。</p>;
-  const allChecked = choices.every((r) => ids.includes(r.id));
-  function toggleAll() {
-    const visible = new Set(choices.map((r) => r.id));
+  function toggleAll(visibleSlugs: string[], allChecked: boolean) {
+    const visible = new Set(
+      metricRows.filter((r) => visibleSlugs.includes(r.slug)).map((r) => r.id),
+    );
     if (allChecked) {
       set(query.trim() ? ids.filter((id) => !visible.has(id)) : []);
       if (!query.trim()) setUnavailable([]);
@@ -62,15 +94,19 @@ export default function Panel({ rows }: { rows: Row[] }) {
       set([...new Set([...ids, ...visible])]);
     }
   }
+  function toggleCompany(slug: string, checked: boolean) {
+    const row = metricRows.find((r) => r.slug === slug);
+    if (!row) return;
+    set(checked ? [...new Set([...ids, row.id])] : ids.filter((id) => id !== row.id));
+  }
   function changeMetric(next: string) {
     choose(next);
     search("");
-
     const companies = new Map(
       [...remembered, ...unavailable].map((r) => [r.slug, r]),
     );
     const matching = valid.filter(
-      (r) => r.metric === next && companies.has(r.slug),
+      (r) => r.key === next && companies.has(r.slug),
     );
     set(matching.map((r) => r.id));
     setUnavailable(
@@ -82,104 +118,44 @@ export default function Panel({ rows }: { rows: Row[] }) {
   const excludedNames = unavailable
     .filter(
       (company) =>
-        !valid.some((r) => r.slug === company.slug && r.metric === metric),
+        !valid.some((r) => r.slug === company.slug && r.key === metricKey),
     )
     .map((company) => shortName(company.name));
-  const options = (
-    <div className={s.options}>
-      <select
-        aria-label="指標"
-        value={metric}
-        onChange={(e) => changeMetric(e.target.value)}
-      >
-        {metrics.map((m) => (
-          <option key={m} value={m}>
-              {m}{valid.some((r) => r.metric === m && r.base !== null) ? "" : "（実数比較のみ）"}
-            </option>
-        ))}
-      </select>
-      <label className={s.search}>
-        企業名・証券コード
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => search(e.target.value)}
-        />
-      </label>
-      {excludedNames.length > 0 && (
-        <p>
-          {excludedNames.join("、")}
-          はこの指標で比較できません。
-        </p>
-      )}
-      {choices.length ? (
-        <button type="button" onClick={toggleAll}>
-          {allChecked ? "全削除" : "全追加"}
-        </button>
-      ) : (
-        <p>該当する企業がありません</p>
-      )}
-      {query.trim() && choices.length > 0 && (
-        <small>検索結果の{choices.length}社が対象</small>
-      )}
-      {choices.map((r) => (
-        <label key={r.id} style={{ color: r.color }}>
-          <input
-            type="checkbox"
-            style={{ accentColor: r.color }}
-            checked={ids.includes(r.id)}
-            onChange={(e) =>
-              set(
-                e.target.checked
-                  ? [...ids, r.id]
-                  : ids.filter((id) => id !== r.id),
-              )
-            }
-          />{" "}
-          {compact ? shortName(r.name) : r.name}
-          {!actual && r.base === null && "（実数比較のみ）"}
-        </label>
-      ))}
-    </div>
-  );
   return (
-    <section className={s.panel}>
-      <div className={s.bar}>
-        {compact ? (
-          <>
-            <button
-              className={s.primary}
-              onClick={() => sheet.current?.showModal()}
-            >
-              比較項目を選ぶ（{remembered.length}）
-            </button>
-            <dialog ref={sheet} className={s.sheet} aria-label="比較項目を選ぶ">
-              <div className={s.sheetHeader}>
-                <strong>比較項目を選ぶ</strong>
-                <button onClick={() => sheet.current?.close()}>
-                  完了（{remembered.length}）
-                </button>
-              </div>
-              {options}
-            </dialog>
-          </>
-        ) : (
-          <details className={s.pick}>
-            <summary>比較項目を選ぶ</summary>
-            {options}
-          </details>
-        )}
+    <section className={s.panel} aria-label="4期MA比較">
+      <MetricPicker name="ma-metric" value={metricKey} options={metricOptions} onChange={changeMetric} />
+      <div className={s.controlBar}>
+        <CompanyPicker
+          idPrefix="ma"
+          compact={compact}
+          companies={metricRows.map((r) => ({
+            slug: r.slug,
+            name: r.name,
+            ticker: r.ticker,
+            color: r.color,
+            dash: r.dash,
+            marker: r.marker,
+            actualOnly: !actual && r.base === null,
+          }))}
+          selectedSlugs={remembered.map((r) => r.slug)}
+          selectedCount={remembered.length}
+          query={query}
+          onQueryChange={search}
+          onToggle={toggleCompany}
+          onToggleAll={toggleAll}
+          unavailableNames={excludedNames}
+        />
         <div className={tabs.tabs} role="tablist" aria-label="比較方法">
           {(["index", "value"] as const).map((key) => (
             <button
               type="button"
               className={tabs.tab}
               key={key}
-              id={"compare-" + key}
+              id={"ma-" + key}
               role="tab"
               aria-selected={mode === key}
               tabIndex={mode === key ? 0 : -1}
-              aria-controls="compare-panel"
+              aria-controls="ma-panel"
               onClick={() => setMode(key)}
               onKeyDown={(event) => {
                 let next: Mode;
@@ -201,7 +177,7 @@ export default function Panel({ rows }: { rows: Row[] }) {
                 }
                 event.preventDefault();
                 setMode(next);
-                document.getElementById("compare-" + next)?.focus();
+                document.getElementById("ma-" + next)?.focus();
               }}
             >
               {key === "index" ? "指数比較" : "実数比較"}
@@ -210,11 +186,14 @@ export default function Panel({ rows }: { rows: Row[] }) {
         </div>
       </div>
       <div
-        id="compare-panel"
+        id="ma-panel"
         role="tabpanel"
-        aria-labelledby={"compare-" + mode}
+        aria-labelledby={"ma-" + mode}
         data-mode={mode}
       >
+        <h2 className={s.metric}>{metric}</h2>
+        <p>{actual ? "4期移動平均（百万円）" : "2024年1〜3月＝100（指数110は＋10%）"}</p>
+        <p>選択{remembered.length}社・表示{selected.length}社</p>
         {actualOnly.length > 0 && (
           <p>
             {actual
@@ -227,12 +206,6 @@ export default function Panel({ rows }: { rows: Row[] }) {
         )}
         {count ? (
           <>
-            <h2 className={s.metric}>{metric}</h2>
-            <p>
-              {actual
-                ? "4期移動平均（百万円）"
-                : "2024年1〜3月＝100（指数110は＋10%）"}
-            </p>
             {compact ? (
               <div className={s.legend}>
                 {selected.map((r) => (
@@ -398,13 +371,15 @@ export default function Panel({ rows }: { rows: Row[] }) {
               ))}
             </details>
           </>
-        ) : actualOnly.length ? null : (
-          <p>「比較項目を選ぶ」から企業と指標を追加してください。</p>
+        ) : remembered.length === 0 ? (
+          <p>比較する企業を選んでください。</p>
+        ) : (
+          <p>選択中の企業は指数比較の対象外です。実数比較で確認できます。</p>
         )}
       </div>
       <details>
         <summary>比較対象について</summary>
-        <p>基準期の4期MAが正で、営業利益については比較期間中に赤字の4期MAがない企業を指数比較に表示します。それ以外は実数比較のみに表示します。基準期が欠測の系列は表示しません。</p>
+        <p>基準期の4期MAが正で、営業利益・親会社帰属利益については比較期間中に赤字の4期MAがない企業を指数比較に表示します。それ以外は実数比較のみに表示します。基準期が欠測の系列は表示しません。</p>
         {rows
           .filter((r) => r.reason)
           .map((r) => (

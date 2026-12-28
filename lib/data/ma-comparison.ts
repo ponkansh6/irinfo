@@ -47,8 +47,8 @@ export function comparison(entries = companyPageEntries) {
           ...indexPoints(
             points,
             fiscalStart,
-            key === "operatingIncome"
-              ? { excludeIfNegativeInPeriod: true }
+            key === "operatingIncome" || key === "netIncomeAttributableToOwners"
+              ? { excludeIfNegativeInPeriod: true, metricLabel: metrics[key] }
               : undefined,
           ),
           sources: [

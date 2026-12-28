@@ -208,3 +208,26 @@ it("passes operatingIncome negative-period exclusion through comparison()", () =
     expect(bySlug.get(slug)!.reason).toBe("");
   }
 });
+
+
+it("excludes attributable-profit MA index after a mid-period loss, with metric name in reason", () => {
+  const pts = (values: (number | null)[]) => values.map((value, i) => ({ periodId: "fy2024-q" + (i + 1), value }));
+  const loss = indexPoints(pts([100, -10, 120]), 1, { excludeIfNegativeInPeriod: true, metricLabel: "親会社帰属利益" });
+  expect(loss.base).toBeNull();
+  expect(loss.reason).toContain("親会社帰属利益");
+  expect(loss.points.map((p) => p?.value)).toEqual([100, -10, 120]);
+  expect(loss.points.every((p) => p?.index === null)).toBe(true);
+  // negative only before the base period does not exclude
+  const preBase = indexPoints(
+    [{ periodId: "fy2023-q4", value: -50 }, ...pts([100, 110])],
+    1,
+    { excludeIfNegativeInPeriod: true, metricLabel: "親会社帰属利益" },
+  );
+  expect(preBase.base).toBe(100);
+  // without the flag (other metrics) a loss keeps its index
+  expect(indexPoints(pts([100, -10]), 1).points[1]?.index).toBe(-10);
+  const rows = comparison();
+  expect(rows.find((r) => r.id === "rakuten:netIncomeAttributableToOwners")?.base).toBeNull();
+  expect(rows.find((r) => r.id === "rakuten:netIncomeAttributableToOwners")?.reason).toMatch(/親会社帰属利益|基準値/);
+  expect(rows.find((r) => r.id === "ntt:netIncomeAttributableToOwners")?.base).not.toBeNull();
+});

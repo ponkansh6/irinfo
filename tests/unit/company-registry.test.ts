@@ -116,13 +116,13 @@ describe("companyPageEntries", () => {
     expect(softbank.earnings.description.methodology).toContain("Q1が累計値");
   });
 
-  it("4社の長期年次財務4系列を一次資料どおりに保持する", () => {
+  it("4社の長期年次財務5系列を一次資料どおりに保持する", () => {
     const bySlug = new Map(companyPageEntries.map((e) => [e.slug, e.earnings.annualFinancials]));
-    const seriesOf = (slug: string, key: "operatingRevenue" | "operatingIncome" | "operatingExpenses" | "capitalExpenditures") =>
+    const seriesOf = (slug: string, key: "operatingRevenue" | "operatingIncome" | "netIncomeAttributableToOwners" | "operatingExpenses" | "capitalExpenditures") =>
       bySlug.get(slug)![key];
 
     for (const slug of ["ntt", "rakuten", "kddi", "softbank"]) {
-      for (const key of ["operatingRevenue", "operatingIncome", "operatingExpenses", "capitalExpenditures"] as const) {
+      for (const key of ["operatingRevenue", "operatingIncome", "netIncomeAttributableToOwners", "operatingExpenses", "capitalExpenditures"] as const) {
         const s = seriesOf(slug, key);
         expect(s.points).toHaveLength(12);
         expect(s.retrievedAt).toBe("2026-12-28");
@@ -134,6 +134,11 @@ describe("companyPageEntries", () => {
       }
     }
 
+
+    expect(seriesOf("ntt", "netIncomeAttributableToOwners").points.map((p) => p.value)).toEqual([518066, 737738, 800129, 909695, 854561, 855306, 916181, 1181083, 1213116, 1279521, 1000016, 1037032]);
+    expect(seriesOf("rakuten", "netIncomeAttributableToOwners").points.map((p) => p.value)).toEqual([70614, 44436, 38429, 110585, 142282, -31888, -114199, -133828, -377217, -339473, -162442, -177886]);
+    expect(seriesOf("kddi", "netIncomeAttributableToOwners").points.map((p) => p.value)).toEqual([395805, 494465, 546658, 572528, 617669, 639767, 651496, 672486, 651391, 600281, 655416, 707112]);
+    expect(seriesOf("softbank", "netIncomeAttributableToOwners").points.map((p) => p.value)).toEqual([null, 399520, 441189, 400749, 462455, 473135, 491287, 517517, 531366, 489074, 526133, 550759]);
     expect(seriesOf("ntt", "operatingRevenue").points[0]).toMatchObject({ periodId: "2015", label: "2015年3月期", value: 11095317 });
     expect(seriesOf("ntt", "operatingRevenue").points[11]).toMatchObject({ periodId: "2026", label: "2026年3月期", value: 14409121 });
     expect(seriesOf("ntt", "operatingIncome").points[11]?.value).toBe(1706221);

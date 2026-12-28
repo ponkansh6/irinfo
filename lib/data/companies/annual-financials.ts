@@ -7,6 +7,7 @@ import type {
 export const annualFinancialKeys = [
   "operatingRevenue",
   "operatingIncome",
+  "netIncomeAttributableToOwners",
   "operatingExpenses",
   "capitalExpenditures",
 ] as const;
@@ -20,6 +21,7 @@ export type AnnualFinancialInput = {
   unit?: AnnualFinancialUnit;
   revenue: number | null;
   income: number | null;
+  attributableProfit: number | null;
   capex: number | readonly (number | null)[] | null;
 };
 
@@ -27,6 +29,7 @@ export type AnnualFinancialRecord = {
   year: number;
   revenue: number | null;
   income: number | null;
+  attributableProfit: number | null;
   capex: number | null;
 };
 
@@ -110,6 +113,7 @@ export function normalizeAnnualFinancialRecords(
       year,
       revenue: convert(input.revenue, unit, `売上高 ${tag}`),
       income: convert(input.income, unit, `営業利益 ${tag}`),
+      attributableProfit: convert(input.attributableProfit, unit, `親会社帰属利益 ${tag}`),
       capex: normalizeCapex(input.capex, unit, `設備投資額 ${tag}`),
     });
   }
@@ -164,6 +168,11 @@ export function buildAnnualFinancialSeries(config: {
       ...base,
       points: pointsOf((r) => r.income),
     },
+    netIncomeAttributableToOwners: {
+      ...base,
+      note: `${config.note ?? ""} 親会社帰属利益は親会社の所有者／株主に帰属する当期利益で、損失はマイナスで表示します。`,
+      points: pointsOf((r) => r.attributableProfit),
+    },
     operatingExpenses: {
       ...base,
       note: `${config.note ?? ""} 営業費用は同じ決算期の売上高・営業収益から営業利益を引いた差額で、その他の収益・費用等を含むため各社の開示費用合計と異なる場合があります。`,
@@ -195,15 +204,17 @@ function fromColumns(
   endMonth: 3 | 12,
   revenues: readonly (number | null)[],
   incomes: readonly (number | null)[],
+  attributableProfits: readonly (number | null)[],
   capex: readonly (number | null)[],
 ): AnnualFinancialInput[] {
-  const length = Math.max(revenues.length, incomes.length, capex.length);
+  const length = Math.max(revenues.length, incomes.length, attributableProfits.length, capex.length);
   const start = endMonth === 3 ? 2015 : 2014;
   return Array.from({ length }, (_, index) => ({
     periodId: String(start + index),
     unit: "百万円",
     revenue: revenues[index] ?? null,
     income: incomes[index] ?? null,
+    attributableProfit: attributableProfits[index] ?? null,
     capex: capex[index] === null || capex[index] === undefined
       ? null
       : -capex[index]!,
@@ -256,9 +267,10 @@ function company(config: {
   reports: [string, string][];
   revenues: readonly (number | null)[];
   incomes: readonly (number | null)[];
+  attributableProfits: readonly (number | null)[];
   capex: readonly (number | null)[];
 }): CompanyAnnualFinancials {
-  const inputs = fromColumns(config.endMonth, config.revenues, config.incomes, config.capex);
+  const inputs = fromColumns(config.endMonth, config.revenues, config.incomes, config.attributableProfits, config.capex);
   return {
     slug: config.slug,
     revenueLabel: config.revenueLabel,
@@ -287,22 +299,24 @@ export const annualFinancialsBySlug: Readonly<Record<string, CompanyAnnualFinanc
     slug: "ntt",
     endMonth: 3,
     revenueLabel: "営業収益",
-    note: "連結営業収益・営業利益。2018年3月期までは米国基準、2019年3月期からIFRS。",
+    note: "連結営業収益・営業利益・親会社帰属利益。2018年3月期までは米国基準（帰属利益は「当社に帰属する当期純利益」）、2019年3月期からIFRS。",
     capexNote: "設備投資は有形固定資産・無形資産及び投資不動産の取得による支出（米国基準期は有形＋無形、投資不動産の独立掲記なし。IFRS期は合算1行表示）。",
     reports: nttReports,
     revenues: [11095317, 11540997, 11391016, 11799587, 11879842, 11899415, 11943966, 12156447, 13136194, 13374569, 13704727, 14409121],
     incomes: [1084566, 1348149, 1539789, 1642843, 1693833, 1562151, 1671391, 1768593, 1828986, 1922910, 1649571, 1706221],
+    attributableProfits: [518066, 737738, 800129, 909695, 854561, 855306, 916181, 1181083, 1213116, 1279521, 1000016, 1037032],
     capex: [1803126, 1637546, 1701807, 1710722, 1672350, 1856351, 1795430, 1758045, 1851879, 2084004, 2132292, 2255732],
   }),
   rakuten: company({
     slug: "rakuten",
     endMonth: 12,
     revenueLabel: "売上収益",
-    note: "IFRSの連結売上収益・営業利益。2020〜2023年12月期は営業赤字。",
+    note: "IFRSの連結売上収益・営業利益・親会社帰属利益。2019〜2025年12月期は親会社帰属損失。",
     capexNote: "設備投資は有形固定資産＋無形資産の取得による支出。",
     reports: rakutenReports,
     revenues: [598565, 713555, 781916, 944474, 1101480, 1263932, 1455538, 1681757, 1920894, 2071315, 2279233, 2496575],
     incomes: [106397, 94689, 78512, 149344, 170425, 72745, -93849, -194726, -371612, -212857, 52975, 14382],
+    attributableProfits: [70614, 44436, 38429, 110585, 142282, -31888, -114199, -133828, -377217, -339473, -162442, -177886],
     capex: [36742, 54248, 54982, 78498, 87582, 207238, 385074, 410641, 435218, 351157, 243237, 205968],
   }),
   kddi: company({
@@ -314,17 +328,19 @@ export const annualFinancialsBySlug: Readonly<Record<string, CompanyAnnualFinanc
     reports: kddiReports,
     revenues: [4270094, 4466135, 4748259, 5041978, 5080353, 5237221, 5312599, 5446708, 5630024, 5699724, 5835525, 6071915],
     incomes: [665719, 833358, 912976, 962793, 1013729, 1025237, 1037395, 1060592, 1046991, 912031, 1087468, 1099125],
+    attributableProfits: [395805, 494465, 546658, 572528, 617669, 639767, 651496, 672486, 651391, 600281, 655416, 707112],
     capex: [671582, 535800, 519572, 560878, 602138, 619304, 624636, 675567, 634125, 749530, 682931, 679006],
   }),
   softbank: company({
     slug: "softbank",
     endMonth: 3,
     revenueLabel: "売上高",
-    note: "ソフトバンク株式会社のIFRS連結値。2015年3月期は連結財務諸表が開示されておらず欠測。2019年3月期以降はZホールディングス統合の遡及修正後。",
+    note: "ソフトバンク株式会社のIFRS連結値。2015年3月期は連結財務諸表が開示されておらず欠測。2019年3月期以降はZホールディングス統合の遡及修正後。2022年3月期の営業利益・親会社帰属利益は既存系列の採用版（共通支配下取引の遡及修正前）に統一。",
     capexNote: "設備投資は「有形固定資産及び無形資産の取得による支出」の合算行（長期前払費用の取得支出を含む）。",
     reports: softbankReports,
     revenues: [null, 3410595, 3483056, 3582635, 4656815, 4861247, 5205537, 5690606, 5911999, 6084002, 6544349, 7038680],
     incomes: [null, 644046, 678659, 637933, 818188, 911725, 970770, 985746, 1060168, 876068, 989016, 1042576],
+    attributableProfits: [null, 399520, 441189, 400749, 462455, 473135, 491287, 517517, 531366, 489074, 526133, 550759],
     capex: [null, 450823, 376047, 643730, 453363, 431783, 479522, 709092, 609222, 554074, 746657, 570465],
   }),
 };

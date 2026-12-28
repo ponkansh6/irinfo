@@ -216,7 +216,7 @@ import { annualComparison } from "@/lib/data/annual-comparison";
 function syntheticEntries(
   startYear: number,
   fiscalStart: 1 | 4,
-  data: Record<string, { revenue: (number | null)[]; income: (number | null)[]; capex: (number | null)[] }>,
+  data: Record<string, { revenue: (number | null)[]; income: (number | null)[]; capex: (number | null)[]; attributable?: (number | null)[] }>,
 ) {
   return Object.entries(data).map(([slug, values]) => ({
     fiscalStart,
@@ -239,6 +239,14 @@ function syntheticEntries(
         operatingIncome: {
           note: "income", reports: [], retrievedAt: "2026-12-28",
           points: values.income.map((v, i) => ({
+            periodId: String(startYear + i),
+            label: `${startYear + i}年${fiscalStart === 4 ? 3 : 12}月期`,
+            value: v,
+          })),
+        },
+        netIncomeAttributableToOwners: {
+          note: "attributable", reports: [], retrievedAt: "2026-12-28",
+          points: (values.attributable ?? values.income).map((v, i) => ({
             periodId: String(startYear + i),
             label: `${startYear + i}年${fiscalStart === 4 ? 3 : 12}月期`,
             value: v,
@@ -337,4 +345,39 @@ it("checks real 2025-year comparison values and expenses formula", () => {
   expect(bySlug(income).get("ntt")!.points[11]).toMatchObject({ year: 2025, value: 1706221 });
   expect(bySlug(expenses).get("ntt")!.points[11]).toMatchObject({ year: 2025, value: 12702900 });
   expect(bySlug(capex).get("rakuten")!.points[11]).toMatchObject({ year: 2025, value: 205968 });
+});
+
+
+it("excludes attributable-profit ratio for any loss year and keeps signed actuals", () => {
+  const entries = syntheticEntries(2020, 4, {
+    a: { revenue: [100, 100, 100], income: [10, 10, 10], capex: [1, 1, 1], attributable: [100, -1, 120] },
+    b: { revenue: [100, 100, 100], income: [10, 10, 10], capex: [1, 1, 1], attributable: [100, 0, 110] },
+    c: { revenue: [100, 100, 100], income: [10, 10, 10], capex: [1, 1, 1], attributable: [100, null, 90] },
+  });
+  const result = annualComparison("netIncomeAttributableToOwners", entries);
+  expect(result.baseYear).toBe(2019);
+  const bySlug = new Map(result.rows.map((r) => [r.slug, r]));
+  expect(bySlug.get("a")!.points.map((p) => p.value)).toEqual([100, -1, 120]);
+  expect(bySlug.get("a")!.points.map((p) => p.index)).toEqual([null, null, null]);
+  expect(bySlug.get("a")!.reason).toContain("親会社帰属損失");
+  expect(bySlug.get("b")!.points[0]?.index).toBe(100);
+  expect(bySlug.get("b")!.points[1]?.index).toBe(0);
+  expect(bySlug.get("b")!.points[2]?.index).toBeCloseTo(110, 8);
+  expect(bySlug.get("c")!.points[0]?.index).toBe(100);
+  expect(bySlug.get("c")!.points[1]?.index).toBeNull();
+  expect(bySlug.get("c")!.points[2]?.index).toBeCloseTo(90, 8);
+  expect(bySlug.get("b")!.ticker).toBe("0001");
+});
+
+it("keeps real attributable comparison excluding Rakuten with loss reason", () => {
+  const result = annualComparison("netIncomeAttributableToOwners");
+  expect(result.label).toBe("親会社帰属利益");
+  expect(result.baseYear).toBe(2015);
+  const bySlug = new Map(result.rows.map((r) => [r.slug, r]));
+  expect(bySlug.get("rakuten")!.points[11]?.value).toBe(-177886);
+  expect(bySlug.get("rakuten")!.points.every((p) => p.index === null)).toBe(true);
+  expect(bySlug.get("rakuten")!.reason).toContain("親会社帰属損失");
+  expect(bySlug.get("ntt")!.points[1]?.index).toBe(100);
+  expect(bySlug.get("softbank")!.points[0]?.value).toBeNull();
+  expect(bySlug.get("softbank")!.points[7]?.value).toBe(517517);
 });
