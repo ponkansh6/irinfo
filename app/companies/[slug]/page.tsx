@@ -73,7 +73,7 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
           企業一覧に戻る
         </a>
         <a className="compareLink" href="/compare">
-          各社の4期MAを比較 <span aria-hidden="true">→</span>
+          各社の4期MA・長期推移を比較 <span aria-hidden="true">→</span>
         </a>
       </nav>
       <div className="pageHeader">

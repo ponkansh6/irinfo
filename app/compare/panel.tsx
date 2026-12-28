@@ -1,9 +1,9 @@
 "use client";
-import { useMemo, useState, useRef, useSyncExternalStore } from "react";
+import { useMemo, useState, useRef } from "react";
 import type { Row } from "@/lib/data/ma-comparison";
 import s from "./panel.module.css";
 import tabs from "@/components/metric-chart/chart-view-tabs.module.css";
-import { type Mode, Chart, period, styleRows, Swatch } from "./chart";
+import { type Mode, Chart, period, styleRows, Swatch, useCompact } from "./chart";
 const amount = (n: number | null | undefined) =>
   n == null ? "データなし" : n.toLocaleString("ja-JP");
 const change = new Intl.NumberFormat("ja-JP", {
@@ -12,18 +12,8 @@ const change = new Intl.NumberFormat("ja-JP", {
   maximumFractionDigits: 1,
 });
 const shortName = (name: string) => name.replace("株式会社", "");
-const mobileQuery = "(max-width: 760px)";
-function subscribe(listener: () => void) {
-  const media = window.matchMedia?.(mobileQuery);
-  media?.addEventListener("change", listener);
-  return () => media?.removeEventListener("change", listener);
-}
 export default function Panel({ rows }: { rows: Row[] }) {
-  const compact = useSyncExternalStore(
-    subscribe,
-    () => window.matchMedia?.(mobileQuery).matches ?? false,
-    () => false,
-  );
+  const compact = useCompact();
   const [mode, setMode] = useState<Mode>("index");
   const actual = mode === "value";
   const sheet = useRef<HTMLDialogElement>(null);

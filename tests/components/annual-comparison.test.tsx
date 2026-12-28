@@ -1,0 +1,254 @@
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { it, expect, vi } from "vitest";
+import Compare from "@/app/compare/page";
+
+it("shows MA by default and switches to annual personnel comparison", () => {
+  render(<Compare />);
+
+  expect(screen.getByRole("heading", { name: "売上高・営業収益" })).toBeInTheDocument();
+  expect(screen.getByRole("tab", { name: "指数比較", selected: true })).toBeInTheDocument();
+  expect(screen.getByRole("tablist", { name: "比較方法" })).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("radio", { name: "長期比較" }));
+
+  expect(screen.getByRole("heading", { name: "人件費" })).toBeInTheDocument();
+  const annual = screen.getByRole("tabpanel", { name: "実額比較" });
+  for (const name of ["NTT株式会社", "楽天グループ株式会社", "KDDI株式会社", "ソフトバンク株式会社"]) {
+    expect(within(annual).getAllByText(name).length).toBeGreaterThan(0);
+  }
+  expect(within(annual).getAllByText("2026年3月期").length).toBeGreaterThan(0);
+  expect(within(annual).getAllByText("2025年12月期").length).toBeGreaterThan(0);
+  expect(within(annual).getAllByText("-3,214,887").length).toBeGreaterThan(0);
+  expect(within(annual).getAllByText("-380,873").length).toBeGreaterThan(0);
+
+  expect(screen.queryByRole("tab", { name: "実数比較" })).toBeNull();
+  expect(screen.queryByRole("tablist", { name: "比較方法" })).toBeNull();
+  expect(screen.getByRole("tablist", { name: "長期の比較方法" })).toBeInTheDocument();
+  expect(screen.getByRole("tab", { name: "実額比較", selected: true })).toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: "売上高・営業収益" })).toBeNull();
+});
+
+it("syncs reference year, shows missing as データなし, and renders 12-row full table", () => {
+  render(<Compare />);
+  fireEvent.click(screen.getByRole("radio", { name: "長期比較" }));
+  const annual = screen.getByRole("tabpanel", { name: "実額比較" });
+
+  const refSelect = within(annual).getByLabelText("参照年度");
+  expect(refSelect).toHaveValue("2025");
+
+  const getRefTable = () => within(annual).getAllByRole("table", { name: "人件費（百万円）" }).find((t) => t.querySelectorAll("tbody tr").length === 4)!;
+
+  fireEvent.change(refSelect, { target: { value: "2014" } });
+  const sbRow = within(getRefTable()).getByRole("row", { name: /ソフトバンク株式会社/ });
+  expect(within(sbRow).getByText("データなし")).toBeInTheDocument();
+  expect(within(sbRow).getByText("2015年3月期")).toBeInTheDocument();
+
+  fireEvent.change(refSelect, { target: { value: "2015" } });
+  const sbRow2 = within(getRefTable()).getByRole("row", { name: /ソフトバンク株式会社/ });
+  expect(within(sbRow2).getByText("-175,735")).toBeInTheDocument();
+
+  fireEvent.change(refSelect, { target: { value: "2025" } });
+  const sbRow3 = within(getRefTable()).getByRole("row", { name: /ソフトバンク株式会社/ });
+  expect(within(sbRow3).getByText("-581,904")).toBeInTheDocument();
+
+  fireEvent.click(within(annual).getByText("全期間の人件費（百万円）"));
+  const tables = within(annual).getAllByRole("table", { name: "人件費（百万円）" });
+  const full = tables.find((t) => t.querySelectorAll("tbody tr").length === 12)!;
+  expect(full).toBeTruthy();
+  expect(full.querySelectorAll("tbody tr")).toHaveLength(12);
+
+  const chart = within(annual).getByRole("img", { name: /人件費の年次実績/ });
+  const groups = Array.from(chart.querySelectorAll("g")).filter((g) => g.querySelector("path[stroke]"));
+  const sbGroup = groups[groups.length - 1];
+  expect(sbGroup.querySelectorAll("path[transform]")).toHaveLength(11);
+});
+
+const getAnnualPanel = () => screen.getByRole("tabpanel");
+const getTable = (caption: string, bodyRows: number) =>
+  within(getAnnualPanel())
+    .getAllByRole("table", { name: caption })
+    .find((t) => t.querySelectorAll("tbody tr").length === bodyRows)!;
+
+it("keeps the 2015 base when switching value/index, changing reference year, and removing a company", () => {
+  render(<Compare />);
+  fireEvent.click(screen.getByRole("radio", { name: "長期比較" }));
+
+  fireEvent.click(screen.getByRole("tab", { name: "指数比較" }));
+  expect(getAnnualPanel()).toHaveTextContent("2015年度＝100。指数110は基準年度より人件費が10%多いことを示します。");
+  expect(within(getAnnualPanel()).getByRole("img").textContent).toContain("100");
+  const refSelect = within(getAnnualPanel()).getByLabelText("参照年度");
+  expect(refSelect).toHaveValue("2025");
+  let row = within(getTable("人件費指数（2015年度＝100）", 4)).getByRole("row", { name: /ソフトバンク株式会社/ });
+  expect(within(row).getByText("331.1")).toBeInTheDocument();
+
+  fireEvent.change(refSelect, { target: { value: "2014" } });
+  row = within(getTable("人件費指数（2015年度＝100）", 4)).getByRole("row", { name: /NTT株式会社/ });
+  expect(within(row).getByText("99.2")).toBeInTheDocument();
+
+  const sbCheckbox = within(getAnnualPanel()).getByRole("checkbox", { name: /ソフトバンク株式会社/ });
+  fireEvent.click(sbCheckbox);
+  expect(within(getTable("人件費指数（2015年度＝100）", 3)).getByRole("row", { name: /NTT株式会社/ })).toHaveTextContent("99.2");
+  expect(within(getAnnualPanel()).getByRole("img").getAttribute("aria-label")).toMatch(/人件費指数（2015年度＝100）/);
+
+  fireEvent.click(screen.getByRole("tab", { name: "実額比較" }));
+  expect(getAnnualPanel()).toHaveTextContent("費用は負値で、下ほど金額が大きくなります。");
+  expect(within(getAnnualPanel()).getByRole("img").textContent).toContain("0");
+  expect(within(getTable("人件費（百万円）", 3)).getByRole("row", { name: /NTT株式会社/ })).toHaveTextContent("-2,280,200");
+
+  fireEvent.click(screen.getByRole("tab", { name: "指数比較" }));
+  expect(within(getTable("人件費指数（2015年度＝100）", 3)).getByRole("row", { name: /NTT株式会社/ })).toHaveTextContent("99.2");
+
+  fireEvent.click(within(getAnnualPanel()).getByText("全期間の人件費指数（2015年度＝100）"));
+  const full = within(getAnnualPanel()).getAllByRole("table", { name: "人件費指数（2015年度＝100）" }).find((t) => t.querySelectorAll("tbody tr").length === 12)!;
+  const row2014 = within(full).getByRole("row", { name: /2014年度/ });
+  expect(within(row2014).getByText("99.2")).toBeInTheDocument();
+});
+
+it("moves annual comparison tabs with arrow keys, Home and End without touching MA tabs", () => {
+  render(<Compare />);
+  fireEvent.click(screen.getByRole("radio", { name: "長期比較" }));
+  const valueTab = screen.getByRole("tab", { name: "実額比較" });
+  const indexTab = screen.getByRole("tab", { name: "指数比較" });
+  valueTab.focus();
+  fireEvent.keyDown(valueTab, { key: "ArrowRight" });
+  expect(indexTab).toHaveFocus();
+  expect(indexTab).toHaveAttribute("aria-selected", "true");
+  expect(getAnnualPanel()).toHaveAttribute("aria-labelledby", "annual-index");
+  fireEvent.keyDown(indexTab, { key: "ArrowLeft" });
+  expect(valueTab).toHaveFocus();
+  expect(valueTab).toHaveAttribute("aria-selected", "true");
+  fireEvent.keyDown(valueTab, { key: "End" });
+  expect(indexTab).toHaveAttribute("aria-selected", "true");
+  fireEvent.keyDown(indexTab, { key: "Home" });
+  expect(valueTab).toHaveAttribute("aria-selected", "true");
+  expect(screen.queryByRole("tablist", { name: "比較方法" })).toBeNull();
+});
+
+it("toggles company selection, keeps catalog colors, and handles empty selection", () => {
+  render(<Compare />);
+  fireEvent.click(screen.getByRole("radio", { name: "長期比較" }));
+  const panel = getAnnualPanel();
+  const checkbox = (name: RegExp | string) => within(panel).getByRole("checkbox", { name });
+  const imgName = () => within(panel).getByRole("img").getAttribute("aria-label");
+  expect(within(panel).getByRole("img").querySelectorAll("path[stroke]")).toHaveLength(4);
+
+  fireEvent.click(checkbox(/楽天グループ株式会社/));
+  expect(within(panel).getByRole("img").querySelectorAll("path[stroke]")).toHaveLength(3);
+  expect(imgName()).not.toMatch(/楽天/);
+  const nttColor = checkbox(/NTT株式会社/).closest("label")!.style.color;
+  expect(nttColor).toBeTruthy();
+
+  fireEvent.click(within(panel).getByRole("button", { name: "全追加" }));
+  expect(within(panel).getByRole("img").querySelectorAll("path[stroke]")).toHaveLength(4);
+  expect(imgName()).toMatch(/楽天/);
+
+  fireEvent.click(within(panel).getByRole("button", { name: "全削除" }));
+  expect(within(panel).queryByRole("img")).toBeNull();
+  expect(within(panel).getByText("比較する企業を選んでください。")).toBeInTheDocument();
+  expect(within(panel).getAllByRole("checkbox")).toHaveLength(4);
+
+  fireEvent.click(checkbox(/KDDI株式会社/));
+  expect(within(panel).getByRole("img").querySelectorAll("path[stroke]")).toHaveLength(1);
+  expect(checkbox(/NTT株式会社/).closest("label")!.style.color).toBe(nttColor);
+  expect(within(getTable("人件費（百万円）", 1)).getByRole("row", { name: /KDDI株式会社/ })).toHaveTextContent("-586,981");
+});
+
+it("shows company-specific definitions and report links including SoftBank listing documents", () => {
+  render(<Compare />);
+  fireEvent.click(screen.getByRole("radio", { name: "長期比較" }));
+  fireEvent.click(within(getAnnualPanel()).getByText("各社の定義と出典"));
+  expect(within(getAnnualPanel()).getByRole("link", { name: /ソフトバンク株式会社.*上場時有価証券届出書/ })).toHaveAttribute("href", "https://f.irbank.net/pdf/E04426/etc/S100EJ15.pdf");
+  expect(within(getAnnualPanel()).queryByText(/四半期/)).toBeNull();
+});
+
+it("keeps MA and annual selections independent across switching", () => {
+  render(<Compare />);
+  const switchTo = (name: "4期MA比較" | "長期比較") =>
+    fireEvent.click(screen.getByRole("radio", { name }));
+
+  fireEvent.click(screen.getByRole("tab", { name: "実数比較" }));
+  fireEvent.change(screen.getByLabelText("指標"), { target: { value: "営業利益" } });
+  fireEvent.change(screen.getByLabelText("参照期"), { target: { value: "0" } });
+  fireEvent.click(screen.getByRole("button", { name: /楽天グループ株式会社.*を外す/ }));
+  expect(screen.getByRole("heading", { name: "営業利益" })).toBeInTheDocument();
+  expect(screen.getByLabelText("参照期")).toHaveValue("0");
+
+  switchTo("長期比較");
+  fireEvent.click(screen.getByRole("tab", { name: "指数比較" }));
+  fireEvent.click(within(getAnnualPanel()).getByRole("checkbox", { name: /NTT株式会社/ }));
+  fireEvent.change(within(getAnnualPanel()).getByLabelText("参照年度"), { target: { value: "2015" } });
+  expect(getTable("人件費指数（2015年度＝100）", 3)).toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: "営業利益" })).toBeNull();
+
+  switchTo("4期MA比較");
+  expect(screen.getByRole("heading", { name: "営業利益" })).toBeInTheDocument();
+  expect(screen.getByRole("tab", { name: "実数比較", selected: true })).toBeInTheDocument();
+  expect(screen.getByLabelText("参照期")).toHaveValue("0");
+  expect(screen.queryByRole("tablist", { name: "長期の比較方法" })).toBeNull();
+
+  switchTo("長期比較");
+  expect(screen.getByRole("tab", { name: "指数比較", selected: true })).toBeInTheDocument();
+  expect(within(getAnnualPanel()).getByLabelText("参照年度")).toHaveValue("2015");
+  expect(getTable("人件費指数（2015年度＝100）", 3)).toBeInTheDocument();
+  expect(screen.queryByRole("tablist", { name: "比較方法" })).toBeNull();
+});
+
+it("provides scroll guidance and mobile controls only when needed", () => {
+  let resize = () => {};
+  vi.stubGlobal("ResizeObserver", class {
+    constructor(callback: () => void) { resize = callback; }
+    observe() {}
+    disconnect() {}
+  });
+  try {
+    render(<Compare />);
+    fireEvent.click(screen.getByRole("radio", { name: "長期比較" }));
+    const viewport = within(getAnnualPanel()).getByRole("img").parentElement!;
+    let width = 640;
+    Object.defineProperties(viewport, {
+      clientWidth: { get: () => width },
+      scrollWidth: { value: 820 },
+    });
+    act(() => resize());
+    expect(screen.getByRole("region", { name: "人件費の長期比較グラフ" })).toBe(viewport);
+    expect(viewport.tabIndex).toBe(0);
+    expect(viewport).toHaveAccessibleDescription(/横にスクロール/);
+    width = 820;
+    act(() => resize());
+    expect(viewport).not.toHaveAttribute("tabindex");
+    expect(screen.queryByText(/横にスクロール/)).toBeNull();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("keeps years, amounts and select readable in compact layout", () => {
+  vi.stubGlobal("matchMedia", () => ({
+    matches: true,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+  try {
+    render(<Compare />);
+    fireEvent.click(screen.getByRole("radio", { name: "長期比較" }));
+    const panel = getAnnualPanel();
+    expect(within(panel).getByRole("img").style.minWidth).toBe("");
+    expect(within(panel).getByLabelText("参照年度")).toHaveValue("2025");
+    expect(within(getTable("人件費（百万円）", 4)).getByRole("row", { name: /NTT株式会社/ })).toHaveTextContent("-3,214,887");
+    fireEvent.click(within(panel).getByRole("img").querySelector("rect")!);
+    expect(within(panel).getByLabelText("参照年度")).toHaveValue("2014");
+    expect(within(getTable("人件費（百万円）", 4)).getByRole("row", { name: /ソフトバンク株式会社/ })).toHaveTextContent("データなし");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("links to compare from home and company pages with the updated label", async () => {
+  const { default: Home } = await import("@/app/page");
+  const { default: CompanyPage } = await import("@/app/companies/[slug]/page");
+  render(<Home />);
+  expect(screen.getByRole("link", { name: /各社の4期MA・長期推移を比較/ })).toHaveAttribute("href", "/compare");
+  cleanup();
+  render(await CompanyPage({ params: Promise.resolve({ slug: "ntt" }) }));
+  expect(screen.getByRole("link", { name: /各社の4期MA・長期推移を比較/ })).toHaveAttribute("href", "/compare");
+});

@@ -12,7 +12,7 @@ export default function Home() {
           <h2 id="companies-heading" className="sectionTitle">企業一覧</h2>
           <p className="companyCount">{companyPageEntries.length}社</p>
           <a className="compareLink" href="/compare">
-            各社の4期MAを比較 <span aria-hidden="true">→</span>
+            各社の4期MA・長期推移を比較 <span aria-hidden="true">→</span>
           </a>
         </div>
         <ul className="companyList">

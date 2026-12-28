@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import type { Row } from "@/lib/data/ma-comparison";
 import s from "./panel.module.css";
 const companyColors = new Map([
@@ -22,9 +22,24 @@ const markers = [
   "M0 -5L5 0L0 5L-5 0Z",
   "M0 -5L5 4H-5Z",
 ];
+type Decoration = { color: string; dash: string; marker: string };
+type Styled<T> = T & Decoration;
 
-// Allocate styles against the full catalog, never the selection order.
-export function styleRows(rows: Row[]) {
+const mobileQuery = "(max-width: 760px)";
+function subscribe(listener: () => void) {
+  const media = window.matchMedia?.(mobileQuery);
+  media?.addEventListener("change", listener);
+  return () => media?.removeEventListener("change", listener);
+}
+export function useCompact() {
+  return useSyncExternalStore(
+    subscribe,
+    () => window.matchMedia?.(mobileQuery).matches ?? false,
+    () => false,
+  );
+}
+
+export function styleRows<T extends { slug: string }>(rows: T[]): Styled<T>[] {
   const companies = [
     ...new Set([...companyColors.keys(), ...rows.map((r) => r.slug)]),
   ];
@@ -33,7 +48,6 @@ export function styleRows(rows: Row[]) {
     const company = companies.indexOf(row.slug);
     const series = nextSeries.get(row.slug) ?? 0;
     nextSeries.set(row.slug, series + 1);
-    // Rotate the first pattern by company so a single metric also works without color.
     const pattern = company + series;
     return {
       ...row,
@@ -48,9 +62,9 @@ export function styleRows(rows: Row[]) {
     };
   });
 }
-type StyledRow = ReturnType<typeof styleRows>[number];
+type StyledRow = Styled<Row>;
 
-export function Swatch({ row }: { row: StyledRow }) {
+export function Swatch({ row }: { row: Decoration }) {
   return (
     <svg
       aria-hidden="true"
@@ -73,6 +87,171 @@ export function Swatch({ row }: { row: StyledRow }) {
   );
 }
 export type Mode = "index" | "value";
+
+type PlotSeries = Decoration & { id: string; values: (number | null)[] };
+type AxisText = { text: string; y: number; anchor: "start" | "middle" | "end" };
+function Plot({
+  series,
+  actual,
+  guides,
+  count,
+  compact,
+  current,
+  select,
+  title,
+  ariaLabel,
+  desc,
+  regionLabel,
+  labelAt,
+}: {
+  series: PlotSeries[];
+  actual: boolean;
+  guides: number[];
+  count: number;
+  compact: boolean;
+  current: number;
+  select: (i: number) => void;
+  title: string;
+  ariaLabel: string;
+  desc: string;
+  regionLabel: string;
+  labelAt: (i: number) => AxisText[];
+}) {
+  const values = series.flatMap((s) => s.values).filter((v): v is number => v !== null);
+  const baseline = actual ? 0 : 100;
+  const low = values.length ? Math.min(baseline, ...values) : baseline - 1;
+  const high = values.length ? Math.max(baseline, ...values) : baseline + 1;
+  const step = Math.pow(10, Math.floor(Math.log10(Math.max(1, high - low)))) / 2;
+  const min = actual && low === 0 ? 0 : Math.floor((low - 0.1 * step) / step) * step;
+  const max = Math.ceil((high + 0.1 * step) / step) * step;
+  const y = (v: number) => 24 + (240 * (max - v)) / ((max - min) || 1);
+  const intervals = actual ? 4 : 5;
+  const ticks = Array.from(
+    { length: intervals + 1 },
+    (_, i) => min + (i * (max - min)) / intervals,
+  ).filter((v) => guides.every((g) => Math.abs(v - g) > (max - min) / 12));
+  const labels = [...ticks, ...guides].map((v) => ({
+    v,
+    text: (+v.toFixed(2)).toLocaleString("ja-JP"),
+  }));
+  const left = Math.max(
+    compact ? 52 : 68,
+    ...labels.map((l) => l.text.length * 9 + 16),
+  );
+  const plotWidth = compact ? 338 - left - 16 : Math.max(840, (count - 1) * 84);
+  const interval = plotWidth / Math.max(1, count - 1);
+  const x = (i: number) => left + i * interval;
+  const viewport = useRef<HTMLDivElement>(null);
+  const hintId = useId();
+  const [overflow, setOverflow] = useState(false);
+  useEffect(() => {
+    const node = viewport.current;
+    if (!node) return;
+    const measure = () => setOverflow(node.scrollWidth > node.clientWidth);
+    measure();
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", measure);
+      return () => window.removeEventListener("resize", measure);
+    }
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    if (node.firstElementChild) observer.observe(node.firstElementChild);
+    return () => observer.disconnect();
+  }, [compact, plotWidth, left, count]);
+
+  return (
+    <>
+      {overflow && <p id={hintId}>横にスクロールして他の期間を表示できます。</p>}
+      <div
+        ref={viewport}
+        className={s.scroll}
+        role={overflow ? "region" : undefined}
+        aria-label={overflow ? regionLabel : undefined}
+        aria-describedby={overflow ? hintId : undefined}
+        tabIndex={overflow ? 0 : undefined}
+      >
+        <svg
+          role="img"
+          viewBox={`0 0 ${compact ? 338 : plotWidth + left + 54} ${compact ? 306 : 326}`}
+          style={
+            compact
+              ? { maxWidth: 500, marginInline: "auto" }
+              : { minWidth: (plotWidth + left + 54) * 0.8 }
+          }
+          aria-label={ariaLabel}
+        >
+          <title>{title}</title>
+          <desc>{desc}</desc>
+          {labels.map(({ v, text }) => (
+            <g key={v}>
+              <line
+                x1={left - 6}
+                x2={left + plotWidth + 8}
+                y1={y(v)}
+                y2={y(v)}
+                strokeWidth={v === 0 ? 1.6 : 1}
+                stroke={guides.includes(v) ? "#53647b" : "#d4dce8"}
+                strokeDasharray={!actual && v === 100 ? "5 4" : undefined}
+              />
+              <text x={left - 12} y={y(v) + 5} textAnchor="end">
+                {text}
+              </text>
+            </g>
+          ))}
+          <line x1={x(current)} x2={x(current)} y1="12" y2="270" stroke="#899bb8" />
+          {series.map((r) => (
+            <g key={r.id} fill={r.color}>
+              <path
+                d={r.values
+                  .map((p, i) =>
+                    p !== null
+                      ? (r.values[i - 1] != null ? "L" : "M") + x(i) + " " + y(p)
+                      : "",
+                  )
+                  .join(" ")}
+                fill="none"
+                stroke={r.color}
+                strokeWidth="2.6"
+                strokeDasharray={r.dash}
+              />
+              {r.values.map(
+                (p, i) =>
+                  p !== null && (
+                    <path
+                      key={i}
+                      d={r.marker}
+                      transform={`translate(${x(i)} ${y(p)}) scale(${i === current ? 1.5 : 1})`}
+                      style={{ stroke: "white", strokeWidth: 1 }}
+                    />
+                  ),
+              )}
+            </g>
+          ))}
+          {Array.from({ length: count }, (_, i) => (
+            <g key={i}>
+              {labelAt(i).map(({ text, y: ty, anchor }, k) => (
+                <text key={k} x={x(i)} y={ty} textAnchor={anchor}>
+                  {text}
+                </text>
+              ))}
+              <rect
+                x={x(i) - interval / 2}
+                width={interval}
+                height="315"
+                fill="transparent"
+                onClick={() => select(i)}
+                onPointerEnter={(event) => {
+                  if (event.pointerType === "mouse") select(i);
+                }}
+              />
+            </g>
+          ))}
+        </svg>
+      </div>
+    </>
+  );
+}
+
 export function Chart({
   mode,
   rows,
@@ -90,168 +269,96 @@ export function Chart({
 }) {
   const actual = mode === "value";
   const series = rows.map((row) => ({
-    row,
+    ...row,
     values: row.points.map((p) => p?.[mode] ?? null),
   }));
-  const values = series.flatMap((s) => s.values).filter((v) => v !== null);
-  const baseline = actual ? 0 : 100;
-  const low = Math.min(baseline, ...values),
-    high = Math.max(baseline, ...values);
-  const step =
-    Math.pow(10, Math.floor(Math.log10(Math.max(1, high - low)))) / 2;
-  const min =
-      actual && low === 0 ? 0 : Math.floor((low - 0.1 * step) / step) * step,
-    max = Math.ceil((high + 0.1 * step) / step) * step;
+  const low = Math.min(actual ? 0 : 100, ...series.flatMap((s) => s.values).filter((v) => v !== null));
   const guides = actual ? [0] : low < 0 ? [0, 100] : [100];
-  const y = (v: number) => 24 + (240 * (max - v)) / (max - min);
-  const intervals = actual ? 4 : 5;
-  const ticks = Array.from(
-    { length: intervals + 1 },
-    (_, i) => min + (i * (max - min)) / intervals,
-  ).filter((v) => guides.every((g) => Math.abs(v - g) > (max - min) / 12));
-  const labels = [...ticks, ...guides].map((v) => ({
-    v,
-    text: (+v.toFixed(2)).toLocaleString("ja-JP"),
-  }));
-  const left = Math.max(
-    compact ? 52 : 68,
-    ...labels.map((l) => l.text.length * 9 + 16),
-  );
-  const plotWidth = compact ? 338 - left - 16 : Math.max(840, (count - 1) * 84);
-  const interval = plotWidth / Math.max(1, count - 1);
-  const x = (i: number) => left + i * interval;
-  const title = actual ? "4期移動平均（百万円）" : "2024年1〜3月＝100";
-  const viewport = useRef<HTMLDivElement>(null);
-  const hintId = useId();
-  const [overflow, setOverflow] = useState(false);
-  useEffect(() => {
-    const node = viewport.current;
-    if (!node) return;
-    const measure = () => setOverflow(node.scrollWidth > node.clientWidth);
-    measure();
-    if (typeof ResizeObserver === "undefined") {
-      window.addEventListener("resize", measure);
-      return () => window.removeEventListener("resize", measure);
-    }
-    const observer = new ResizeObserver(measure);
-    observer.observe(node);
-    if (node.firstElementChild) observer.observe(node.firstElementChild);
-    return () => observer.disconnect();
-  }, [compact, plotWidth, left]);
-
   return (
-    <>
-      {overflow && <p id={hintId}>横にスクロールして他の期間を表示できます。</p>}
-      <div
-        ref={viewport}
-        className={s.scroll}
-        role={overflow ? "region" : undefined}
-        aria-label={overflow ? "4期MA比較グラフ" : undefined}
-        aria-describedby={overflow ? hintId : undefined}
-        tabIndex={overflow ? 0 : undefined}
-      >
-        <svg
-          role="img"
-          viewBox={`0 0 ${compact ? 338 : plotWidth + left + 54} ${compact ? 306 : 326}`}
-          style={
-            compact
-              ? { maxWidth: 500, marginInline: "auto" }
-              : { minWidth: (plotWidth + left + 54) * 0.8 }
-          }
-          aria-label={
-            (actual ? "4期MA実数（百万円） " : "4期MA指数 ") +
-            rows.map((r) => r.name + r.label).join("、")
-          }
-        >
-          <title>{title}</title>
-          <desc>
-            各期の{actual ? "実数" : "指数"}は下の全期間の表で確認できます。
-          </desc>
-          {labels.map(({ v, text }) => (
-            <g key={v}>
-              <line
-                x1={left - 6}
-                x2={left + plotWidth + 8}
-                y1={y(v)}
-                y2={y(v)}
-                strokeWidth={v === 0 ? 1.6 : 1}
-                stroke={guides.includes(v) ? "#53647b" : "#d4dce8"}
-                strokeDasharray={!actual && v === 100 ? "5 4" : undefined}
-              />
-              <text x={left - 12} y={y(v) + 5} textAnchor="end">
-                {text}
-              </text>
-            </g>
-          ))}
-          <line
-            x1={x(current)}
-            x2={x(current)}
-            y1="12"
-            y2="270"
-            stroke="#899bb8"
-          />
-          {series.map(({ row: r, values }) => (
-            <g key={r.id} fill={r.color}>
-              <path
-                d={values
-                  .map((p, i) =>
-                    p !== null
-                      ? (values[i - 1] != null ? "L" : "M") + x(i) + " " + y(p)
-                      : "",
-                  )
-                  .join(" ")}
-                fill="none"
-                stroke={r.color}
-                strokeWidth="2.6"
-                strokeDasharray={r.dash}
-              />
-              {values.map(
-                (p, i) =>
-                  p !== null && (
-                    <path
-                      key={i}
-                      d={r.marker}
-                      transform={`translate(${x(i)} ${y(p)}) scale(${i === current ? 1.5 : 1})`}
-                      style={{ stroke: "white", strokeWidth: 1 }}
-                    />
-                  ),
-              )}
-            </g>
-          ))}
-          {Array.from({ length: count }, (_, i) => (
-            <g key={i}>
-              {compact ? (
-                i % (4 * Math.ceil(count / 16)) === 0 && (
-                  <text x={x(i)} y="292" textAnchor="middle">
-                    {2024 + i / 4}
-                  </text>
-                )
-              ) : (
-                <>
-                  <text x={x(i)} y="289" textAnchor="middle">
-                    {period(i).split("年")[1]}
-                  </text>
-                  {i % 4 === 0 && (
-                    <text x={x(i)} y="312" textAnchor="middle">
-                      {2024 + i / 4}
-                    </text>
-                  )}
-                </>
-              )}
-              <rect
-                x={x(i) - interval / 2}
-                width={interval}
-                height="315"
-                fill="transparent"
-                onClick={() => select(i)}
-                onPointerEnter={(event) => {
-                  if (event.pointerType === "mouse") select(i);
-                }}
-              />
-            </g>
-          ))}
-        </svg>
-      </div>
-    </>
+    <Plot
+      series={series}
+      actual={actual}
+      guides={guides}
+      count={count}
+      compact={compact}
+      current={current}
+      select={select}
+      title={actual ? "4期移動平均（百万円）" : "2024年1〜3月＝100"}
+      ariaLabel={
+        (actual ? "4期MA実数（百万円） " : "4期MA指数 ") +
+        rows.map((r) => r.name + r.label).join("、")
+      }
+      desc={`各期の${actual ? "実数" : "指数"}は下の全期間の表で確認できます。`}
+      regionLabel="4期MA比較グラフ"
+      labelAt={(i) =>
+        compact
+          ? i % (4 * Math.ceil(count / 16)) === 0
+            ? [{ text: String(2024 + i / 4), y: 292, anchor: "middle" }]
+            : []
+          : i % 4 === 0
+            ? [
+                { text: period(i).split("年")[1], y: 289, anchor: "middle" },
+                { text: String(2024 + i / 4), y: 312, anchor: "middle" },
+              ]
+            : [{ text: period(i).split("年")[1], y: 289, anchor: "middle" }]
+      }
+    />
+  );
+}
+
+export function AnnualChart({
+  mode,
+  rows,
+  years,
+  compact,
+  current,
+  select,
+  baseYear,
+}: {
+  mode: "value" | "index";
+  rows: Styled<{ id: string; name: string; points: { value: number | null; index: number | null }[] }>[];
+  years: number[];
+  compact: boolean;
+  current: number;
+  select: (i: number) => void;
+  baseYear: number | null;
+}) {
+  const actual = mode === "value";
+  const series = rows.map((row) => ({
+    ...row,
+    values: row.points.map((p) => (actual ? p.value : p.index)),
+  }));
+  const count = years.length;
+  const title = actual
+    ? "人件費の年次実績（百万円）"
+    : `人件費指数（${baseYear}年度＝100）`;
+  return (
+    <Plot
+      series={series}
+      actual={actual}
+      guides={actual ? [0] : [100]}
+      count={count}
+      compact={compact}
+      current={current}
+      select={select}
+      title={title}
+      ariaLabel={`${title} ${rows.map((r) => r.name).join("・")}`}
+      desc="各年度の値は下の全期間の表で確認できます。"
+      regionLabel="人件費の長期比較グラフ"
+      labelAt={(i) =>
+        compact
+          ? i === 0 || i === Math.floor((count - 1) / 2) || i === count - 1
+            ? [
+                {
+                  text: String(years[i]),
+                  y: 292,
+                  anchor:
+                    i === 0 ? "start" : i === count - 1 ? "end" : "middle",
+                },
+              ]
+            : []
+          : [{ text: `${years[i]}年度`, y: 292, anchor: "middle" }]
+      }
+    />
   );
 }

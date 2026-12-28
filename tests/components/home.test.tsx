@@ -15,5 +15,5 @@ it("企業ごとに社名・証券コード・決算期を含む行全体が詳�
     expect(link).toHaveTextContent(`証券コード: ${company.ticker}`);
     expect(link).toHaveTextContent(period.label);
   });
-  expect(screen.getByRole("link", { name: /各社の4期MAを比較/ })).toHaveAttribute("href", "/compare");
+  expect(screen.getByRole("link", { name: /各社の4期MA・長期推移を比較/ })).toHaveAttribute("href", "/compare");
 });
