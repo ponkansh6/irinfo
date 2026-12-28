@@ -544,3 +544,68 @@ it("スマホで0社でも指標変更と企業再選択ができる", () => {
     vi.unstubAllGlobals();
   }
 });
+
+it("MAの注釈は図の下", () => {
+  stubCompact();
+  try {
+    render(<Compare />);
+    const region = maRegion();
+    mockDialogs(region);
+    fireEvent.click(within(region).getByRole("button", { name: "売上高・営業収益" }));
+    const sheet = within(region).getByRole("dialog", { name: "指標を選ぶ" });
+    fireEvent.click(within(sheet).getByRole("button", { name: /^営業利益/ }));
+    const panel = within(region).getByRole("tabpanel");
+    const img = within(panel).getByRole("img");
+    const note = within(panel).getByRole("note", { name: "比較対象の注記" });
+    expect(note).toHaveTextContent(/楽天グループ（.*）は指数比較の対象外のため、実数比較で確認できます。/);
+    expect(Boolean(img.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+    expect(Boolean(note.compareDocumentPosition(within(panel).getByLabelText("参照期")) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+    const count = within(panel).getByText("選択4社・表示3社");
+    expect(Boolean(count.compareDocumentPosition(img) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+    expect(within(panel).getAllByText(/は指数比較の対象外のため/)).toHaveLength(1);
+    const legend = within(panel).getByRole("list", { name: "グラフの凡例" });
+    expect(within(legend).getAllByRole("listitem").map((li) => li.textContent?.trim())).toEqual(["NTT", "KDDI", "ソフトバンク"]);
+    expect(within(legend).queryByRole("button")).toBeNull();
+    fireEvent.click(within(region).getByRole("tab", { name: "実数比較" }));
+    const legend4 = within(panel).getByRole("list", { name: "グラフの凡例" });
+    expect(within(legend4).getAllByRole("listitem").map((li) => li.textContent?.trim())).toEqual(["NTT", "楽天グループ", "KDDI", "ソフトバンク"]);
+    const note2 = within(panel).getByRole("note", { name: "比較対象の注記" });
+    expect(note2).toHaveTextContent(/指数と基準比を「—」で表示します/);
+    const img2 = within(panel).getByRole("img");
+    expect(Boolean(img2.compareDocumentPosition(note2) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("MAで対象外企業だけ選択時は空状態の下に理由を残す", () => {
+  stubCompact();
+  try {
+    render(<Compare />);
+    const region = maRegion();
+    mockDialogs(region);
+    fireEvent.click(within(region).getByRole("button", { name: "売上高・営業収益" }));
+    fireEvent.click(within(within(region).getByRole("dialog", { name: "指標を選ぶ" })).getByRole("button", { name: /^営業利益/ }));
+    fireEvent.click(within(region).getByRole("button", { name: "企業を選ぶ（4社）" }));
+    fireEvent.click(within(region).getByRole("button", { name: "全削除" }));
+    fireEvent.change(within(region).getByLabelText("企業名・証券コード"), { target: { value: "4755" } });
+    fireEvent.click(within(region).getByRole("checkbox", { name: /楽天/ }));
+    fireEvent.click(within(region).getByRole("button", { name: /完了/ }));
+    const panel = within(region).getByRole("tabpanel");
+    expect(within(panel).queryByRole("img")).toBeNull();
+    expect(within(panel).queryByRole("list", { name: "グラフの凡例" })).toBeNull();
+    const empty = within(panel).getByText(/選択中の企業は指数比較の対象外です/);
+    const note = within(panel).getByRole("note", { name: "比較対象の注記" });
+    expect(note).toHaveTextContent(/楽天グループ（/);
+    expect(Boolean(empty.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+    expect(panel.textContent?.match(/実数比較で確認できます/g)).toHaveLength(1);
+    fireEvent.click(within(region).getByRole("tab", { name: "実数比較" }));
+    expect(within(panel).getByRole("img").getAttribute("aria-label")).toContain("楽天");
+    fireEvent.click(within(region).getByRole("tab", { name: "指数比較" }));
+    fireEvent.click(within(region).getByRole("button", { name: "営業利益" }));
+    fireEvent.click(within(within(region).getByRole("dialog", { name: "指標を選ぶ" })).getByRole("button", { name: /売上高・営業収益/ }));
+    expect(within(panel).queryByRole("note", { name: "比較対象の注記" })).toBeNull();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

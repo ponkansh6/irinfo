@@ -397,3 +397,68 @@ it("PCでは指標ラジオが常設でスマホ用見出しボタンがない",
   expect(annualMetric("人件費")).toBeChecked();
   expect(within(annualRegion()).queryByRole("button", { name: "人件費" })).toBeNull();
 });
+
+it("長期の注釈は図の下", () => {
+  vi.stubGlobal("matchMedia", () => ({
+    matches: true,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+  try {
+    render(<Compare />);
+    fireEvent.click(screen.getByRole("radio", { name: "長期比較" }));
+    const region = annualRegion();
+    region.querySelectorAll("dialog").forEach((d) => {
+      const dialog = d as HTMLDialogElement;
+      dialog.showModal = () => { dialog.open = true; };
+      dialog.close = () => { dialog.open = false; fireEvent(dialog, new Event("close")); };
+    });
+    fireEvent.click(within(region).getByRole("button", { name: "人件費" }));
+    fireEvent.click(within(within(region).getByRole("dialog", { name: "指標を選ぶ" })).getByRole("button", { name: /^営業利益/ }));
+    fireEvent.click(within(region).getByRole("tab", { name: "増減率比較" }));
+    const panel = within(region).getByRole("tabpanel");
+    const img = within(panel).getByRole("img");
+    const note = within(panel).getByRole("note", { name: "比較対象の注記" });
+    expect(note).toHaveTextContent(/楽天グループ（2015年度基準: 比較期間中に営業赤字があるため増減率の対象外です）/);
+    expect(note.textContent?.match(/対象外です/g)).toHaveLength(1);
+    expect(note).toHaveTextContent(/実数比較で確認できます/);
+    expect(Boolean(img.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+    expect(Boolean(note.compareDocumentPosition(within(panel).getByLabelText("参照年度")) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+    const legend = within(panel).getByRole("list", { name: "グラフの凡例" });
+    expect(within(legend).getAllByRole("listitem").map((li) => li.textContent?.trim())).toEqual(["NTT", "KDDI", "ソフトバンク"]);
+    expect(within(legend).queryByRole("button")).toBeNull();
+    fireEvent.click(within(region).getByRole("tab", { name: "実数比較" }));
+    const note2 = within(panel).getByRole("note", { name: "比較対象の注記" });
+    expect(note2).toHaveTextContent(/営業赤字があるため増減率の対象外です/);
+    expect(note2).not.toHaveTextContent(/実数比較で確認できます/);
+    const legend4 = within(panel).getByRole("list", { name: "グラフの凡例" });
+    expect(within(legend4).getAllByRole("listitem").map((li) => li.textContent?.trim())).toEqual(["NTT", "楽天グループ", "KDDI", "ソフトバンク"]);
+    fireEvent.click(within(region).getByRole("button", { name: "営業利益" }));
+    fireEvent.click(within(within(region).getByRole("dialog", { name: "指標を選ぶ" })).getByRole("button", { name: /^親会社帰属利益/ }));
+    const note3 = within(panel).getByRole("note", { name: "比較対象の注記" });
+    expect(note3).toHaveTextContent(/親会社帰属損失があるため増減率の対象外です/);
+    expect(note3).not.toHaveTextContent(/営業赤字/);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("長期で対象外企業だけ選択時は空状態の下に理由を残す", () => {
+  render(<Compare />);
+  fireEvent.click(screen.getByRole("radio", { name: "長期比較" }));
+  fireEvent.click(annualMetric("営業利益"));
+  fireEvent.click(within(annualRegion()).getByText(/企業を選ぶ（4社）/));
+  fireEvent.click(within(annualRegion()).getByRole("button", { name: "全削除" }));
+  fireEvent.change(within(annualRegion()).getByLabelText("企業名・証券コード"), { target: { value: "4755" } });
+  fireEvent.click(within(annualRegion()).getByRole("checkbox", { name: /楽天/ }));
+  fireEvent.click(screen.getByRole("tab", { name: "増減率比較" }));
+  const panel = screen.getByRole("tabpanel");
+  expect(within(panel).queryByRole("img")).toBeNull();
+  const empty = within(panel).getByText(/選択中の企業は増減率比較の対象外です/);
+  const note = within(panel).getByRole("note", { name: "比較対象の注記" });
+  expect(note).toHaveTextContent(/楽天グループ（2015年度基準:/);
+  expect(Boolean(empty.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+  expect(panel.textContent?.match(/実数比較で確認できます/g)).toHaveLength(1);
+  fireEvent.click(screen.getByRole("tab", { name: "実数比較" }));
+  expect(within(panel).getByRole("img").getAttribute("aria-label")).toContain("楽天");
+});

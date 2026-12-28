@@ -6,6 +6,7 @@ import tabs from "@/components/metric-chart/chart-view-tabs.module.css";
 import { type Mode, Chart, period, styleRows, Swatch, useCompact } from "./chart";
 import MetricPicker from "./metric-picker";
 import CompanyPicker from "./company-picker";
+import ComparisonLegend from "./comparison-legend";
 const amount = (n: number | null | undefined) =>
   n == null ? "データなし" : n.toLocaleString("ja-JP");
 const change = new Intl.NumberFormat("ja-JP", {
@@ -185,6 +186,17 @@ export default function Panel({ rows }: { rows: Row[] }) {
       ))}
     </div>
   );
+  const excludedNote = actualOnly.length > 0 && (
+    <p className={s.excludedNote} role="note" aria-label="比較対象の注記">
+      <span aria-hidden="true">※ </span>
+      {actual
+        ? "指数比較の対象外の企業は、指数と基準比を「—」で表示します（理由は末尾の「比較対象について」）。"
+        : actualOnly
+            .map((r) => `${shortName(r.name)}（${r.reason}）`)
+            .join("、") +
+          "は指数比較の対象外のため、実数比較で確認できます。"}
+    </p>
+  );
   return (
     <section className={s.panel} aria-label="4期MA比較">
       {compact ? (
@@ -215,27 +227,10 @@ export default function Panel({ rows }: { rows: Row[] }) {
         {(!compact || remembered.length !== selected.length) && (
           <p className={s.countLine}>選択{remembered.length}社・表示{selected.length}社</p>
         )}
-        {actualOnly.length > 0 && (
-          <p>
-            {actual
-              ? "指数比較の対象外の企業は、指数と基準比を「—」で表示します（理由は末尾の「比較対象について」）。"
-              : actualOnly
-                  .map((r) => `${shortName(r.name)}（${r.reason}）`)
-                  .join("、") +
-                "は指数比較の対象外のため、実数比較で確認できます。"}
-          </p>
-        )}
         {count ? (
           <>
             {compact ? (
-              <div className={s.legend}>
-                {selected.map((r) => (
-                  <span key={r.id}>
-                    <Swatch row={r} />
-                    {shortName(r.name)}
-                  </span>
-                ))}
-              </div>
+              <ComparisonLegend rows={selected} />
             ) : (
               <div className={s.series}>
                 {selected.map((r, j) => (
@@ -262,6 +257,7 @@ export default function Panel({ rows }: { rows: Row[] }) {
               current={i}
               select={select}
             />
+            {excludedNote}
             <div className={s.bar}>
               <strong>基準期との比較</strong>
               <select
@@ -395,7 +391,15 @@ export default function Panel({ rows }: { rows: Row[] }) {
         ) : remembered.length === 0 ? (
           <p>比較する企業を選んでください。</p>
         ) : (
-          <p>選択中の企業は指数比較の対象外です。実数比較で確認できます。</p>
+          <>
+            <p>選択中の企業は指数比較の対象外です。実数比較で確認できます。</p>
+            {actualOnly.length > 0 && (
+              <p className={s.excludedNote} role="note" aria-label="比較対象の注記">
+                <span aria-hidden="true">※ </span>
+                {actualOnly.map((r) => `${shortName(r.name)}（${r.reason}）`).join("、")}
+              </p>
+            )}
+          </>
         )}
       </div>
       <details>

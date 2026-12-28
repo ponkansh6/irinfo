@@ -15,6 +15,7 @@ import tabs from "@/components/metric-chart/chart-view-tabs.module.css";
 import { AnnualChart, styleRows, Swatch, useCompact } from "./chart";
 import MetricPicker from "./metric-picker";
 import CompanyPicker from "./company-picker";
+import ComparisonLegend from "./comparison-legend";
 
 const amount = (n: number | null | undefined) =>
   n == null ? "データなし" : Math.abs(n).toLocaleString("ja-JP");
@@ -154,6 +155,18 @@ export default function AnnualPanel({ datasets }: { datasets: Record<AnnualMetri
       )}
     </>
   );
+  const excludedNote = excludedSelected.length > 0 && (
+    <p className={s.excludedNote} role="note" aria-label="比較対象の注記">
+      <span aria-hidden="true">※ </span>
+      {excludedSelected
+        .map(
+          (r) =>
+            `${shortName(r.name)}（${data.baseYear != null ? `${data.baseYear}年度基準: ` : ""}${r.reason}）`,
+        )
+        .join("、")}
+      {!actual && " 実数比較で確認できます。"}
+    </p>
+  );
   return (
     <section className={s.panel} aria-label="長期比較">
       {compact ? (
@@ -184,32 +197,30 @@ export default function AnnualPanel({ datasets }: { datasets: Record<AnnualMetri
           <p className={s.countLine}>選択{selected.length}社・表示{displayed.length}社</p>
         )}
 
-        {excludedSelected.length > 0 && (
-          <p className={s.excludedNote}>
-            {excludedSelected
-              .map((r) => `${shortName(r.name)}（${data.baseYear}年度基準: ${r.reason}）`)
-              .join("、")}
-            は増減率比較の対象外（実数比較のみ）です。実数比較で確認できます。
-          </p>
-        )}
 
         {data.rows.length === 0 ? (
           <p>比較できる年次データがありません。</p>
         ) : selected.length === 0 ? (
           <p>比較する企業を選んでください。</p>
         ) : displayed.length === 0 ? (
-          <p>選択中の企業は増減率比較の対象外です。実数比較で確認できます。</p>
+          <>
+            <p>選択中の企業は増減率比較の対象外です。実数比較で確認できます。</p>
+            {excludedSelected.length > 0 && (
+              <p className={s.excludedNote} role="note" aria-label="比較対象の注記">
+                <span aria-hidden="true">※ </span>
+                {excludedSelected
+                  .map(
+                    (r) =>
+                      `${shortName(r.name)}（${data.baseYear != null ? `${data.baseYear}年度基準: ` : ""}${r.reason}）`,
+                  )
+                  .join("、")}
+              </p>
+            )}
+          </>
         ) : (
           <>
             {compact ? (
-              <div className={s.legend}>
-                {displayed.map((r) => (
-                  <span key={r.id}>
-                    <Swatch row={r} />
-                    {shortName(r.name)}
-                  </span>
-                ))}
-              </div>
+              <ComparisonLegend rows={displayed} />
             ) : (
               <div className={s.series}>
                 {displayed.map((r, j) => (
@@ -236,6 +247,7 @@ export default function AnnualPanel({ datasets }: { datasets: Record<AnnualMetri
               baseYear={data.baseYear}
               metric={metric}
             />
+            {excludedNote}
             <div className={s.bar}>
               <strong>{actual ? "参照年度の実績" : "基準期との比較"}</strong>
               <label>

@@ -258,7 +258,7 @@
   .panel button.metricHeadingButton:hover { background: transparent; color: var(--color-accent); }
   .chevron { margin-left: 4px; color: var(--color-muted); font-size: 0.85em; }
   .panel p.scale, .panel p.countLine { margin: 4px 0; }
-  .panel p.excludedNote { margin: 4px 0; }
+  .panel p.excludedNote { margin: 4px 0 8px; }
   .metricSheetOptions { display: grid; padding-bottom: 12px; }
   .panel button.metricSheetOption {
     display: flex;
@@ -331,8 +331,7 @@
     padding: 12px 0;
     border-bottom: 1px solid var(--color-border);
   }
-  .options,
-  .legend {
+  .options {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
@@ -354,18 +353,42 @@
     accent-color: var(--color-accent);
   }
   .legend {
-    margin: 4px 0 8px;
-  }
-  .legend span {
-    display: grid;
-    grid-template-columns: 28px 1fr;
-    gap: 0 4px;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    font-size: 13px;
+    justify-content: flex-start;
+    gap: 4px 11px;
+    list-style: none;
+    margin: 2px 0 4px;
+    padding: 3px 0;
   }
-  .legend svg,
+  .legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    flex: 0 0 auto;
+    max-width: 100%;
+    min-width: 0;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .legend li span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .legend svg {
+    width: 24px;
+    flex: none;
+  }
   .cards svg {
     width: 28px;
+  }
+  @media (max-width: 389px) {
+    .legend:has(> li:nth-child(4):last-child) {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px 11px;
+    }
   }
   .scroll {
     margin-bottom: 12px;
@@ -502,7 +525,7 @@
   margin-bottom: 16px;
 }
 .controlBar .pick[open] { flex: 1 1 100%; }
-.excludedNote { color: #a13e28; }
+.panel p.excludedNote { color: var(--color-muted); font-size: 13px; line-height: 1.55; text-align: left; margin: 6px 0 10px; }
 @media (max-width: 760px) {
   .controlBar { display: grid; grid-template-columns: 1fr; margin-bottom: 8px; }
 }
