@@ -210,3 +210,131 @@ it("picks base year when all non-zero, handles zero/missing around base, and no-
   expect(withAllNull.rows[0].points.map((p) => p.value)).toEqual([-100, -200]);
   expect(withAllNull.rows[0].points.every((p) => p.index === null)).toBe(true);
 });
+
+import { annualComparison } from "@/lib/data/annual-comparison";
+
+function syntheticEntries(
+  startYear: number,
+  fiscalStart: 1 | 4,
+  data: Record<string, { revenue: (number | null)[]; income: (number | null)[]; capex: (number | null)[] }>,
+) {
+  return Object.entries(data).map(([slug, values]) => ({
+    fiscalStart,
+    slug,
+    company: { slug, name: `${slug}社`, ticker: "0001", officialIrUrl: "https://example.com" },
+    period: { label: "" },
+    summary: {} as any,
+    presentation: {} as any,
+    comparison: {} as any,
+    earnings: {
+      annualFinancials: {
+        operatingRevenue: {
+          note: "revenue", reports: [], retrievedAt: "2026-12-28",
+          points: values.revenue.map((v, i) => ({
+            periodId: String(startYear + i),
+            label: `${startYear + i}年${fiscalStart === 4 ? 3 : 12}月期`,
+            value: v,
+          })),
+        },
+        operatingIncome: {
+          note: "income", reports: [], retrievedAt: "2026-12-28",
+          points: values.income.map((v, i) => ({
+            periodId: String(startYear + i),
+            label: `${startYear + i}年${fiscalStart === 4 ? 3 : 12}月期`,
+            value: v,
+          })),
+        },
+        capitalExpenditures: {
+          note: "capex", reports: [], retrievedAt: "2026-12-28",
+          points: values.capex.map((v, i) => ({
+            periodId: String(startYear + i),
+            label: `${startYear + i}年${fiscalStart === 4 ? 3 : 12}月期`,
+            value: v,
+          })),
+        },
+      },
+    },
+  })) as any;
+}
+
+it("aligns fiscal-start years for mixed closing months, sorts, and keeps interior gaps", () => {
+  const entries = syntheticEntries(2020, 4, {
+    b: { revenue: [300, null, 500], income: [30, null, 50], capex: [3, null, 5] },
+    a: { revenue: [null, 200, 400], income: [null, 20, 40], capex: [null, 2, 4] },
+  });
+  entries[1].fiscalStart = 1;
+  const result = annualComparison("operatingRevenue", entries);
+  expect(result.years).toEqual([2019, 2020, 2021, 2022]);
+  expect(result.rows.map((r) => r.slug)).toEqual(["b", "a"]);
+  expect(result.rows[0].points.map((p) => p.value)).toEqual([300, null, 500, null]);
+  expect(result.rows[1].points.map((p) => p.value)).toEqual([null, null, 200, 400]);
+});
+
+it("uses first fully-present year as operatingIncome base and excludes companies with any loss", () => {
+  const entries = syntheticEntries(2020, 4, {
+    a: { revenue: [100, 100, 100], income: [100, -20, 0], capex: [1, 1, 1] },
+    b: { revenue: [100, 100, 100], income: [null, 100, -25], capex: [1, 1, 1] },
+    c: { revenue: [100, 100, 100], income: [null, 0, 30], capex: [1, 1, 1] },
+    d: { revenue: [100, 100, 100], income: [null, 50, 60], capex: [1, 1, 1] },
+  });
+  const result = annualComparison("operatingIncome", entries);
+  expect(result.baseYear).toBe(2020);
+  const bySlug = new Map(result.rows.map((r) => [r.slug, r]));
+  expect(bySlug.get("a")!.points.map((p) => p.index)).toEqual([null, null, null]);
+  expect(bySlug.get("a")!.reason).toContain("0以下");
+  expect(bySlug.get("b")!.points.map((p) => p.index)).toEqual([null, null, null]);
+  expect(bySlug.get("c")!.points.map((p) => p.index)).toEqual([null, null, null]);
+  expect(bySlug.get("d")!.points.map((p) => p.index)).toEqual([null, 100, 120]);
+});
+
+it("keeps real operatingIncome comparison excluding Rakuten with reason", () => {
+  const result = annualComparison("operatingIncome");
+  expect(result.baseYear).toBe(2015);
+  const bySlug = new Map(result.rows.map((r) => [r.slug, r]));
+  expect(bySlug.get("rakuten")!.points[0]?.value).toBe(106397);
+  expect(bySlug.get("rakuten")!.points[1]?.index).toBeNull();
+  expect(bySlug.get("rakuten")!.reason).toContain("営業赤字");
+  expect(bySlug.get("ntt")!.points[1]?.index).toBe(100);
+  expect(bySlug.get("softbank")!.points[0]?.value).toBeNull();
+});
+
+it("handles loss before base, recovery, all-excluded, all-null, and no-base cases", () => {
+  const preBaseLoss = syntheticEntries(2020, 4, {
+    a: { revenue: [100, 100, 100], income: [-10, 50, 75], capex: [1, 1, 1] },
+    b: { revenue: [100, 100, 100], income: [null, 50, 50], capex: [1, 1, 1] },
+  });
+  expect(annualComparison("operatingIncome", preBaseLoss).baseYear).toBe(2020);
+  expect(annualComparison("operatingIncome", preBaseLoss).rows[0].points.every((p) => p.index === null)).toBe(true);
+
+  const allExcluded = syntheticEntries(2020, 4, {
+    a: { revenue: [100, 100], income: [-10, -20], capex: [1, 1] },
+    b: { revenue: [100, 100], income: [null, -20], capex: [1, 1] },
+  });
+  const excluded = annualComparison("operatingIncome", allExcluded);
+  expect(excluded.baseYear).toBe(2020);
+  expect(excluded.rows.every((r) => r.reason)).toBe(true);
+
+  const allNull = syntheticEntries(2020, 4, {
+    a: { revenue: [100, 100], income: [50, 60], capex: [1, 1] },
+    n: { revenue: [null, null], income: [null, null], capex: [null, null] },
+  });
+  expect(annualComparison("operatingRevenue", allNull).rows.map((r) => r.slug)).toEqual(["a"]);
+
+  const noBase = syntheticEntries(2020, 4, {
+    a: { revenue: [-5, 100], income: [50, 60], capex: [1, 1] },
+    b: { revenue: [100, -5], income: [50, 60], capex: [1, 1] },
+  });
+  expect(annualComparison("operatingRevenue", noBase).baseYear).toBeNull();
+});
+
+it("checks real 2025-year comparison values and expenses formula", () => {
+  const revenue = annualComparison("operatingRevenue");
+  const income = annualComparison("operatingIncome");
+  const expenses = annualComparison("operatingExpenses");
+  const capex = annualComparison("capitalExpenditures");
+  const bySlug = (r: ReturnType<typeof annualComparison>) => new Map(r.rows.map((x) => [x.slug, x]));
+  expect(bySlug(revenue).get("ntt")!.points[11]).toMatchObject({ year: 2025, value: 14409121 });
+  expect(bySlug(income).get("ntt")!.points[11]).toMatchObject({ year: 2025, value: 1706221 });
+  expect(bySlug(expenses).get("ntt")!.points[11]).toMatchObject({ year: 2025, value: 12702900 });
+  expect(bySlug(capex).get("rakuten")!.points[11]).toMatchObject({ year: 2025, value: 205968 });
+});

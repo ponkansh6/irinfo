@@ -367,3 +367,39 @@ describe("QuarterlyChart", () => {
     expect(formatCompactTick(-5)).toBe("-0.05億");
   });
 });
+
+
+describe("QuarterlyChart annual", () => {
+  it("annual-only chart shows signed annual values and source without quarterly tabs", () => {
+    render(
+      <QuarterlyChart
+        series={{
+          key: "annual-test",
+          label: "営業費用（年間実績）",
+          unit: "百万円",
+          points: [],
+          annual: {
+            note: "営業費用は売上高・営業収益 − 営業利益の差額です。",
+            reports: [["2025年12月期", "https://example.com/yuho.pdf"]],
+            retrievedAt: "2026-12-28",
+            sourceName: "有価証券報告書",
+            points: [
+              { periodId: "2024", label: "2024年12月期", value: -100 },
+              { periodId: "2025", label: "2025年12月期", value: 0 },
+            ],
+          },
+          note: "",
+          chart: { rangeLabel: "", latestNote: "", yearGroups: [] },
+          latestNote: "",
+          sources: [],
+        } as never}
+      />,
+    );
+    expect(screen.getByText("2024年12月期〜2025年12月期（連結）")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("年次の値と出典"));
+    expect(screen.getAllByText(/2024年12月期.*-100/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/2025年12月期.*0/).length).toBeGreaterThan(0);
+    expect(screen.getByText("有価証券報告書（2026年12月28日取得）")).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "四半期" })).toBeNull();
+  });
+});

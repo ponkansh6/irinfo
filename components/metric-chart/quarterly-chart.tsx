@@ -37,6 +37,14 @@ const BAR_WIDTH = 40;
 const GROUP_GAP = 18;
 const QUARTER_LABELS = ["Q1", "Q2", "Q3", "Q4"] as const;
 
+function retrievedAtLabel(retrievedAt?: string, sourceName = "有価証券報告書") {
+  if (!retrievedAt) return `${sourceName}（2026年12月28日取得）`;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(retrievedAt);
+  return match
+    ? `${sourceName}（${match[1]}年${Number(match[2])}月${Number(match[3])}日取得）`
+    : `${sourceName}（${retrievedAt}取得）`;
+}
+
 export function QuarterlyChart({
   series,
   movingAveragePoints,
@@ -80,7 +88,12 @@ export function QuarterlyChart({
     { label: "2026", suffix: "年度", startIndex: 8, endIndex: series.points.length },
   ];
   const latestNote = series.latestNote ?? series.chart?.latestNote ?? "2026年度はQ2まで公表済み";
-  const rangeLabel = annual ? `${displayPoints[0].label}〜${displayPoints.at(-1)?.label}` : series.chart?.rangeLabel ?? "2024年度Q1〜2026年度Q2";
+  const rangeLabel = annual
+    ? displayPoints.length
+      ? `${displayPoints[0].label ?? "—"}〜${displayPoints.at(-1)?.label ?? "—"}`
+      : ""
+    : series.chart?.rangeLabel ?? "2024年度Q1〜2026年度Q2";
+  const annualAllMissing = annualOnly && series.annual!.points.every((p) => p.value === null);
   const chartId = `quarterly-chart-${series.key}`;
   const pointIndexByPeriod = new Map(
     series.points.map((point, index) => [point.periodId, index]),
@@ -95,14 +108,16 @@ export function QuarterlyChart({
         `${point.label}: ${point.value === null ? (isNonGaap ? "開示なし" : "データなし") : formatValue(point.value)}`,
     ),
     `単位: ${series.unit}`,
-    isNonGaap && nonGaap
-      ? `算出方法: ${nonGaap.note}`
-      : isMovingAverage
-        ? "算出方法: 直近4四半期の単独実績の平均値"
-        : includeMethodology
-          ? `算出方法: ${series.note}`
-          : null,
-    includeMethodology ? latestNote : null,
+    annual
+      ? `算出方法: ${annual.note}`
+      : isNonGaap && nonGaap
+        ? `算出方法: ${nonGaap.note}`
+        : isMovingAverage
+          ? "算出方法: 直近4四半期の単独実績の平均値"
+          : includeMethodology
+            ? `算出方法: ${series.note}`
+            : null,
+    includeMethodology && !annual ? latestNote : null,
   ].filter((item): item is string => item !== null).join("。");
 
   return (
@@ -122,12 +137,15 @@ export function QuarterlyChart({
         <>
           <p className={styles.scope}>{rangeLabel}（連結）</p>
           <p className={styles.scope}>{annual.note}</p>
+          {annualAllMissing ? (
+            <p className={styles.scope}>対象期間の年次実績は開示されていません。</p>
+          ) : null}
           <details className={styles.ifrsNote}>
             <summary>年次の値と出典</summary>
             <ul>{annual.points.map(point => (
               <li key={point.periodId}>{point.label}　{point.value === null ? "—" : formatValue(point.value)}</li>
             ))}</ul>
-            <p>有価証券報告書（2026年12月28日取得）</p>
+            <p>{retrievedAtLabel(annual.retrievedAt, annual.sourceName)}</p>
             {annual.reports.map(([label, url]) => <a key={url} href={url}>{label} </a>)}
           </details>
         </>
@@ -162,7 +180,7 @@ export function QuarterlyChart({
         <svg
           ref={setSvgElement}
           className={styles.chart}
-          viewBox={series.annual ? `-24 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}` : `0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
+          viewBox={annual ? `-24 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}` : `0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
           role="img"
           focusable="false"
         >
@@ -332,13 +350,15 @@ export function QuarterlyChart({
             <tr>
               <td colSpan={2}>
                 <span>単位: {series.unit}</span>
-                {isNonGaap && nonGaap
-                  ? `・${nonGaap.note}`
-                  : isMovingAverage
-                    ? "・直近4四半期の単独実績の平均"
-                    : includeMethodology
-                      ? `・${series.note}`
-                      : null}
+                {annual
+                  ? `・${annual.note}`
+                  : isNonGaap && nonGaap
+                    ? `・${nonGaap.note}`
+                    : isMovingAverage
+                      ? "・直近4四半期の単独実績の平均"
+                      : includeMethodology
+                        ? `・${series.note}`
+                        : null}
               </td>
             </tr>
           </tfoot>

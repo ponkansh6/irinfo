@@ -115,4 +115,56 @@ describe("companyPageEntries", () => {
     expect(softbank.earnings.description.periodRange).not.toContain("公表済み");
     expect(softbank.earnings.description.methodology).toContain("Q1が累計値");
   });
+
+  it("4社の長期年次財務4系列を一次資料どおりに保持する", () => {
+    const bySlug = new Map(companyPageEntries.map((e) => [e.slug, e.earnings.annualFinancials]));
+    const seriesOf = (slug: string, key: "operatingRevenue" | "operatingIncome" | "operatingExpenses" | "capitalExpenditures") =>
+      bySlug.get(slug)![key];
+
+    for (const slug of ["ntt", "rakuten", "kddi", "softbank"]) {
+      for (const key of ["operatingRevenue", "operatingIncome", "operatingExpenses", "capitalExpenditures"] as const) {
+        const s = seriesOf(slug, key);
+        expect(s.points).toHaveLength(12);
+        expect(s.retrievedAt).toBe("2026-12-28");
+        expect(s.sourceName).toBe("有価証券報告書");
+        expect(s.reports.length).toBeGreaterThan(0);
+        for (const p of s.points) {
+          expect(p.value === null || Number.isFinite(p.value)).toBe(true);
+        }
+      }
+    }
+
+    expect(seriesOf("ntt", "operatingRevenue").points[0]).toMatchObject({ periodId: "2015", label: "2015年3月期", value: 11095317 });
+    expect(seriesOf("ntt", "operatingRevenue").points[11]).toMatchObject({ periodId: "2026", label: "2026年3月期", value: 14409121 });
+    expect(seriesOf("ntt", "operatingIncome").points[11]?.value).toBe(1706221);
+    expect(seriesOf("ntt", "operatingExpenses").points[11]?.value).toBe(12702900);
+    expect(seriesOf("ntt", "capitalExpenditures").points[11]?.value).toBe(2255732);
+    expect(seriesOf("ntt", "capitalExpenditures").reports.some(([, url]) => url.includes("41yuho.pdf"))).toBe(true);
+
+    expect(seriesOf("rakuten", "operatingRevenue").points[0]).toMatchObject({ periodId: "2014", label: "2014年12月期", value: 598565 });
+    expect(seriesOf("rakuten", "operatingRevenue").points[11]).toMatchObject({ periodId: "2025", label: "2025年12月期", value: 2496575 });
+    expect(seriesOf("rakuten", "operatingIncome").points[6]?.value).toBe(-93849);
+    expect(seriesOf("rakuten", "operatingIncome").points[9]?.value).toBe(-212857);
+    expect(seriesOf("rakuten", "operatingIncome").points[11]?.value).toBe(14382);
+    expect(seriesOf("rakuten", "operatingExpenses").points[11]?.value).toBe(2482193);
+    expect(seriesOf("rakuten", "capitalExpenditures").points[11]?.value).toBe(205968);
+    expect(seriesOf("rakuten", "capitalExpenditures").reports.some(([, url]) => url.includes("dai29_yuho.pdf"))).toBe(true);
+
+    expect(seriesOf("kddi", "operatingRevenue").points[0]).toMatchObject({ periodId: "2015", label: "2015年3月期", value: 4270094 });
+    expect(seriesOf("kddi", "operatingRevenue").points[11]).toMatchObject({ periodId: "2026", label: "2026年3月期", value: 6071915 });
+    expect(seriesOf("kddi", "operatingIncome").points[11]?.value).toBe(1099125);
+    expect(seriesOf("kddi", "operatingExpenses").points[11]?.value).toBe(4972790);
+    expect(seriesOf("kddi", "capitalExpenditures").points[11]?.value).toBe(679006);
+    expect(seriesOf("kddi", "capitalExpenditures").reports.some(([, url]) => url.includes("yuho_2024_4q_r_3DuA8x.pdf"))).toBe(true);
+
+    expect(seriesOf("softbank", "operatingRevenue").points[0]).toMatchObject({ periodId: "2015", label: "2015年3月期", value: null });
+    expect(seriesOf("softbank", "operatingIncome").points[0]?.value).toBeNull();
+    expect(seriesOf("softbank", "capitalExpenditures").points[0]?.value).toBeNull();
+    expect(seriesOf("softbank", "operatingRevenue").points[1]).toMatchObject({ periodId: "2016", label: "2016年3月期", value: 3410595 });
+    expect(seriesOf("softbank", "operatingRevenue").points[11]).toMatchObject({ periodId: "2026", label: "2026年3月期", value: 7038680 });
+    expect(seriesOf("softbank", "operatingIncome").points[11]?.value).toBe(1042576);
+    expect(seriesOf("softbank", "operatingExpenses").points[11]?.value).toBe(5996104);
+    expect(seriesOf("softbank", "capitalExpenditures").points[11]?.value).toBe(570465);
+    expect(seriesOf("softbank", "capitalExpenditures").reports.some(([, url]) => url.includes("S100EJ15.pdf"))).toBe(true);
+  });
 });

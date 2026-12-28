@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { annualMetricLabels, type AnnualMetricKey } from "@/lib/data/annual-metrics";
 import type { Row } from "@/lib/data/ma-comparison";
 import s from "./panel.module.css";
 const companyColors = new Map([
@@ -316,6 +317,7 @@ export function AnnualChart({
   current,
   select,
   baseYear,
+  metric = "personnel",
 }: {
   mode: "value" | "index";
   rows: Styled<{ id: string; name: string; points: { value: number | null; index: number | null }[] }>[];
@@ -324,19 +326,22 @@ export function AnnualChart({
   current: number;
   select: (i: number) => void;
   baseYear: number | null;
+  metric?: string;
 }) {
   const actual = mode === "value";
+  const isPersonnel = metric === "personnel";
   const series = rows.map((row) => ({
     ...row,
     values: row.points.map(({ value, index }) => {
-      if (actual) return value == null ? null : Math.abs(value);
+      if (actual) return value == null ? null : isPersonnel ? Math.abs(value) : value;
       return index == null ? null : index - 100;
     }),
   }));
   const count = years.length;
+  const metricLabel = annualMetricLabels[metric as AnnualMetricKey] ?? "人件費";
   const title = actual
-    ? "人件費の年次実績（百万円）"
-    : `人件費増減率（${baseYear}年度＝0%）`;
+    ? `${metricLabel}の年次実績（百万円）`
+    : `${metricLabel}増減率（${baseYear}年度＝0%）`;
   return (
     <Plot
       series={series}
@@ -350,7 +355,7 @@ export function AnnualChart({
       title={title}
       ariaLabel={`${title} ${rows.map((r) => r.name).join("・")}`}
       desc="各年度の値は下の全期間の表で確認できます。"
-      regionLabel="人件費の長期比較グラフ"
+      regionLabel={`${metricLabel}の長期比較グラフ`}
       labelAt={(i) =>
         compact
           ? i === 0 || i === Math.floor((count - 1) / 2) || i === count - 1

@@ -1,4 +1,5 @@
 import { personnelHistory, softbankPersonnel, withPersonnel } from "./personnel";
+import { annualFinancialsBySlug, type CompanyAnnualFinancials } from "./annual-financials";
 import { ebitdaSeries } from "./ebitda";
 import { softbankComparisonHistory } from "./softbank-quarterly";
 import { kddiComparisonHistory } from "./kddi-quarterly";
@@ -184,6 +185,7 @@ export type CompanyPageEntry = {
   presentation: typeof nttPresentation;
   comparison: AnyPresentationComparison;
   earnings: {
+    annualFinancials: CompanyAnnualFinancials;
     quarterlySeries: readonly QuarterlySeries<string>[];
     ebitda: (typeof ebitdaSeries)[keyof typeof ebitdaSeries];
     nonGaapOperatingIncome?: NonGaapOperatingIncome;
@@ -257,6 +259,7 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
     presentation: nttPresentation,
     comparison: presentationComparison,
     earnings: {
+      annualFinancials: annualFinancialsBySlug.ntt!,
       quarterlySeries: nttQuarterlySeries,
       ebitda: ebitdaSeries.ntt,
       fcfSeries: getFreeCashFlowSeries(),
@@ -282,7 +285,7 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
         methodology: "金融収益・費用と法人税等は帰属利益への符号付き寄与額です。調整後支払利息は非金融事業の現金支払利息の実績ではありません。リース金利は有価証券報告書の年額を4等分し、2026年度は2025年度額を仮置きしています。金融事業を含む連結CF項目に基づきます。",
       },
       expenseQuarterlyContext: {
-        heading: "営業費用の四半期推移",
+        heading: "営業費用",
       },
       segmentQuarterlyContext: {
         heading: "セグメント別営業利益",
@@ -308,6 +311,7 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
     presentation: rakutenPresentation,
     comparison: rakutenPresentationComparison,
     earnings: {
+      annualFinancials: annualFinancialsBySlug.rakuten!,
       quarterlySeries: rakutenQuarterlySeries,
       ebitda: ebitdaSeries.rakuten,
       nonGaapOperatingIncome: rakutenNonGaapOperatingIncome,
@@ -334,7 +338,7 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
         methodology: "金融収益・費用と法人税等は帰属利益への符号付き寄与額です。調整後支払利息は非金融事業の現金支払利息の実績ではありません。リース金利は年額を4等分し、2026年は2025年額を仮置きしています。Lyft関連金利は2026年を0と仮定しています。",
       },
       expenseQuarterlyContext: {
-        heading: "営業費用の四半期推移",
+        heading: "営業費用",
         methodology: "費用は負値で表示します。欠損を含む4期MAは表示しません。",
       },
       segmentQuarterlyContext: {
@@ -369,6 +373,7 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
     presentation: kddiPresentation,
     comparison: kddiPresentationComparison,
     earnings: {
+      annualFinancials: annualFinancialsBySlug.kddi!,
       quarterlySeries: kddiQuarterlySeries,
       ebitda: ebitdaSeries.kddi,
       nonGaapOperatingIncome: kddiAdjustedOperatingIncome,
@@ -379,7 +384,7 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       expenseQuarterlySeries: [...kddiExpenseQuarterlySeries, kddiPersonnel],
       expenseQuarterlyMovingAverageSeries: kddiExpenseQuarterlyMovingAverageSeries,
       expenseQuarterlyContext: {
-        heading: "営業費用の四半期推移",
+        heading: "営業費用",
         methodology:
           "売上原価と販売費及び一般管理費を負値で表示します。Q1は累計値、Q2以降は累計値の差分です。",
       },
@@ -432,6 +437,7 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
     presentation: softbankPresentation,
     comparison: softbankPresentationComparison,
     earnings: {
+      annualFinancials: annualFinancialsBySlug.softbank!,
       quarterlySeries: softbankQuarterlySeries,
       ebitda: ebitdaSeries.softbank,
       fcfSeries: getSoftbankFreeCashFlowSeries(),
@@ -441,7 +447,7 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       expenseQuarterlySeries: withPersonnel([...softbankExpenseQuarterlySeries, ...sbPersonnel.series], personnelHistory.softbank),
       expenseQuarterlyMovingAverageSeries: [...softbankExpenseQuarterlyMovingAverageSeries, ...sbPersonnel.movingAverageSeries],
       expenseQuarterlyContext: {
-        heading: "営業費用の四半期推移",
+        heading: "営業費用",
         methodology:
           "売上原価と販売費及び一般管理費を負値で表示します。Q1は累計値、Q2以降は累計値の差分です。",
       },

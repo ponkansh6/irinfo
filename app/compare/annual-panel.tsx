@@ -1,12 +1,22 @@
 "use client";
 import { useMemo, useState } from "react";
-import type { AnnualComparison } from "@/lib/data/annual-comparison";
+import {
+  annualMetricKeys,
+  annualMetricLabels,
+  type AnnualMetricKey,
+} from "@/lib/data/annual-metrics";
+import type {
+  AnnualComparisonDetail,
+  AnnualRow,
+} from "@/lib/data/annual-comparison";
 import s from "./panel.module.css";
 import tabs from "@/components/metric-chart/chart-view-tabs.module.css";
 import { AnnualChart, styleRows, Swatch, useCompact } from "./chart";
 
 const amount = (n: number | null | undefined) =>
   n == null ? "データなし" : Math.abs(n).toLocaleString("ja-JP");
+const formatSignedAmount = (n: number | null | undefined) =>
+  n == null ? "データなし" : n.toLocaleString("ja-JP");
 const change = (index: number | null | undefined) =>
   index == null ? "データなし" : (index - 100).toLocaleString("ja-JP", {
     maximumFractionDigits: 1,
@@ -16,31 +26,57 @@ const shortName = (name: string) => name.replace("株式会社", "");
 const endMonth = (label: string | null | undefined) =>
   label?.match(/(\d+月期)$/)?.[1] ?? "";
 
-export default function AnnualPanel({ data }: { data: AnnualComparison }) {
+export default function AnnualPanel({ datasets }: { datasets: Record<AnnualMetricKey, AnnualComparisonDetail> }) {
   const compact = useCompact();
+  const [metric, setMetric] = useState<AnnualMetricKey>("personnel");
+  const data = datasets[metric];
   const styled = useMemo(() => styleRows(data.rows), [data.rows]);
-  const [ids, setIds] = useState(() => data.rows.map((r) => r.id));
+
+  const [selectedSlugs, setSelectedSlugs] = useState<string[]>(() => data.rows.map((r) => r.slug));
   const [mode, setMode] = useState<"value" | "index">("value");
   const [refYear, setRefYear] = useState<number | null>(() => data.years.at(-1) ?? null);
-  const selected = styled.filter((r) => ids.includes(r.id));
+
+
+  const selected = styled.filter((r) => selectedSlugs.includes(r.slug));
   const count = data.years.length;
-  const refIndex = refYear == null ? count - 1 : Math.max(0, data.years.indexOf(refYear));
-  const canIndex = data.baseYear != null;
+  const refIndex =
+    refYear != null && data.years.includes(refYear)
+      ? data.years.indexOf(refYear)
+      : count - 1;
+  const canIndex = data.baseYear != null && styled.some((r) => !r.reason);
   const effectiveMode: "value" | "index" = !canIndex ? "value" : mode;
   const actual = effectiveMode === "value";
-  const column = actual ? "人件費（百万円）" : `人件費増減率（${data.baseYear}年度＝0%）`;
+  const displayed = actual ? selected : selected.filter((r) => !r.reason);
+  const excludedSelected = selected.filter((r) => r.reason);
+  const column = actual ? `${data.label}（百万円）` : `${data.label}増減率（${data.baseYear}年度＝0%）`;
   const tabKeys = canIndex ? (["value", "index"] as const) : (["value"] as const);
 
-  if (!data.rows.length) return <p>比較できる年次データがありません。</p>;
-
-  const allChecked = styled.every((r) => ids.includes(r.id));
+  const allChecked = styled.every((r) => selectedSlugs.includes(r.slug));
   function toggleAll() {
-    setIds(allChecked ? [] : styled.map((r) => r.id));
+    setSelectedSlugs(allChecked ? [] : styled.map((r) => r.slug));
   }
 
   return (
     <section className={s.panel}>
-      <h2 className={s.metric}>人件費</h2>
+      <div className={s.bar} style={{ marginBottom: "1rem" }}>
+        <label>
+          長期比較の指標
+          <select
+            aria-label="長期比較の指標"
+            value={metric}
+            onChange={(e) => setMetric(e.target.value as AnnualMetricKey)}
+            style={{ marginLeft: "0.5rem", padding: "0.25rem 0.5rem" }}
+          >
+            {annualMetricKeys.map((k) => (
+              <option key={k} value={k}>
+                {annualMetricLabels[k]}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      <h2 className={s.metric}>{data.label}</h2>
       <div className={s.bar}>
         <div className={tabs.tabs} role="tablist" aria-label="長期の比較方法">
           {tabKeys.map((key) => (
@@ -83,18 +119,21 @@ export default function AnnualPanel({ data }: { data: AnnualComparison }) {
             </button>
           ))}
         </div>
-        {!canIndex && <p>全社共通の基準年度がないため、増減率を表示できません。</p>}
+        {!canIndex && (
+          <p>
+            {data.baseYear == null
+              ? "全社共通の基準年度がないため、増減率を表示できません。"
+              : "増減率の対象となる企業がないため、実額のみ表示します。"}
+          </p>
+        )}
       </div>
 
       <div id="annual-panel" role="tabpanel" aria-labelledby={"annual-" + effectiveMode} data-mode={effectiveMode}>
-        <p>{actual ? "連結・年次実績（百万円）" : `人件費増減率（${data.baseYear}年度＝0%）`}</p>
         <p>
-          年度は期首の年です。3月決算の3社は4月〜翌3月、楽天は1〜12月です。
           {actual
-            ? "人件費は正の金額で表示し、上ほど金額が大きくなります。"
-            : `${data.baseYear}年度＝0%。各社の人件費が基準年度から10%増えると+10%、10%減ると-10%です。`}
+            ? "連結・年次実績（百万円）"
+            : `${data.baseYear}年度＝0%（＋10%は基準年度比1.1倍）`}
         </p>
-        <p>会社ごとに人件費の定義や範囲が異なります。個別の定義と出典は下で確認できます。</p>
 
         <div className={s.options}>
           {styled.map((r) => (
@@ -102,16 +141,17 @@ export default function AnnualPanel({ data }: { data: AnnualComparison }) {
               <input
                 type="checkbox"
                 style={{ accentColor: r.color }}
-                checked={ids.includes(r.id)}
+                checked={selectedSlugs.includes(r.slug)}
                 onChange={(e) =>
-                  setIds(
+                  setSelectedSlugs(
                     e.target.checked
-                      ? [...ids, r.id]
-                      : ids.filter((id) => id !== r.id),
+                      ? [...selectedSlugs, r.slug]
+                      : selectedSlugs.filter((slug) => slug !== r.slug),
                   )
                 }
               />
               {" "}<Swatch row={r} /> {compact ? shortName(r.name) : r.name}
+              {r.reason ? <small style={{ marginLeft: "0.25rem", color: "#a13e28" }}>（実額比較のみ）</small> : null}
             </label>
           ))}
           <button type="button" onClick={toggleAll}>
@@ -119,21 +159,35 @@ export default function AnnualPanel({ data }: { data: AnnualComparison }) {
           </button>
         </div>
 
-        {selected.length === 0 ? (
+        {excludedSelected.length > 0 && (
+          <p style={{ fontSize: "0.9rem", color: "#a13e28", marginTop: "0.5rem" }}>
+            {excludedSelected
+              .map((r) => `${shortName(r.name)}（${data.baseYear}年度基準: ${r.reason}）`)
+              .join("、")}
+            は増減率比較の対象外（実額比較のみ）です。
+          </p>
+        )}
+
+        {data.rows.length === 0 ? (
+          <p>比較できる年次データがありません。</p>
+        ) : selected.length === 0 ? (
           <p>比較する企業を選んでください。</p>
+        ) : displayed.length === 0 ? (
+          <p>選択中の企業は増減率比較の対象外です。実額比較で確認できます。</p>
         ) : (
           <>
             <AnnualChart
               mode={effectiveMode}
-              rows={selected}
+              rows={displayed}
               years={data.years}
               compact={compact}
               current={refIndex}
               select={(i) => setRefYear(data.years[i] ?? null)}
               baseYear={data.baseYear}
+              metric={metric}
             />
             <div className={s.bar}>
-              <strong>基準期との比較</strong>
+              <strong>{actual ? "参照年度の実績" : "基準期との比較"}</strong>
               <label>
                 参照年度
                 <select
@@ -158,8 +212,13 @@ export default function AnnualPanel({ data }: { data: AnnualComparison }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {selected.map((r) => {
+                  {displayed.map((r) => {
                     const p = r.points[refIndex];
+                    const displayVal = actual
+                      ? metric === "personnel"
+                        ? amount(p?.value)
+                        : formatSignedAmount(p?.value)
+                      : change(p?.index);
                     return (
                       <tr key={r.id}>
                         <th scope="row" style={{ color: r.color }}>
@@ -167,7 +226,7 @@ export default function AnnualPanel({ data }: { data: AnnualComparison }) {
                         </th>
                         <td data-label="決算期">{p?.label ?? "—"}</td>
                         <td data-label={column}>
-                          <b>{actual ? amount(p?.value) : change(p?.index)}</b>
+                          <b>{displayVal}</b>
                         </td>
                       </tr>
                     );
@@ -175,6 +234,16 @@ export default function AnnualPanel({ data }: { data: AnnualComparison }) {
                 </tbody>
               </table>
             </div>
+            {metric === "operatingExpenses" && (
+              <p style={{ fontSize: "0.9rem", color: "#53647b" }}>
+                ※ 営業費用は「売上高・営業収益 − 営業利益」の算式で算出した差額であり、その他の収益・費用等を含むため、開示される費用合計とは異なる場合があります。
+              </p>
+            )}
+            {metric === "capitalExpenditures" && (
+              <p style={{ fontSize: "0.9rem", color: "#53647b" }}>
+                ※ 設備投資額は有形固定資産および無形資産等の取得による支出で、範囲は会社ごとに異なります（NTTは投資不動産等を含む）。
+              </p>
+            )}
 
             <details>
               <summary>全期間の{column}</summary>
@@ -184,7 +253,7 @@ export default function AnnualPanel({ data }: { data: AnnualComparison }) {
                   <thead>
                     <tr>
                       <th scope="col">年度</th>
-                      {selected.map((r) => (
+                      {displayed.map((r) => (
                         <th key={r.id} scope="col" style={{ color: r.color }}>
                           {compact ? shortName(r.name) : r.name}
                           <small> · {endMonth(r.points.at(-1)?.label)}</small>
@@ -196,11 +265,15 @@ export default function AnnualPanel({ data }: { data: AnnualComparison }) {
                     {data.years.map((year, yi) => (
                       <tr key={year}>
                         <th scope="row">{year}年度</th>
-                        {selected.map((r) => {
+                        {displayed.map((r) => {
                           const p = r.points[yi];
                           return (
                             <td key={r.id}>
-                              {actual ? amount(p?.value) : change(p?.index)}
+                              {actual
+                                ? metric === "personnel"
+                                  ? amount(p?.value)
+                                  : formatSignedAmount(p?.value)
+                                : change(p?.index)}
                             </td>
                           );
                         })}
@@ -213,7 +286,7 @@ export default function AnnualPanel({ data }: { data: AnnualComparison }) {
 
             <details>
               <summary>各社の定義と出典</summary>
-              {selected.map((r) => (
+              {displayed.map((r) => (
                 <div key={r.id}>
                   <p><strong>{r.name}</strong> — {r.note}</p>
                   {r.reports.map(([label, url]) => (
@@ -224,7 +297,29 @@ export default function AnnualPanel({ data }: { data: AnnualComparison }) {
             </details>
           </>
         )}
+
       </div>
+      <details>
+        <summary>比較対象について</summary>
+        <p>
+          年度は期首の年です。3月決算の3社は4月〜翌3月、楽天は1〜12月です。
+          {metric === "personnel"
+            ? "人件費は正の金額で表示し、上ほど金額が大きくなります。"
+            : metric === "operatingIncome"
+              ? "営業利益は連結営業利益の実績で、営業損失はマイナスで表示します。"
+              : metric === "operatingExpenses"
+                ? "営業費用は「売上高・営業収益 − 営業利益」の算式による差額です。"
+                : metric === "capitalExpenditures"
+                  ? "設備投資額は有形固定資産および無形資産等の取得による支出で、範囲は会社ごとに異なります。"
+                  : "売上高・営業収益の連結実績です。"}
+          会社ごとに定義や範囲が異なります。個別の定義と出典は「各社の定義と出典」で確認できます。
+          {canIndex
+            ? `${data.baseYear}年度＝0%。各社の${data.label}が基準年度から10%増えると+10%、10%減ると-10%です。`
+            : "全社共通の基準年度がない、または増減率の対象企業がないため、実額のみ表示します。"}
+          営業利益の増減率比較では、基準年度が赤字・ゼロまたは比較期間中に営業赤字がある企業は対象外となり、実額のみの比較となります。
+          欠測期間は線が途切れ、表では「データなし」と表示されます。
+        </p>
+      </details>
     </section>
   );
 }

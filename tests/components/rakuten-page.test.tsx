@@ -39,7 +39,7 @@ describe("CompanyPage（楽天）", () => {
     expect(
       screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
     ).toEqual(["業績サマリー", "業績グラフ", "当期の見解とトピック"]);
-    expect(screen.getAllByRole("table")).toHaveLength(20);
+    expect(screen.getAllByRole("table")).toHaveLength(22);
     expect(screen.getByRole("heading", { name: "投下資本の内訳", level: 3 })).toBeInTheDocument();
     expect(screen.getByRole("table", { name: /有利子負債（金融事業を除く）の四半期別業績/ })).toHaveTextContent("1,764,668");
     expect(screen.getByRole("table", { name: /自己資本の四半期別業績/ })).toHaveTextContent("852,580");
@@ -65,7 +65,7 @@ describe("CompanyPage（楽天）", () => {
     expect(container).not.toHaveTextContent("金融事業の支払利息");
     expect(container).not.toHaveTextContent("現金及び現金同等物");
     expect(container.querySelector("#cash-quarterly-heading")).toBeNull();
-    expect(screen.getByRole("heading", { name: "営業費用の四半期推移", level: 3 })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "営業費用", level: 3 })).toBeInTheDocument();
   });
 
   it("楽天の調整後支払利息グラフに推計値と4期移動平均を表示する", async () => {

@@ -218,9 +218,11 @@ export default function Panel({ rows }: { rows: Row[] }) {
         {actualOnly.length > 0 && (
           <p>
             {actual
-              ? "基準期の4期MAが0以下の企業は、指数と基準比を「—」で表示します。"
-              : actualOnly.map((r) => shortName(r.name)).join("、") +
-                "は基準期の4期MAが0以下のため、実数比較で確認できます。"}
+              ? "指数比較の対象外の企業は、指数と基準比を「—」で表示します（理由は末尾の「比較対象について」）。"
+              : actualOnly
+                  .map((r) => `${shortName(r.name)}（${r.reason}）`)
+                  .join("、") +
+                "は指数比較の対象外のため、実数比較で確認できます。"}
           </p>
         )}
         {count ? (
@@ -402,7 +404,7 @@ export default function Panel({ rows }: { rows: Row[] }) {
       </div>
       <details>
         <summary>比較対象について</summary>
-        <p>基準期の4期MAが正なら両方の比較に、0以下なら実数比較のみに表示します。基準期が欠測の系列は表示しません。</p>
+        <p>基準期の4期MAが正で、営業利益については比較期間中に赤字の4期MAがない企業を指数比較に表示します。それ以外は実数比較のみに表示します。基準期が欠測の系列は表示しません。</p>
         {rows
           .filter((r) => r.reason)
           .map((r) => (

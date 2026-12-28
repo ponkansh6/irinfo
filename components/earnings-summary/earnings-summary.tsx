@@ -14,11 +14,13 @@ import type {
   FcfFinancialAdjustmentScope,
   NonGaapOperatingIncome,
 } from "@/lib/data/quarterly";
+import type { CompanyAnnualFinancials } from "@/lib/data/companies/annual-financials";
 import type { SegmentCompositionView } from "@/lib/data/segment-composition";
 import styles from "./earnings-summary.module.css";
 
 type EarningsSummaryViewProps = {
   summary: EarningsSummary;
+  annualFinancials?: CompanyAnnualFinancials;
   quarterlySeries: readonly QuarterlySeries<string>[];
   ebitda?: { series: readonly QuarterlyChartSeries<string>[]; movingAverageSeries: readonly QuarterlyChartMovingAverageSeries<string>[] };
   fcfSeries: FcfSeries<string>;
@@ -67,6 +69,7 @@ type EarningsSummaryViewProps = {
 
 export function EarningsSummaryView({
   summary,
+  annualFinancials,
   quarterlySeries,
   ebitda,
   fcfSeries,
@@ -93,6 +96,16 @@ export function EarningsSummaryView({
   segmentComposition,
   description,
 }: EarningsSummaryViewProps) {
+  const enrichedQuarterlySeries = quarterlySeries.map((item) => {
+    if (item.key === "operatingRevenue" && annualFinancials?.operatingRevenue) {
+      return { ...item, annual: annualFinancials.operatingRevenue };
+    }
+    if (item.key === "operatingIncome" && annualFinancials?.operatingIncome) {
+      return { ...item, annual: annualFinancials.operatingIncome };
+    }
+    return item;
+  });
+
   const segmentCharts = segmentQuarterlySeries.map((item) => (
     <QuarterlyChart
       key={item.key}
@@ -136,7 +149,7 @@ export function EarningsSummaryView({
         </p>
       </details>
       <div className={styles.chartList}>
-        {quarterlySeries.map((item) => (
+        {enrichedQuarterlySeries.map((item) => (
           <QuarterlyChart
             key={item.key}
             series={item}
@@ -175,6 +188,22 @@ export function EarningsSummaryView({
           ) : segmentCharts
         ) : null}
         <SegmentBandChart composition={segmentComposition} />
+        {annualFinancials?.operatingExpenses ? (
+          <QuarterlyChart
+            series={{
+              key: "annual-operating-expenses",
+              label: "営業費用（年間実績）",
+              unit: "百万円",
+              points: [],
+              annual: annualFinancials.operatingExpenses,
+              note: "有価証券報告書に基づく年間実績",
+              chart: { rangeLabel: `${annualFinancials.operatingExpenses.points[0]?.label ?? ""}〜${annualFinancials.operatingExpenses.points.at(-1)?.label ?? ""}`, latestNote: "有価証券報告書に基づく年間実績", yearGroups: [] },
+              latestNote: "有価証券報告書に基づく年間実績",
+              sources: [],
+            }}
+            includeMethodology={false}
+          />
+        ) : null}
         {expenseCharts.length > 0 ? (
           <section aria-labelledby="expense-quarterly-heading" className={styles.segmentQuarterlyGroup}>
             <div className={styles.segmentQuarterlyContext}>
@@ -249,6 +278,22 @@ export function EarningsSummaryView({
           receivablesFinancialAdjustedMovingAveragePoints={fcfReceivablesFinancialAdjustedMovingAveragePoints}
           financialAdjustmentScope={fcfFinancialAdjustmentScope}
         />
+        {annualFinancials?.capitalExpenditures ? (
+          <QuarterlyChart
+            series={{
+              key: "annual-capital-expenditures",
+              label: "設備投資額（年間実績）",
+              unit: "百万円",
+              points: [],
+              annual: annualFinancials.capitalExpenditures,
+              note: "有価証券報告書に基づく年間実績",
+              chart: { rangeLabel: `${annualFinancials.capitalExpenditures.points[0]?.label ?? ""}〜${annualFinancials.capitalExpenditures.points.at(-1)?.label ?? ""}`, latestNote: "有価証券報告書に基づく年間実績", yearGroups: [] },
+              latestNote: "有価証券報告書に基づく年間実績",
+              sources: [],
+            }}
+            includeMethodology={false}
+          />
+        ) : null}
       </div>
       <div className="sourceList">
         <SourceList

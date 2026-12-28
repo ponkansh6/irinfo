@@ -44,7 +44,13 @@ export function comparison(entries = companyPageEntries) {
           key,
           metric: metrics[key],
           label,
-          ...indexPoints(points, fiscalStart),
+          ...indexPoints(
+            points,
+            fiscalStart,
+            key === "operatingIncome"
+              ? { excludeIfNegativeInPeriod: true }
+              : undefined,
+          ),
           sources: [
             ...new Map(
               [...sources, ...e.movingAverageSources].map((s) => [s.url, s]),

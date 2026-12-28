@@ -5,7 +5,11 @@ export function calendar(id: string, start: number) {
   return Number(m[1]) * 4 + Number(m[2]) - 1 + (start - 1) / 3;
 }
 type Point = { periodId: string; value: number | null };
-export function indexPoints(points: readonly Point[], start: number) {
+export function indexPoints(
+  points: readonly Point[],
+  start: number,
+  options?: { excludeIfNegativeInPeriod?: boolean },
+) {
   const values: (number | null)[] = [];
   for (const p of points) {
     const i = calendar(p.periodId, start) - 2024 * 4;
@@ -14,12 +18,16 @@ export function indexPoints(points: readonly Point[], start: number) {
     values[i] = Number.isFinite(p.value) ? p.value : null;
   }
   const b = values[0];
-  const base = b != null && b > 0 ? b : null;
+  const hasNegative =
+    options?.excludeIfNegativeInPeriod === true &&
+    values.some((v) => v != null && v < 0);
+  const base = b != null && b > 0 && !hasNegative ? b : null;
   return {
     base,
     reason: b == null ? "基準データなし"
       : b === 0 ? "基準値がゼロ"
-      : b < 0 ? "基準値がマイナス" : "",
+      : b < 0 ? "基準値がマイナス"
+      : hasNegative ? "比較期間中の営業利益の4期MAが赤字" : "",
     points: Array.from(values, (value) => {
       if (value == null) return null;
       const index = base === null ? null : (value / base) * 100;

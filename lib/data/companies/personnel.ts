@@ -1,5 +1,7 @@
 import { buildQuarterlyCompanySeries } from "../build-quarterly-company-series";
-import type { AnnualPersonnel, QuarterlyChartSeries } from "../quarterly";
+import type { AnnualPersonnel, AnnualReportDetail, QuarterlyChartSeries } from "../quarterly";
+
+const RETRIEVED_AT = "2026-12-28";
 
 function annual(
   endMonth: 3 | 12,
@@ -7,8 +9,15 @@ function annual(
   note: string,
   reports: [string, string][],
 ): AnnualPersonnel {
+  const reportDetails: AnnualReportDetail[] = reports.map(([label, url]) => ({
+    label,
+    url,
+    retrievedAt: RETRIEVED_AT,
+    periods: label,
+    tableName: "連結損益計算書",
+  }));
   return {
-    note, reports,
+    note, reports, retrievedAt: RETRIEVED_AT, sourceName: "有価証券報告書", reportDetails,
     points: amounts.map((amount, index) => {
       const year = (endMonth === 3 ? 2015 : 2014) + index;
       return { periodId: String(year), label: `${year}年${endMonth}月期`, value: amount === null ? null : -amount };

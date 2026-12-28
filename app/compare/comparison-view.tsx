@@ -1,12 +1,13 @@
 "use client";
 import { useState } from "react";
 import type { Row } from "@/lib/data/ma-comparison";
-import type { AnnualComparison } from "@/lib/data/annual-comparison";
+import type { AnnualComparisonDetail } from "@/lib/data/annual-comparison";
+import type { AnnualMetricKey } from "@/lib/data/annual-metrics";
 import Panel from "./panel";
 import AnnualPanel from "./annual-panel";
 import s from "./panel.module.css";
 
-export default function ComparisonView({ rows, annual }: { rows: Row[]; annual: AnnualComparison }) {
+export default function ComparisonView({ rows, annual }: { rows: Row[]; annual: Record<AnnualMetricKey, AnnualComparisonDetail> }) {
   const [mode, setMode] = useState<"ma" | "annual">("ma");
   const [visitedAnnual, setVisitedAnnual] = useState(false);
   const select = (next: "ma" | "annual") => {
@@ -31,7 +32,7 @@ export default function ComparisonView({ rows, annual }: { rows: Row[]; annual: 
       </div>
       {visitedAnnual && (
         <div hidden={mode !== "annual"}>
-          <AnnualPanel data={annual} />
+          <AnnualPanel datasets={annual} />
         </div>
       )}
     </div>

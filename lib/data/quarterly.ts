@@ -178,11 +178,26 @@ export type NonGaapOperatingIncome = {
   sources: readonly SourceRef[];
 };
 
-export type AnnualPersonnel = {
-  points: { periodId: string; label: string; value: number | null }[];
+export type AnnualPoint = { periodId: string; label: string | null; value: number | null };
+
+export type AnnualReportDetail = {
+  label: string;
+  url: string;
+  retrievedAt: string;
+  periods: string;
+  tableName?: string;
+};
+
+export type AnnualSeries = {
+  points: AnnualPoint[];
   note: string;
   reports: [string, string][];
+  retrievedAt?: string;
+  sourceName?: string;
+  reportDetails?: readonly AnnualReportDetail[];
 };
+
+export type AnnualPersonnel = AnnualSeries;
 
 export type QuarterlyChartSeries<PId extends string = string> = {
   annual?: AnnualPersonnel;

@@ -172,3 +172,39 @@ it.each([-80, 0])("keeps actual amounts with base %i", (value) => {
   expect(result.base).toBeNull();
   expect(result.points).toEqual([{ value, index: null }, null, { value: 20, index: null }]);
 });
+
+it("excludes operatingIncome with a negative 4-quarter MA in the display period for the whole period", () => {
+  const pts = (values: (number | null)[]) => values.map((v, i) => ({ periodId: `fy2024-q${i + 1}`, value: v }));
+  const negative = indexPoints(pts([80, -20, null, 100]), 1, { excludeIfNegativeInPeriod: true });
+  expect(negative.base).toBeNull();
+  expect(negative.reason).toBe("比較期間中の営業利益の4期MAが赤字");
+  expect(negative.points.map((p) => p && p.value)).toEqual([80, -20, null, 100]);
+  expect(negative.points.map((p) => p && p.index)).toEqual([null, null, null, null]);
+
+  const zero = indexPoints(pts([80, 0, null, 100]), 1, { excludeIfNegativeInPeriod: true });
+  expect(zero.base).toBe(80);
+  expect(zero.points.map((p) => p && p.index)).toEqual([100, 0, null, 125]);
+
+  const beforeStart = indexPoints(
+    [{ periodId: "fy2023-q4", value: -999 }, ...pts([80, 100, 120, 140])],
+    1,
+    { excludeIfNegativeInPeriod: true },
+  );
+  expect(beforeStart.base).toBe(80);
+  expect(beforeStart.points.at(-1)?.index).toBe(175);
+
+  const defaultUnchanged = indexPoints(pts([80, -20, null, 100]), 1);
+  expect(defaultUnchanged.base).toBe(80);
+  expect(defaultUnchanged.points[1]?.index).toBe(-25);
+});
+
+it("passes operatingIncome negative-period exclusion through comparison()", () => {
+  const rows = comparison();
+  const bySlug = new Map(rows.filter((r) => r.key === "operatingIncome").map((r) => [r.slug, r]));
+  expect(bySlug.get("rakuten")!.base).toBeNull();
+  expect(bySlug.get("rakuten")!.reason).toBe("基準値がマイナス");
+  for (const slug of ["ntt", "kddi", "softbank"]) {
+    expect(bySlug.get(slug)!.base).toBeGreaterThan(0);
+    expect(bySlug.get(slug)!.reason).toBe("");
+  }
+});

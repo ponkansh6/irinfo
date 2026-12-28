@@ -74,7 +74,8 @@ it("keeps the 2015 base when switching value/index, changing reference year, and
   fireEvent.click(screen.getByRole("radio", { name: "長期比較" }));
 
   fireEvent.click(screen.getByRole("tab", { name: "増減率比較" }));
-  expect(getAnnualPanel()).toHaveTextContent("2015年度＝0%。各社の人件費が基準年度から10%増えると+10%、10%減ると-10%です。");
+  expect(getAnnualPanel()).toHaveTextContent("2015年度＝0%（＋10%は基準年度比1.1倍）");
+  expect(getAnnualPanel()).not.toHaveTextContent("各社の人件費が基準年度から10%増えると");
   expect(within(getAnnualPanel()).getByRole("img").textContent).toContain("0%");
   const refSelect = within(getAnnualPanel()).getByLabelText("参照年度");
   expect(refSelect).toHaveValue("2025");
@@ -91,7 +92,7 @@ it("keeps the 2015 base when switching value/index, changing reference year, and
   expect(within(getAnnualPanel()).getByRole("img").getAttribute("aria-label")).toMatch(/人件費増減率（2015年度＝0%）/);
 
   fireEvent.click(screen.getByRole("tab", { name: "実額比較" }));
-  expect(getAnnualPanel()).toHaveTextContent("人件費は正の金額で表示し、上ほど金額が大きくなります。");
+  expect(getAnnualPanel()).not.toHaveTextContent("人件費は正の金額で表示し");
   expect(within(getAnnualPanel()).getByRole("img").textContent).toContain("0");
   expect(within(getTable("人件費（百万円）", 3)).getByRole("row", { name: /NTT株式会社/ })).toHaveTextContent("2,280,200");
 
@@ -252,4 +253,56 @@ it("links to compare from home and company pages with the updated label", async 
   cleanup();
   render(await CompanyPage({ params: Promise.resolve({ slug: "ntt" }) }));
   expect(screen.getByRole("link", { name: /各社の4期MA・長期推移を比較/ })).toHaveAttribute("href", "/compare");
+});
+
+
+it("switches long-term metric to operating income, excludes Rakuten from change-rate, and restores it in actuals", () => {
+  render(<Compare />);
+  fireEvent.click(screen.getByRole("radio", { name: "長期比較" }));
+  const panel = () => screen.getByRole("tabpanel");
+  fireEvent.change(screen.getByLabelText("長期比較の指標"), { target: { value: "operatingIncome" } });
+  expect(screen.getByRole("heading", { name: "営業利益" })).toBeInTheDocument();
+  expect(panel()).toHaveTextContent(/楽天グループ（2015年度基準: 比較期間中に営業赤字があるため増減率の対象外です）/);
+  // reference year 2025 actuals include Rakuten signed value
+  const refTable = () => within(panel()).getAllByRole("table").find((tb) => tb.querySelectorAll("tbody tr").length >= 3)!;
+  expect(within(refTable()).getByRole("row", { name: /楽天グループ株式会社/ })).toHaveTextContent("14,382");
+  expect(within(refTable()).getByRole("row", { name: /楽天グループ株式会社/ })).toHaveTextContent("2025年12月期");
+  fireEvent.click(screen.getByRole("tab", { name: "増減率比較" }));
+  const chart = within(panel()).getByRole("img", { name: /営業利益増減率/ });
+  expect(chart.getAttribute("aria-label")).not.toContain("楽天");
+  expect(within(refTable()).queryByRole("row", { name: /楽天グループ株式会社/ })).toBeNull();
+  expect(within(refTable()).getByRole("row", { name: /NTT株式会社/ })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("tab", { name: "実額比較" }));
+  expect(within(refTable()).getByRole("row", { name: /楽天グループ株式会社/ })).toBeInTheDocument();
+});
+
+it("keeps scale line short and puts explanation in closed details at the end", () => {
+  render(<Compare />);
+  fireEvent.click(screen.getByRole("radio", { name: "長期比較" }));
+  expect(screen.getByText("連結・年次実績（百万円）")).toBeInTheDocument();
+  const summary = screen.getAllByText("比較対象について").at(-1)!;
+  const details = summary.closest("details")!;
+  expect(details.open).toBe(false);
+  expect(details).toHaveTextContent("年度は期首の年です。3月決算の3社は4月〜翌3月、楽天は1〜12月です。");
+  expect(details).toHaveTextContent("人件費は正の金額で表示し");
+  expect(details).toHaveTextContent("2015年度＝0%。各社の人件費が基準年度から10%増えると+10%");
+  fireEvent.click(summary);
+  expect(details.open).toBe(true);
+  fireEvent.click(summary);
+  expect(details.open).toBe(false);
+});
+
+it("keeps empty selection across metric change and restores with add-all; reference year is kept", () => {
+  render(<Compare />);
+  fireEvent.click(screen.getByRole("radio", { name: "長期比較" }));
+  const panel = () => screen.getByRole("tabpanel");
+  fireEvent.change(within(panel()).getByLabelText("参照年度"), { target: { value: "2020" } });
+  fireEvent.click(within(panel()).getByRole("button", { name: "全削除" }));
+  expect(within(panel()).getByText("比較する企業を選んでください。")).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("長期比較の指標"), { target: { value: "operatingExpenses" } });
+  expect(within(panel()).getByText("比較する企業を選んでください。")).toBeInTheDocument();
+  expect(screen.getAllByText("比較対象について").length).toBeGreaterThan(0);
+  fireEvent.click(within(panel()).getByRole("button", { name: "全追加" }));
+  expect(within(panel()).getByLabelText("参照年度")).toHaveValue("2020");
+  expect(within(panel()).getByText(/営業費用は「売上高・営業収益 − 営業利益」の算式で算出した差額/)).toBeInTheDocument();
 });
