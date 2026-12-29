@@ -245,6 +245,11 @@ describe("CompanyPage", () => {
     expect(within(snapshot).getByText("営業利益")).toBeInTheDocument();
     expect(within(snapshot).getByText("当社に帰属する中間利益")).toBeInTheDocument();
     expect(within(snapshot).getByText("↑ 8.7%")).toBeInTheDocument();
+    const snapshotLinks = within(snapshot).getAllByRole("link");
+    expect(snapshotLinks).toHaveLength(3);
+    for (const link of snapshotLinks) {
+      expect(container.querySelector(link.getAttribute("href")!)?.tagName).toBe("FIGURE");
+    }
   });
 
   it("楽天の営業費用リンクと4系列の四半期値・4期MAを表示する", async () => {

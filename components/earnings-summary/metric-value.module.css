@@ -1,0 +1,13 @@
+.up, .down, .flat {
+  display: inline-block;
+  padding: 2px 7px;
+  font-size: .8125rem;
+  line-height: 1.5;
+  font-weight: 600;
+  border-radius: 5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.up { color: #087443; background: #e9f6ef; }
+.down { color: #b42318; background: #fdf0ee; }
+.flat { color: var(--color-muted); background: var(--color-bg); }

@@ -1,3 +1,4 @@
+import { PageFrame } from "@/components/page-frame";
 import { PresentationComparison } from "@/components/presentation-comparison/presentation-comparison";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -72,15 +73,7 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
   ];
 
   return (
-    <main className="page irDetail">
-      <nav className="pageActions" aria-label="ページ移動">
-        <a className="backLink" href="/">
-          企業一覧に戻る
-        </a>
-        <a className="compareLink" href="/compare">
-          各社の4期MA・長期推移を比較 <span aria-hidden="true">→</span>
-        </a>
-      </nav>
+    <PageFrame page="company" className="irDetail">
       <div className="pageHeader">
         <h1 className="pageTitle companyPageTitle">
           <span>{entry.company.name}</span>
@@ -88,7 +81,10 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
         </h1>
       </div>
       <SectionNav items={sectionNavItems} />
-      <EarningsSnapshot summary={entry.summary} />
+      <EarningsSnapshot
+        summary={entry.summary}
+        chartKeys={entry.earnings.quarterlySeries.map(({ key }) => key)}
+      />
       <EarningsSummaryView
         summary={entry.summary}
         quarterlySeries={entry.earnings.quarterlySeries}
@@ -138,6 +134,6 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
           </a>
         </div>
       </details>
-    </main>
+    </PageFrame>
   );
 }

@@ -1,3 +1,4 @@
+import { PageFrame } from "@/components/page-frame";
 import s from "./panel.module.css";
 import { comparison } from "@/lib/data/ma-comparison";
 import { annualComparison } from "@/lib/data/annual-comparison";
@@ -8,10 +9,7 @@ export const metadata = { title: "4期MA・長期比較 | IR情報" };
 
 export default function Compare() {
   return (
-    <main className={`page ${s.page}`}>
-      <a href="/" className="backLink">
-        企業一覧に戻る
-      </a>
+    <PageFrame page="compare" className={s.page}>
       <div className={s.intro}>
         <h1 className="pageTitle">企業比較</h1>
         <details className={s.lead}>
@@ -25,6 +23,6 @@ export default function Compare() {
           annualComparisonKeys.map((key) => [key, annualComparison(key)]),
         ) as Record<AnnualComparisonKey, ReturnType<typeof annualComparison>>}
       />
-    </main>
+    </PageFrame>
   );
 }

@@ -17,3 +17,23 @@ it("企業ごとに社名・証券コード・決算期を含む行全体が詳�
   });
   expect(screen.getByRole("link", { name: /各社の4期MA・長期推移を比較/ })).toHaveAttribute("href", "/compare");
 });
+
+it("各社の累計額・前年同期比と、実際の直近8四半期の売上4期MAを区別する", () => {
+  render(<Home />);
+  const list = screen.getByRole("region", { name: "企業一覧" });
+  const ntt = within(list).getByRole("link", { name: /^NTT/ });
+  expect(ntt).toHaveAccessibleDescription(/営業収益.*73,621.5億円.*↑ 8.7%.*営業利益.*8,300.7億円.*↓ 12.2%/);
+  const rakuten = within(list).getByRole("link", { name: /^楽天/ });
+  expect(rakuten).toHaveTextContent("-736.4億円");
+  expect(within(rakuten).getAllByText("—")).toHaveLength(2);
+
+  for (const { company, earnings } of companyPageEntries) {
+    const row = within(list).getByRole("heading", { name: company.name }).closest("a")!;
+    const trend = within(row).getByRole("img", { name: /売上の4期移動平均/ });
+    const series = earnings.quarterlyMovingAverageSeries.find((s) => s.key === "operatingRevenue")!;
+    expect(trend.querySelector("polyline")?.getAttribute("points")?.split(" ")).toHaveLength(8);
+    expect(trend.getAttribute("aria-label")).toContain(series.points.at(-1)!.label);
+    expect(trend.getAttribute("aria-label")).not.toContain(series.points.at(-9)!.label);
+  }
+  expect(within(ntt).getByRole("img")).toHaveAccessibleName(/2026年度Q2 37,496.4億円/);
+});

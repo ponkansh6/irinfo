@@ -103,17 +103,19 @@ export function QuarterlyChart({
 
   return (
     <figure id={`${series.key}-chart`} className={styles.figure}>
-      <h3 className={styles.title}>{series.label}</h3>
-      {hasTabs ? (
-        <ChartViewTabs
-          id={chartId}
-          label={series.label}
-          includeMovingAverage={Boolean(availableMovingAveragePoints)}
-          selectedMode={mode}
-          onModeChange={setMode}
-          nonGaapLabel={nonGaap?.label}
-        />
-      ) : null}
+      <div className={styles.heading}>
+        <h3 className={styles.title}>{series.label}</h3>
+        {hasTabs ? (
+          <ChartViewTabs
+            id={chartId}
+            label={series.label}
+            includeMovingAverage={Boolean(availableMovingAveragePoints)}
+            selectedMode={mode}
+            onModeChange={setMode}
+            nonGaapLabel={nonGaap?.label}
+          />
+        ) : null}
+      </div>
       {series.key === "ebitda" && (
         <details className={styles.ifrsNote}>
           <summary>EBITDAの定義</summary>

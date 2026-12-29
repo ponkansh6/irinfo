@@ -10,12 +10,7 @@ import type { Row } from "@/lib/data/ma-comparison";
 import { useAxisTransition } from "@/components/metric-chart/use-axis-transition";
 import { formatCompactTick, getAxisWithinBounds } from "@/components/metric-chart/quarterly-axis";
 import s from "./panel.module.css";
-const companyColors = new Map([
-  ["ntt", "#2454de"],
-  ["rakuten", "#a13e28"],
-  ["kddi", "#007369"],
-  ["softbank", "#7638a5"],
-]);
+import { companyColors } from "@/components/company-colors";
 const fallbackColors = ["#82580e", "#304563", "#a02c70", "#52641b"];
 export const period = (i: number) =>
   Math.floor(2024 + i / 4) +

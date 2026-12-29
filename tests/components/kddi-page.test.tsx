@@ -72,7 +72,7 @@ describe("CompanyPage（KDDI）", () => {
     const { container } = render(
       await CompanyPage({ params: Promise.resolve({ slug: "kddi" }) }),
     );
-    const firstChart = container.querySelector("svg");
+    const firstChart = container.querySelector("#operatingRevenue-chart svg");
     const classes = Array.from(firstChart!.querySelectorAll("rect"))
       .map((rect) => rect.getAttribute("class") ?? "")
       .filter((className) => className.includes("bar"));
