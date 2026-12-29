@@ -7,6 +7,11 @@ import { type Mode, Chart, period, styleRows, Swatch, useCompact } from "./chart
 import MetricPicker from "./metric-picker";
 import CompanyPicker from "./company-picker";
 import ComparisonLegend from "./comparison-legend";
+import {
+  comparisonUnits,
+  formatComparisonValue,
+  isRatioKey,
+} from "@/lib/data/comparison-metric-definitions";
 const amount = (n: number | null | undefined) =>
   n == null ? "データなし" : n.toLocaleString("ja-JP");
 const change = new Intl.NumberFormat("ja-JP", {
@@ -21,11 +26,11 @@ const metricOrder = [
   "netIncomeAttributableToOwners",
   "operatingExpenses",
   "capitalExpenditures",
-  "costOfSales",
-  "sga",
-  "incomeTax",
   "ebitda",
   "ebitdaDepreciation",
+  "roic",
+  "netProfitMargin",
+  "netDebtToEbitda",
 ];
 const metricShortLabels: Record<string, string> = {
   operatingRevenue: "売上・収益",
@@ -33,15 +38,15 @@ const metricShortLabels: Record<string, string> = {
   netIncomeAttributableToOwners: "帰属利益",
   operatingExpenses: "営業費用",
   capitalExpenditures: "設備投資",
-  costOfSales: "売上原価",
-  sga: "販管費",
-  incomeTax: "法人税等",
   ebitda: "EBITDA",
   ebitdaDepreciation: "償却費等",
+  roic: "ROIC",
+  netProfitMargin: "純利益率",
+  netDebtToEbitda: "純負債/EBITDA",
 };
 export default function Panel({ rows }: { rows: Row[] }) {
   const compact = useCompact();
-  const [mode, setMode] = useState<Mode>("index");
+  const [mode, setMode] = useState<Mode>("value");
   const actual = mode === "value";
   const valid = useMemo(
     () => styleRows(rows.filter((r) => r.points[0]?.value != null)),
@@ -69,6 +74,9 @@ export default function Panel({ rows }: { rows: Row[] }) {
     [query, search] = useState(""),
     [ref, select] = useState<number | null>(null);
   const metric = metricOptions.find((o) => o.key === metricKey)?.label ?? "";
+  const unit = comparisonUnits[metricKey as keyof typeof comparisonUnits] ?? "百万円";
+  const amountFor = (value: number | null | undefined) =>
+    isRatioKey(metricKey) ? formatComparisonValue(metricKey, value) : amount(value);
   const remembered = valid.filter((r) => ids.includes(r.id));
   const selected = remembered.filter((r) => actual || r.base !== null);
   const actualOnly = remembered.filter((r) => r.base === null);
@@ -147,7 +155,7 @@ export default function Panel({ rows }: { rows: Row[] }) {
   );
   const tablist = (
     <div className={tabs.tabs} role="tablist" aria-label="比較方法">
-      {(["index", "value"] as const).map((key) => (
+      {(["value", "index"] as const).map((key) => (
         <button
           type="button"
           className={tabs.tab}
@@ -162,10 +170,10 @@ export default function Panel({ rows }: { rows: Row[] }) {
             let next: Mode;
             switch (event.key) {
               case "Home":
-                next = "index";
+                next = "value";
                 break;
               case "End":
-                next = "value";
+                next = "index";
                 break;
               case "ArrowLeft":
               case "ArrowRight":
@@ -223,7 +231,7 @@ export default function Panel({ rows }: { rows: Row[] }) {
         data-mode={mode}
       >
         {!compact && <h2 className={s.metric}>{metric}</h2>}
-        <p className={s.scale}>{actual ? "4期移動平均（百万円）" : "2024年1〜3月＝100（指数110は＋10%）"}</p>
+        <p className={s.scale}>{actual ? `4期移動平均（${unit}）` : "2024年1〜3月＝100（指数110は＋10%）"}</p>
         {(!compact || remembered.length !== selected.length) && (
           <p className={s.countLine}>選択{remembered.length}社・表示{selected.length}社</p>
         )}
@@ -274,7 +282,7 @@ export default function Panel({ rows }: { rows: Row[] }) {
             </div>
             <div className={s.scroll}>
               <table className={compact ? s.cards : undefined}>
-                <caption>4期MA（百万円）と指数</caption>
+                <caption>4期MA（{unit}）と指数</caption>
                 <thead>
                   <tr>
                     {["企業・指標", "基準期", "参照期", "指数", "基準比"].map(
@@ -306,12 +314,12 @@ export default function Panel({ rows }: { rows: Row[] }) {
                             · {r.label}
                           </a>
                         </th>
-                        <td data-label="基準期">{amount(r.points[0]?.value)}</td>
+                        <td data-label="基準期">{amountFor(r.points[0]?.value)}</td>
                         <td data-label="参照期">
                           {actual ? (
-                            <b>{amount(p?.value)}</b>
+                            <b>{amountFor(p?.value)}</b>
                           ) : (
-                            amount(p?.value)
+                            amountFor(p?.value)
                           )}
                         </td>
                         <td data-label="指数">
@@ -343,12 +351,21 @@ export default function Panel({ rows }: { rows: Row[] }) {
             {selected.some((r) => r.key === "ebitda" || r.key === "ebitdaDepreciation") && (
               <p>EBITDAの定義は各社で異なります。NTTは使用権資産の償却を除外、楽天はNon-GAAP営業利益との差額（減価償却費等）、ソフトバンクは除却損を含む加算額、KDDIは減価償却費及び償却費を表示します。KDDIの2024年度以前は訂正後EBITDA、2025年度以降は調整後EBITDAです。2025年度Q1〜Q3の4期MAには両方が混在します。楽天は差額を減価償却費等の加算額として算出し、減価償却費単独とは限りません。ソフトバンクは億円単位の公表値から算出しています。</p>
             )}
+            {metricKey === "roic" && (
+              <p>ROIC（概算）＝直近4四半期の営業利益合計×（1−仮定税率30%）÷期首・期末の投下資本（有利子負債＋自己資本）平均×100。当サイトの算出値で、会社公表値ではありません。仮定税率は各社の実効税率ではありません。有利子負債・現金・自己資本・EBITDAの連結範囲は会社ごとに異なります（出典と各社ページの投下資本の補足を参照）。</p>
+            )}
+            {metricKey === "netProfitMargin" && (
+              <p>純利益率＝直近4四半期の親会社帰属利益合計÷売上高・営業収益合計×100。当サイトの算出値です。</p>
+            )}
+            {metricKey === "netDebtToEbitda" && (
+              <p>ネットデット/EBITDA＝四半期末の（有利子負債−現金及び現金同等物）÷直近4四半期のEBITDA合計。当サイトの算出値で、EBITDAの定義と有利子負債・現金の連結範囲は会社ごとに異なります（出典と各社ページの投下資本の補足を参照）。マイナスはネットキャッシュです。</p>
+            )}
             <details>
               <summary>全期間の{actual ? "実数" : "指数"}</summary>
               <div className={s.scroll}>
                 <table>
                   <caption>
-                    {actual ? "4期MA（百万円）" : "2024年1〜3月＝100"}
+                    {actual ? `4期MA（${unit}）` : "2024年1〜3月＝100"}
                   </caption>
                   <thead>
                     <tr>
@@ -367,7 +384,7 @@ export default function Panel({ rows }: { rows: Row[] }) {
                         {selected.map((r) => (
                           <td key={r.id}>
                             {actual
-                              ? amount(r.points[k]?.value)
+                              ? amountFor(r.points[k]?.value)
                               : (r.points[k]?.index?.toFixed(1) ?? "データなし")}
                           </td>
                         ))}
@@ -404,7 +421,7 @@ export default function Panel({ rows }: { rows: Row[] }) {
       </div>
       <details>
         <summary>比較対象について</summary>
-        <p>4期MAは直近4四半期の移動平均です。基準期の4期MAが正で、営業利益・親会社帰属利益については比較期間中に赤字の4期MAがない企業を指数比較に表示します。それ以外は実数比較のみに表示します。基準期が欠測の系列は表示しません。</p>
+        <p>4期MAは直近4四半期の移動平均です。ROIC・純利益率・ネットデット/EBITDAは比率の単純平均ではなく、直近4四半期のフロー合計と期首・期末残高から算出します。基準期の値が正で、営業利益・親会社帰属利益・ROIC・純利益率については比較期間中にマイナスの値がない企業を指数比較に表示します。それ以外は実数比較のみに表示します。ネットデット/EBITDAは基準期が正であれば、その後のネットキャッシュ（マイナス）も指数に表示します。基準期が欠測の系列は表示しません。</p>
         {rows
           .filter((r) => r.reason)
           .map((r) => (

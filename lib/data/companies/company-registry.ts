@@ -85,7 +85,6 @@ import { kddiPresentationComparison } from "./kddi-presentation-comparison";
 import { rakutenNonGaapOperatingIncome } from "./rakuten-nongaap-quarterly";
 import { kddiAdjustedOperatingIncome } from "./kddi-adjusted-quarterly";
 import {
-  kddiExpenseHistory,
   kddiExpenseQuarterlySeries,
   kddiExpenseQuarterlyMovingAverageSeries,
 } from "./kddi-expense-quarterly";
@@ -112,7 +111,6 @@ import {
 } from "./softbank-segment-quarterly";
 import { softbankPresentationComparison } from "./softbank-presentation-comparison";
 import {
-  softbankExpenseHistory,
   softbankExpenseQuarterlySeries,
   softbankExpenseQuarterlyMovingAverageSeries,
 } from "./softbank-expense-quarterly";
@@ -170,8 +168,6 @@ const kddiCapitalCharts = buildCapitalChartSeries(kddiCapital, {
 });
 export type CompanyPageEntry = {
   fiscalStart: 1 | 4 | 7 | 10;
-  // Signed single-quarter amounts before the company chart's display window.
-  comparisonInputs?: Partial<Record<"incomeTax" | "costOfSales" | "sga", ReadonlyMap<string, number>>>;
   comparisonHistory?: () => {
     metrics: readonly QuarterlyMovingAverageSeries<string>[];
     cash: readonly FcfMovingAveragePoint<string>[];
@@ -246,9 +242,6 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
     slug: nttCompany.slug,
     fiscalStart: 4,
     comparisonHistory: nttComparisonHistory,
-    comparisonInputs: {
-      incomeTax: nttEarningsAdjustmentQuarterlyData.incomeTaxHistory,
-    },
     company: nttCompany,
     period: nttEarningsSummary.period,
     summary: nttEarningsSummary,
@@ -277,9 +270,9 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
           "いずれも四半期末残高です。有利子負債は2025年度Q2まで銀行連結前の連結貸借対照表の短期・長期借入債務合計、2025年度Q3以降は金融事業を除く残高です。2025年度Q3は連結有利子負債から資料記載の金融事業額を差し引いた参考値です。2025年度Q4以降は会社公表値で、2025年度Q4と2026年度Q1は事業運営体制変更を反映した再分類参考値です。自己資本は金融事業を含む連結貸借対照表の株主資本合計です。",
       },
       earningsAdjustmentQuarterlyContext: {
-        heading: "金融収益費用・法人税等の四半期推移",
+        heading: "純金融費用・法人税等の四半期推移",
         warning: "調整後支払利息は営業CF調整の支払利息から推定リース負債金利を控除した参考値です。",
-        methodology: "金融収益・費用と法人税等は帰属利益への符号付き寄与額です。調整後支払利息は非金融事業の現金支払利息の実績ではありません。リース金利は有価証券報告書の年額を4等分し、2026年度は2025年度額を仮置きしています。金融事業を含む連結CF項目に基づきます。",
+        methodology: "純金融費用（金融費用−金融収益）は費用超過を正、収益超過を負とし、法人税等は費用を正、税還付・戻入を負として表示します。調整後支払利息も費用を正として表示します。調整後支払利息は非金融事業の現金支払利息の実績ではありません。リース金利は有価証券報告書の年額を4等分し、2026年度は2025年度額を仮置きしています。金融事業を含む連結CF項目に基づきます。",
       },
       expenseQuarterlyContext: {
         heading: "営業費用",
@@ -328,13 +321,13 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
           "有利子負債は連結貸借対照表の社債及び借入金のみを使用した参考値です。証券・カード・銀行事業の借入金、銀行預金、リース負債等を含まず、会社公表の非金融事業総有利子負債（社債及び借入金＋リース負債）とは範囲が異なります。自己資本は金融事業を含む連結貸借対照表の親会社所有者帰属持分です。単位は百万円です。",
       },
       earningsAdjustmentQuarterlyContext: {
-        heading: "金融収益費用・法人税等の四半期推移",
+        heading: "純金融費用・法人税等の四半期推移",
         warning: "調整後支払利息は支払利息からLyft関連金利と推定リース負債金利を控除した参考値です。",
-        methodology: "金融収益・費用と法人税等は帰属利益への符号付き寄与額です。調整後支払利息は非金融事業の現金支払利息の実績ではありません。リース金利は年額を4等分し、2026年は2025年額を仮置きしています。Lyft関連金利は2026年を0と仮定しています。",
+        methodology: "純金融費用（金融費用−金融収益）は費用超過を正、収益超過を負とし、法人税等は費用を正、税還付・戻入を負として表示します。調整後支払利息も費用を正として表示します。調整後支払利息は非金融事業の現金支払利息の実績ではありません。リース金利は年額を4等分し、2026年は2025年額を仮置きしています。Lyft関連金利は2026年を0と仮定しています。",
       },
       expenseQuarterlyContext: {
         heading: "営業費用",
-        methodology: "費用は負値で表示します。欠損を含む4期MAは表示しません。",
+        methodology: "費用は正の値で表示します。欠損を含む4期MAは表示しません。",
       },
       segmentQuarterlyContext: {
         heading: "セグメント別Non-GAAP営業利益",
@@ -356,10 +349,6 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
     slug: kddiCompany.slug,
     fiscalStart: 4,
     comparisonHistory: kddiComparisonHistory,
-    comparisonInputs: {
-      incomeTax: kddiEarningsAdjustmentQuarterlyData.incomeTaxHistory,
-      ...kddiExpenseHistory,
-    },
     company: kddiCompany,
     period: kddiEarningsSummary.period,
     summary: kddiEarningsSummary,
@@ -380,16 +369,16 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       expenseQuarterlyContext: {
         heading: "営業費用",
         methodology:
-          "売上原価と販売費及び一般管理費を負値で表示します。Q1は累計値、Q2以降は累計値の差分です。",
+          "売上原価と販売費及び一般管理費は費用として正の値で表示します。Q1は累計値、Q2以降は累計値の差分です。",
       },
       earningsAdjustmentQuarterlySeries: [...kddiEarningsAdjustmentQuarterlyData.quarterlySeries, ...kddiAdjustedInterestSeries],
       earningsAdjustmentQuarterlyMovingAverageSeries: [...kddiEarningsAdjustmentQuarterlyData.movingAverageSeries, ...kddiAdjustedInterestMovingAverageSeries],
       earningsAdjustmentSources: [...kddiEarningsAdjustmentQuarterlyData.sources, ...kddiAdjustedInterestSources],
       earningsAdjustmentQuarterlyContext: {
-        heading: "金融収益費用・法人税等の四半期推移",
+        heading: "純金融費用・法人税等の四半期推移",
         warning: "調整後支払利息は営業CF調整の支払利息から推定リース負債金利を控除した参考値です。",
         methodology:
-          "金融収益・費用と法人税等は帰属利益への符号付き寄与額です。調整後支払利息は営業CF調整項目の支払利息から推定したリース負債金利を控除した推計値です。四半期のリース金利は有価証券報告書の年額を4等分し、2026年度は2025年度の年額を仮置きしています。金融事業を含む連結CF項目に基づく推計で、非金融事業の現金支払利息の実績ではありません。訂正対象期は訂正後値を採用しています。",
+          "純金融費用（金融費用−金融収益）は費用超過を正、収益超過を負とし、法人税等は費用を正、税還付・戻入を負として表示します。調整後支払利息も費用を正として表示します。調整後支払利息は営業CF調整項目の支払利息から推定したリース負債金利を控除した推計値です。四半期のリース金利は有価証券報告書の年額を4等分し、2026年度は2025年度の年額を仮置きしています。金融事業を含む連結CF項目に基づく推計で、非金融事業の現金支払利息の実績ではありません。訂正対象期は訂正後値を採用しています。",
       },
       capitalQuarterlySeries: kddiCapitalCharts.series,
       capitalSources: kddiCapitalCharts.sources,
@@ -413,7 +402,7 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       description: {
         periodRange: "対象期間は2024年度Q1〜2026年度Q2です。",
         methodology:
-          "損益はQ1が累計値、Q2以降は直前四半期までの累計値との差です。営業費用は売上原価と販売費及び一般管理費を負値で表示し、金融収益・費用と法人税等は符号付き寄与額、投下資本は四半期末残高です。2026年3月31日公表の過年度訂正の対象期は訂正版・訂正後の比較情報を採用しています。",
+          "損益はQ1が累計値、Q2以降は直前四半期までの累計値との差です。営業費用は売上原価と販売費及び一般管理費を費用として正の値で表示し、純金融費用（金融費用−金融収益）と法人税等も費用を正とし、投下資本は四半期末残高です。2026年3月31日公表の過年度訂正の対象期は訂正版・訂正後の比較情報を採用しています。",
       },
     },
   },
@@ -421,10 +410,6 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
     slug: softbankCompany.slug,
     fiscalStart: 4,
     comparisonHistory: softbankComparisonHistory,
-    comparisonInputs: {
-      incomeTax: softbankEarningsAdjustmentQuarterlyData.incomeTaxHistory,
-      ...softbankExpenseHistory,
-    },
     company: softbankCompany,
     period: softbankEarningsSummary.period,
     summary: softbankEarningsSummary,
@@ -444,16 +429,16 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       expenseQuarterlyContext: {
         heading: "営業費用",
         methodology:
-          "売上原価と販売費及び一般管理費を負値で表示します。Q1は累計値、Q2以降は累計値の差分です。",
+          "売上原価と販売費及び一般管理費は費用として正の値で表示します。Q1は累計値、Q2以降は累計値の差分です。",
       },
       earningsAdjustmentQuarterlySeries: [...softbankEarningsAdjustmentQuarterlyData.quarterlySeries, ...softbankAdjustedInterestSeries],
       earningsAdjustmentQuarterlyMovingAverageSeries: [...softbankEarningsAdjustmentQuarterlyData.movingAverageSeries, ...softbankAdjustedInterestMovingAverageSeries],
       earningsAdjustmentSources: [...softbankEarningsAdjustmentQuarterlyData.sources, ...softbankAdjustedInterestSources],
       earningsAdjustmentQuarterlyContext: {
-        heading: "金融収益費用・法人税等の四半期推移",
+        heading: "純金融費用・法人税等の四半期推移",
         warning: "調整後支払利息は現金支払額（利息の支払額）から推定リース負債金利を控除した参考値です。",
         methodology:
-          "金融収益・費用と法人税等は帰属利益への符号付き寄与額です。調整後支払利息は連結CFの利息の支払額（現金支払額）から推定したリース負債金利を控除した推計値で、金融費用の支払利息そのものではありません。四半期のリース金利は有価証券報告書の年額を4等分し、2026年度は2025年度の年額を仮置きしています。金融事業を含む連結CF項目に基づきます。",
+          "純金融費用（金融費用−金融収益）は費用超過を正、収益超過を負とし、法人税等は費用を正、税還付・戻入を負として表示します。調整後支払利息も費用を正として表示します。調整後支払利息は連結CFの利息の支払額（現金支払額）から推定したリース負債金利を控除した推計値で、金融費用の支払利息そのものではありません。四半期のリース金利は有価証券報告書の年額を4等分し、2026年度は2025年度の年額を仮置きしています。金融事業を含む連結CF項目に基づきます。",
       },
       capitalQuarterlySeries: softbankCapitalCharts.series,
       capitalSources: softbankCapitalCharts.sources,
@@ -475,7 +460,7 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       description: {
         periodRange: "対象期間は2024年度Q1〜2026年度Q2です。",
         methodology:
-          "損益はQ1が累計値、Q2以降は直前四半期までの累計値との差です。営業費用は売上原価と販売費及び一般管理費を負値で表示し、金融収益・費用と法人税等は符号付き寄与額、調整後支払利息は現金支払額ベースの推計、投下資本は四半期末残高（有利子負債は十億円単位公表値の百万円換算）です。FCFは営業活動によるCFから有形固定資産及び無形資産の取得支出を差し引いた値で、会社公表のフリー・キャッシュ・フロー（営業CF＋投資CF）とは定義が異なります。",
+          "損益はQ1が累計値、Q2以降は直前四半期までの累計値との差です。営業費用は売上原価と販売費及び一般管理費を費用として正の値で表示し、純金融費用（金融費用−金融収益）と法人税等も費用を正とし、調整後支払利息は現金支払額ベースの推計、投下資本は四半期末残高（有利子負債は十億円単位公表値の百万円換算）です。FCFは営業活動によるCFから有形固定資産及び無形資産の取得支出を差し引いた値で、会社公表のフリー・キャッシュ・フロー（営業CF＋投資CF）とは定義が異なります。",
       },
     },
   },

@@ -1,11 +1,14 @@
 "use client";
 import { useMemo, useState } from "react";
 import {
-  annualMetricKeys,
-  annualMetricLabels,
-  annualMetricShortLabels,
-  type AnnualMetricKey,
-} from "@/lib/data/annual-metrics";
+  annualComparisonKeys,
+  annualComparisonLabels,
+  annualComparisonShortLabels,
+  comparisonUnits,
+  formatComparisonValue,
+  isRatioKey,
+  type AnnualComparisonKey,
+} from "@/lib/data/comparison-metric-definitions";
 import type { AnnualComparisonDetail } from "@/lib/data/annual-comparison";
 import s from "./panel.module.css";
 import tabs from "@/components/metric-chart/chart-view-tabs.module.css";
@@ -19,17 +22,16 @@ const amount = (n: number | null | undefined) =>
 const formatSignedAmount = (n: number | null | undefined) =>
   n == null ? "データなし" : n.toLocaleString("ja-JP");
 const change = (index: number | null | undefined) =>
-  index == null ? "データなし" : (index - 100).toLocaleString("ja-JP", {
+  index == null ? "データなし" : index.toLocaleString("ja-JP", {
     maximumFractionDigits: 1,
-    signDisplay: "exceptZero",
-  }) + "%";
+  });
 const shortName = (name: string) => name.replace("株式会社", "");
 const endMonth = (label: string | null | undefined) =>
   label?.match(/(\d+月期)$/)?.[1] ?? "";
 
-export default function AnnualPanel({ datasets }: { datasets: Record<AnnualMetricKey, AnnualComparisonDetail> }) {
+export default function AnnualPanel({ datasets }: { datasets: Record<AnnualComparisonKey, AnnualComparisonDetail> }) {
   const compact = useCompact();
-  const [metric, setMetric] = useState<AnnualMetricKey>("personnel");
+  const [metric, setMetric] = useState<AnnualComparisonKey>("personnel");
   const data = datasets[metric];
   const styled = useMemo(() => styleRows(data.rows), [data.rows]);
 
@@ -50,8 +52,15 @@ export default function AnnualPanel({ datasets }: { datasets: Record<AnnualMetri
   const actual = effectiveMode === "value";
   const displayed = actual ? selected : selected.filter((r) => !r.reason);
   const excludedSelected = selected.filter((r) => r.reason);
-  const column = actual ? `${data.label}（百万円）` : `${data.label}増減率（${data.baseYear}年度＝0%）`;
-  const tabKeys = canIndex ? (["index", "value"] as const) : (["value"] as const);
+  const unit = comparisonUnits[metric];
+  const column = actual ? `${data.label}（${unit}）` : `${data.label}指数（${data.baseYear}年度＝100）`;
+  const formatValue = (value: number | null | undefined) =>
+    isRatioKey(metric)
+      ? formatComparisonValue(metric, value)
+      : metric === "personnel"
+        ? amount(value)
+        : formatSignedAmount(value);
+  const tabKeys = canIndex ? (["value", "index"] as const) : (["value"] as const);
 
   function toggleAll(visibleSlugs: string[], allChecked: boolean) {
     if (allChecked) {
@@ -61,7 +70,7 @@ export default function AnnualPanel({ datasets }: { datasets: Record<AnnualMetri
     }
   }
   function changeMetric(next: string) {
-    setMetric(next as AnnualMetricKey);
+    setMetric(next as AnnualComparisonKey);
     setQuery("");
   }
 
@@ -69,10 +78,10 @@ export default function AnnualPanel({ datasets }: { datasets: Record<AnnualMetri
     <MetricPicker
       name="annual-metric"
       value={metric}
-      options={annualMetricKeys.map((key) => ({
+      options={annualComparisonKeys.map((key) => ({
         key,
-        label: annualMetricLabels[key],
-        shortLabel: annualMetricShortLabels[key],
+        label: annualComparisonLabels[key],
+        shortLabel: annualComparisonShortLabels[key],
         actualOnly: datasets[key].baseYear == null || !datasets[key].rows.some((r) => !r.reason),
       }))}
       onChange={changeMetric}
@@ -120,10 +129,10 @@ export default function AnnualPanel({ datasets }: { datasets: Record<AnnualMetri
               let next: "value" | "index";
               switch (event.key) {
                 case "Home":
-                  next = canIndex ? "index" : "value";
+                  next = "value";
                   break;
                 case "End":
-                  next = "value";
+                  next = canIndex ? "index" : "value";
                   break;
                 case "ArrowLeft":
                 case "ArrowRight":
@@ -139,15 +148,15 @@ export default function AnnualPanel({ datasets }: { datasets: Record<AnnualMetri
               document.getElementById("annual-" + next)?.focus();
             }}
           >
-            {key === "value" ? "実数比較" : "増減率比較"}
+            {key === "value" ? "実数比較" : "指数比較"}
           </button>
         ))}
       </div>
       {!canIndex && (
         <p>
           {data.baseYear == null
-            ? "全社共通の基準年度がないため、増減率を表示できません。"
-            : "増減率の対象となる企業がないため、実数のみ表示します。"}
+            ? "全社共通の基準年度がないため、指数を表示できません。"
+            : "指数比較の対象となる企業がないため、実数のみ表示します。"}
         </p>
       )}
     </>
@@ -187,8 +196,8 @@ export default function AnnualPanel({ datasets }: { datasets: Record<AnnualMetri
         {!compact && <h2 className={s.metric}>{data.label}</h2>}
         <p className={s.scale}>
           {actual
-            ? "連結・年次実績（百万円）"
-            : `${data.baseYear}年度＝0%（＋10%は基準年度比1.1倍）`}
+            ? `連結・年次実績（${unit}）`
+            : `${data.baseYear}年度＝100（指数110は＋10%）`}
         </p>
         {(!compact || selected.length !== displayed.length) && (
           <p className={s.countLine}>選択{selected.length}社・表示{displayed.length}社</p>
@@ -201,7 +210,7 @@ export default function AnnualPanel({ datasets }: { datasets: Record<AnnualMetri
           <p>比較する企業を選んでください。</p>
         ) : displayed.length === 0 ? (
           <>
-            <p>選択中の企業は増減率比較の対象外です。実数比較で確認できます。</p>
+            <p>選択中の企業は指数比較の対象外です。実数比較で確認できます。</p>
             {excludedSelected.length > 0 && (
               <p className={s.excludedNote} role="note" aria-label="比較対象の注記">
                 <span aria-hidden="true">※ </span>
@@ -273,11 +282,7 @@ export default function AnnualPanel({ datasets }: { datasets: Record<AnnualMetri
                 <tbody>
                   {displayed.map((r) => {
                     const p = r.points[refIndex];
-                    const displayVal = actual
-                      ? metric === "personnel"
-                        ? amount(p?.value)
-                        : formatSignedAmount(p?.value)
-                      : change(p?.index);
+                    const displayVal = actual ? formatValue(p?.value) : change(p?.index);
                     return (
                       <tr key={r.id}>
                         <th scope="row" style={{ color: r.color }}>
@@ -298,6 +303,7 @@ export default function AnnualPanel({ datasets }: { datasets: Record<AnnualMetri
                 ※ 営業費用は「売上高・営業収益 − 営業利益」の算式で算出した差額であり、その他の収益・費用等を含むため、開示される費用合計とは異なる場合があります。
               </p>
             )}
+            {data.note && <p>※ {data.note}</p>}
             {metric === "capitalExpenditures" && (
               <p>
                 ※ 設備投資額は有形固定資産および無形資産等の取得による支出で、範囲は会社ごとに異なります（NTTは投資不動産等を含む）。
@@ -328,11 +334,7 @@ export default function AnnualPanel({ datasets }: { datasets: Record<AnnualMetri
                           const p = r.points[yi];
                           return (
                             <td key={r.id}>
-                              {actual
-                                ? metric === "personnel"
-                                  ? amount(p?.value)
-                                  : formatSignedAmount(p?.value)
-                                : change(p?.index)}
+                              {actual ? formatValue(p?.value) : change(p?.index)}
                             </td>
                           );
                         })}
@@ -372,12 +374,14 @@ export default function AnnualPanel({ datasets }: { datasets: Record<AnnualMetri
                 ? "営業費用は「売上高・営業収益 − 営業利益」の算式による差額です。"
                 : metric === "capitalExpenditures"
                   ? "設備投資額は有形固定資産および無形資産等の取得による支出で、範囲は会社ごとに異なります。"
-                  : "売上高・営業収益の連結実績です。"}
+                  : isRatioKey(metric)
+                    ? `${data.label}は当サイトの算出値です。分母が0以下、または必要な残高・EBITDAが未開示の年度は表示しません。`
+                    : "売上高・営業収益の連結実績です。"}
           会社ごとに定義や範囲が異なります。個別の定義と出典は「各社の定義と出典」で確認できます。
           {canIndex
-            ? `${data.baseYear}年度＝0%。各社の${data.label}が基準年度から10%増えると+10%、10%減ると-10%です。`
-            : "全社共通の基準年度がない、または増減率の対象企業がないため、実数のみ表示します。"}
-          営業利益・親会社帰属利益の増減率比較では、基準年度が赤字・ゼロまたは比較期間中に赤字がある企業は対象外となり、実数のみの比較となります。
+            ? `${data.baseYear}年度＝100。各社の${data.label}が基準年度から10%増えると指数110、10%減ると指数90です。`
+            : "全社共通の基準年度がない、または指数比較の対象企業がないため、実数のみ表示します。"}
+          営業利益・親会社帰属利益・ROIC・純利益率の指数比較では、基準年度がマイナス・ゼロまたは比較期間中にマイナスの年度がある企業は対象外となり、実数のみの比較となります。ネットデット/EBITDAは基準年度が正であれば、その後のネットキャッシュ（マイナス）も指数に表示します。
           欠測期間は線が途切れ、表では「データなし」と表示されます。
         </p>
       </details>

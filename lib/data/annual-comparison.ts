@@ -1,10 +1,18 @@
 import { fiscalStartYear, personnelAnnual } from "./annual-selector";
 import { companyPageEntries, type CompanyPageEntry } from "./companies/company-registry";
 import type { AnnualReportDetail, AnnualSeries } from "./quarterly";
+import type { AnnualMetricKey } from "./annual-metrics";
 import {
-  annualMetricLabels,
-  type AnnualMetricKey,
-} from "./annual-metrics";
+  annualComparisonLabels,
+  isRatioKey,
+  type AnnualComparisonKey,
+  type RatioKey,
+} from "./comparison-metric-definitions";
+import { netDebtToEbitda, netProfitMargin, roic } from "./comparison-ratios";
+import {
+  annualRatioInputs,
+  ratioDefinitionNotes,
+} from "./companies/comparison-ratio-inputs";
 
 export { annualMetricKeys, annualMetricLabels } from "./annual-metrics";
 export type { AnnualMetricKey } from "./annual-metrics";
@@ -23,14 +31,16 @@ export type AnnualRow = {
 };
 export type AnnualComparison = { baseYear: number | null; years: number[]; rows: AnnualRow[] };
 export type AnnualComparisonDetail = AnnualComparison & {
-  metric: AnnualMetricKey;
+  metric: AnnualComparisonKey;
   label: string;
   note: string;
 };
 
 type AnnualSource = {
   entry: CompanyPageEntry;
-  annual: AnnualSeries;
+  note: string;
+  reports: [string, string][];
+  reportDetails?: AnnualSeries["reportDetails"];
   byYear: Map<number, { label: string | null; value: number | null }>;
 };
 
@@ -39,21 +49,81 @@ function findAnnual(metric: AnnualMetricKey, entry: CompanyPageEntry): AnnualSer
   return entry.earnings.annualFinancials[metric];
 }
 
-const profitMetricLabels: Partial<Record<AnnualMetricKey, string>> = {
+const profitMetricLabels: Partial<Record<AnnualComparisonKey, string>> = {
   operatingIncome: "営業利益",
   netIncomeAttributableToOwners: "親会社帰属利益",
 };
 
-function amountFor(metric: AnnualMetricKey, value: number): number {
+function amountFor(metric: AnnualComparisonKey, value: number): number {
   return metric === "personnel" ? Math.abs(value) : value;
 }
 
+const ratioNotes: Record<RatioKey, string> = {
+  roic: "ROIC（概算）＝営業利益×（1−仮定税率30%）÷期首・期末の投下資本（有利子負債＋自己資本）平均×100。当サイトの算出値で、会社公表値ではありません。仮定税率は各社の実効税率ではありません。",
+  netProfitMargin: "純利益率＝親会社帰属利益÷売上高・営業収益×100。当サイトの算出値です。",
+  netDebtToEbitda: "ネットデット/EBITDA＝（有利子負債−現金及び現金同等物）÷EBITDA。当サイトの算出値で、EBITDAの定義は各社で異なります。",
+};
+
+function ratioSource(metric: RatioKey, entry: CompanyPageEntry): AnnualSource | undefined {
+  const inputs = annualRatioInputs[entry.slug];
+  if (!inputs) return undefined;
+  const financials = entry.earnings.annualFinancials;
+  const flowByEndingYear = (key: "operatingRevenue" | "operatingIncome" | "netIncomeAttributableToOwners") =>
+    new Map(financials[key].points.map((point) => [Number(point.periodId), point.value]));
+  const revenue = flowByEndingYear("operatingRevenue");
+  const income = flowByEndingYear("operatingIncome");
+  const attributable = flowByEndingYear("netIncomeAttributableToOwners");
+  const investedCapital = (input: (typeof inputs)[number] | undefined) =>
+    input && input.debt !== null && input.equity !== null ? input.debt + input.equity : null;
+  const byYear = new Map<number, { label: string | null; value: number | null }>();
+  inputs.forEach((input, index) => {
+    const year = fiscalStartYear(String(input.endingYear), entry.fiscalStart);
+    if (year < 2014) return;
+    let value: number | null = null;
+    if (metric === "roic") {
+      value = roic({
+        operatingIncomeSum: income.get(input.endingYear) ?? null,
+        openingInvestedCapital: investedCapital(inputs[index - 1]),
+        closingInvestedCapital: investedCapital(input),
+      });
+    } else if (metric === "netProfitMargin") {
+      value = netProfitMargin({
+        attributableProfitSum: attributable.get(input.endingYear) ?? null,
+        revenueSum: revenue.get(input.endingYear) ?? null,
+      });
+    } else {
+      value = netDebtToEbitda({ debt: input.debt, cash: input.cash, ebitdaSum: input.ebitda });
+    }
+    byYear.set(year, {
+      label: `${input.endingYear}${entry.fiscalStart === 1 ? "年12月期" : "年3月期"}`,
+      value,
+    });
+  });
+  const reports = [
+    ...new Map([
+      ...inputs.flatMap((input) => input.sources.map((source) => [source.label, source.url] as [string, string])),
+      ...financials.reports,
+    ].map((report) => [report[1], report] as const)).values(),
+  ];
+  return {
+    entry,
+    note: ratioDefinitionNotes[entry.slug] ?? "",
+    reports,
+    byYear,
+  };
+}
+
 export function annualComparison(
-  metric: AnnualMetricKey,
+  metric: AnnualComparisonKey,
   entries = companyPageEntries,
 ): AnnualComparisonDetail {
   const sources: AnnualSource[] = [];
   for (const entry of entries) {
+    if (isRatioKey(metric)) {
+      const source = ratioSource(metric, entry);
+      if (source) sources.push(source);
+      continue;
+    }
     const annual = findAnnual(metric, entry);
     if (!annual) continue;
     const byYear = new Map<number, { label: string | null; value: number | null }>();
@@ -61,12 +131,18 @@ export function annualComparison(
       const year = fiscalStartYear(point.periodId, entry.fiscalStart);
       byYear.set(year, { label: point.label, value: point.value });
     }
-    sources.push({ entry, annual, byYear });
+    sources.push({
+      entry,
+      note: annual.note,
+      reports: annual.reports,
+      reportDetails: annual.reportDetails,
+      byYear,
+    });
   }
 
   const allYears = sources.flatMap((s) => [...s.byYear.keys()]);
   if (allYears.length === 0) {
-    return { metric, label: annualMetricLabels[metric], note: "", baseYear: null, years: [], rows: [] };
+    return { metric, label: annualComparisonLabels[metric], note: isRatioKey(metric) ? ratioNotes[metric] : "", baseYear: null, years: [], rows: [] };
   }
   const minYear = Math.min(...allYears);
   const maxYear = Math.max(...allYears);
@@ -79,7 +155,7 @@ export function annualComparison(
       const p = s.byYear.get(year);
       if (p?.value == null) return false;
       const a = amountFor(metric, p.value);
-      return profitMetricLabels[metric] ? true : a > 0;
+      return profitMetricLabels[metric] || isRatioKey(metric) ? true : a > 0;
     });
     if (ok) {
       baseYear = year;
@@ -89,21 +165,27 @@ export function annualComparison(
 
   const rows: AnnualRow[] = [];
   for (const source of sources) {
-    const hasAny = source.annual.points.some((p) => p.value != null);
+    const hasAny = [...source.byYear.values()].some((p) => p.value != null);
     if (!hasAny) continue;
     const baseValue = baseYear == null ? null : source.byYear.get(baseYear)?.value ?? null;
     const profitLabel = profitMetricLabels[metric];
-    const hasNegative = profitLabel != null && years.some((y) => {
+    const lossExcluded = profitLabel != null || metric === "roic" || metric === "netProfitMargin";
+    const hasNegative = lossExcluded && years.some((y) => {
       const v = source.byYear.get(y)?.value;
       return v != null && v < 0;
     });
     let reason: string | undefined;
-    if (profitLabel) {
-      if (baseValue == null) reason = `基準年度の${profitLabel}が未開示のため増減率を算出できません`;
-      else if (baseValue <= 0) reason = `基準年度の${profitLabel}が0以下のため増減率を算出できません`;
+    if (isRatioKey(metric)) {
+      const label = annualComparisonLabels[metric];
+      if (baseValue == null) reason = `基準年度の${label}が未開示のため指数を算出できません`;
+      else if (baseValue <= 0) reason = `基準年度の${label}が0以下のため指数比較の対象外です`;
+      else if (hasNegative) reason = `比較期間中に${label}がマイナスの年度があるため指数比較の対象外です`;
+    } else if (profitLabel) {
+      if (baseValue == null) reason = `基準年度の${profitLabel}が未開示のため指数を算出できません`;
+      else if (baseValue <= 0) reason = `基準年度の${profitLabel}が0以下のため指数を算出できません`;
       else if (hasNegative) reason = metric === "operatingIncome"
-        ? "比較期間中に営業赤字があるため増減率の対象外です"
-        : "比較期間中に親会社帰属損失があるため増減率の対象外です";
+        ? "比較期間中に営業赤字があるため指数比較の対象外です"
+        : "比較期間中に親会社帰属損失があるため指数比較の対象外です";
     }
 
     const points: AnnualPoint[] = years.map((year) => {
@@ -129,9 +211,9 @@ export function annualComparison(
       slug: source.entry.slug,
       name: source.entry.company.name,
       ticker: source.entry.company.ticker,
-      note: source.annual.note,
-      reports: source.annual.reports,
-      reportDetails: source.annual.reportDetails,
+      note: source.note,
+      reports: source.reports,
+      reportDetails: source.reportDetails,
       ...(reason ? { reason } : {}),
       points,
     });
@@ -139,8 +221,8 @@ export function annualComparison(
 
   return {
     metric,
-    label: annualMetricLabels[metric],
-    note: "",
+    label: annualComparisonLabels[metric],
+    note: isRatioKey(metric) ? ratioNotes[metric] : "",
     baseYear,
     years,
     rows,

@@ -45,7 +45,6 @@ it("keeps SoftBank leading null and KDDI latest value with source URL", () => {
 it("handles missing middle point, zero, reordering, and empty/no-annual/all-null inputs", () => {
   const base = {
     fiscalStart: 4 as const,
-    comparisonInputs: undefined,
     comparisonHistory: undefined,
     company: { slug: "a", name: "A社", ticker: "0001", officialIrUrl: "https://example.com/a" },
     period: { label: "2026年3月期" },
@@ -149,7 +148,6 @@ it("sets 2015 as base year and computes indices with SoftBank tail toBeCloseTo",
 it("picks base year when all non-zero, handles zero/missing around base, and no-common-base case", () => {
   const base = {
     fiscalStart: 4 as const,
-    comparisonInputs: undefined,
     comparisonHistory: undefined,
     company: { slug: "a", name: "A社", ticker: "0001", officialIrUrl: "https://example.com/a" },
     period: { label: "2026年3月期" },
@@ -380,4 +378,26 @@ it("keeps real attributable comparison excluding Rakuten with loss reason", () =
   expect(bySlug.get("ntt")!.points[1]?.index).toBe(100);
   expect(bySlug.get("softbank")!.points[0]?.value).toBeNull();
   expect(bySlug.get("softbank")!.points[7]?.value).toBe(517517);
+});
+
+it("adds annual ROIC, net profit margin, and net debt/EBITDA with common base years", () => {
+  const roicResult = annualComparison("roic");
+  expect(roicResult.label).toBe("ROIC（概算）");
+  expect(roicResult.baseYear).toBe(2023);
+  const margin = annualComparison("netProfitMargin");
+  expect(margin.baseYear).toBe(2015);
+  const rakutenMargin = margin.rows.find((r) => r.slug === "rakuten")!;
+  expect(rakutenMargin.reason).toContain("指数比較の対象外");
+  expect(rakutenMargin.points.some((p) => p.value !== null && p.value < 0)).toBe(true);
+  const netDebt = annualComparison("netDebtToEbitda");
+  expect(netDebt.baseYear).toBe(2023);
+  const ntt = netDebt.rows.find((r) => r.slug === "ntt")!;
+  const basePoint = ntt.points.find((p) => p.year === 2023)!;
+  // (9,591,014-982,874)/3,418,100 = 2.518
+  expect(basePoint.value).toBeCloseTo(2.518, 2);
+  expect(basePoint.index).toBe(100);
+  // 楽天はEBITDAが負の2021・2022年度は欠測（分母0以下）。
+  const rakuten = netDebt.rows.find((r) => r.slug === "rakuten")!;
+  expect(rakuten.points.find((p) => p.year === 2021)?.value).toBeNull();
+  expect(rakuten.points.find((p) => p.year === 2022)?.value).toBeNull();
 });

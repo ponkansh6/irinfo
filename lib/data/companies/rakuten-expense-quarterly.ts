@@ -173,7 +173,7 @@ export const rakutenInterestQuarterlySeries: readonly QuarterlyChartSeries<strin
   label: "金融事業の支払利息",
   unit: "百万円",
   points: interestPoints,
-  note: "Q1は累計値を単独値として使用し、Q2以降は当該累計値から直前四半期までの累計値を差し引いて算出。累計値が不足する期の単独値は欠損として表示。費用は負値です。",
+  note: "Q1は累計値を単独値として使用し、Q2以降は当該累計値から直前四半期までの累計値を差し引いて算出。累計値が不足する期の単独値は欠損として表示。費用は正の値で表示します。",
   chart: interestChart,
   latestNote: interestChart.latestNote,
   sources: interestSources,

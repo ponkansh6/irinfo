@@ -44,19 +44,11 @@ it("keeps losses after a positive base and leaves gaps", () => {
   expect(() => indexPoints([...points, points[0]], 1)).toThrow();
 });
 
-it("checks actual tax and expense bases, including a new company with a tax benefit", () => {
+it("does not expose cost of sales, SGA, or income tax in MA comparison", () => {
   const rows = comparison();
-  for (const slug of ["ntt", "rakuten", "kddi", "softbank"]) {
-    expect(rows.find((r) => r.id === slug + ":incomeTax")?.reason).toBe(
-      "基準値がマイナス",
-    );
+  for (const key of ["incomeTax", "costOfSales", "sga"]) {
+    expect(rows.some((r) => (r.key as string) === key)).toBe(false);
   }
-  for (const slug of ["kddi", "softbank"])
-    for (const key of ["costOfSales", "sga"]) {
-      expect(rows.find((r) => r.id === slug + ":" + key)?.reason).toBe(
-        "基準値がマイナス",
-      );
-    }
   const sample = companyPageEntries.find((c) => c.slug === "rakuten")!;
   const fifth = {
     ...sample,
@@ -70,8 +62,10 @@ it("checks actual tax and expense bases, including a new company with a tax bene
     },
   };
   const extra = comparison([...companyPageEntries, fifth]);
-  expect(extra.find((r) => r.id === "sample:incomeTax")?.base).toBe(25);
+  expect(extra.some((r) => (r.key as string) === "incomeTax")).toBe(false);
   expect(extra.filter((r) => r.key === "operatingRevenue")).toHaveLength(5);
+  // 個社側の税・費用系列は残る。
+  expect(sample.earnings.earningsAdjustmentQuarterlySeries?.some((s) => s.key === "earnings-adjustment-income-tax")).toBe(true);
 });
 
 it.each(["ntt", "rakuten", "kddi", "softbank"])(
@@ -230,4 +224,38 @@ it("excludes attributable-profit MA index after a mid-period loss, with metric n
   expect(rows.find((r) => r.id === "rakuten:netIncomeAttributableToOwners")?.base).toBeNull();
   expect(rows.find((r) => r.id === "rakuten:netIncomeAttributableToOwners")?.reason).toMatch(/親会社帰属利益|基準値/);
   expect(rows.find((r) => r.id === "ntt:netIncomeAttributableToOwners")?.base).not.toBeNull();
+});
+
+it("adds ROIC, net profit margin, and net debt/EBITDA with hand-checked bases", () => {
+  const rows = comparison();
+  for (const key of ["roic", "netProfitMargin", "netDebtToEbitda"]) {
+    expect(rows.filter((r) => r.key === key)).toHaveLength(4);
+  }
+  const row = (id: string) => rows.find((r) => r.id === id)!;
+  // ネットデット/EBITDA基準期（2024年1〜3月）手計算:
+  // NTT (9,591,014-982,874)/(854,550*4)=2.518、楽天 (1,764,668-174,255)/(49,361*4)=8.050
+  // KDDI (1,873,303-212,826)/(416,274.75*4)=0.997、ソフトバンク (4,461,300-574,900)/(416,900*4)=2.331
+  expect(row("ntt:netDebtToEbitda").points[0]?.value).toBeCloseTo(2.518, 2);
+  expect(row("rakuten:netDebtToEbitda").points[0]?.value).toBeCloseTo(8.050, 2);
+  expect(row("kddi:netDebtToEbitda").points[0]?.value).toBeCloseTo(0.997, 2);
+  expect(row("softbank:netDebtToEbitda").points[0]?.value).toBeCloseTo(2.331, 2);
+  for (const slug of ["ntt", "rakuten", "kddi", "softbank"]) {
+    expect(row(`${slug}:netDebtToEbitda`).points[0]?.index).toBe(100);
+  }
+  // 楽天は基準期の営業赤字・帰属損失のためROIC・純利益率は実数のみ。
+  expect(row("rakuten:roic").points[0]?.value).toBeLessThan(0);
+  expect(row("rakuten:roic").base).toBeNull();
+  expect(row("rakuten:netProfitMargin").points[0]?.value).toBeLessThan(0);
+  expect(row("rakuten:netProfitMargin").base).toBeNull();
+  for (const slug of ["ntt", "kddi", "softbank"]) {
+    expect(row(`${slug}:roic`).base).toBeGreaterThan(0);
+    expect(row(`${slug}:netProfitMargin`).base).toBeGreaterThan(0);
+  }
+  expect(row("ntt:roic").sources.length).toBeGreaterThan(0);
+  // 期首残高（4期前）が揃い、2024年度Q2〜Q4も欠測にならない。
+  for (const slug of ["ntt", "rakuten", "kddi", "softbank"]) {
+    for (const index of [1, 2, 3]) {
+      expect(typeof row(`${slug}:roic`).points[index]?.value).toBe("number");
+    }
+  }
 });

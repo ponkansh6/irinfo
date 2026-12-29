@@ -107,18 +107,18 @@ describe("CompanyPage", () => {
     const expectedFigures = [
       {
         label: "人件費",
-        quarterlyValue: "-779,863",
-        movingAverageValue: "-752,553.5",
+        quarterlyValue: "779,863",
+        movingAverageValue: "752,553.5",
       },
       {
         label: "減価償却費・除却費",
-        quarterlyValue: "-442,442",
-        movingAverageValue: "-437,493.75",
+        quarterlyValue: "442,442",
+        movingAverageValue: "437,493.75",
       },
       {
         label: "経費",
-        quarterlyValue: "-1,543,070",
-        movingAverageValue: "-1,639,721",
+        quarterlyValue: "1,543,070",
+        movingAverageValue: "1,639,721",
       },
     ];
 
@@ -150,8 +150,8 @@ describe("CompanyPage", () => {
     const quarterlyTable = screen.getByRole("table", {
       name: /調整後支払利息（推計）の四半期別業績/,
     });
-    expect(within(quarterlyTable).getByRole("row", { name: /2024年度 Q1/ })).toHaveTextContent("-30,216");
-    expect(within(quarterlyTable).getByRole("row", { name: /2026年度 Q2/ })).toHaveTextContent("-69,622");
+    expect(within(quarterlyTable).getByRole("row", { name: /2024年度 Q1/ })).toHaveTextContent("30,216");
+    expect(within(quarterlyTable).getByRole("row", { name: /2026年度 Q2/ })).toHaveTextContent("69,622");
     expect(container).toHaveTextContent("非金融事業の現金支払利息の実績ではありません。");
 
     const tabs = within(screen.getByRole("tablist", { name: "調整後支払利息（推計）の表示方法" }));
@@ -159,8 +159,8 @@ describe("CompanyPage", () => {
     const movingAverageTable = screen.getByRole("table", {
       name: /調整後支払利息（推計）の4期移動平均/,
     });
-    expect(within(movingAverageTable).getByRole("row", { name: /2024年度 Q4/ })).toHaveTextContent("-32,206.25");
-    expect(within(movingAverageTable).getByRole("row", { name: /2025年度 Q4/ })).toHaveTextContent("-51,373.25");
+    expect(within(movingAverageTable).getByRole("row", { name: /2024年度 Q4/ })).toHaveTextContent("32,206.25");
+    expect(within(movingAverageTable).getByRole("row", { name: /2025年度 Q4/ })).toHaveTextContent("51,373.25");
   });
 
   it("楽天の3セグメントNon-GAAP営業利益を四半期別と4期MAで切り替える", async () => {
@@ -260,10 +260,10 @@ describe("CompanyPage", () => {
     expect(container.querySelectorAll("#expense-quarterly-heading")).toHaveLength(1);
 
     const expectedFigures = [
-      { label: "原価", quarterlyValue: "-160,685", movingAverageValue: "-166,267.75" },
-      { label: "人件費", quarterlyValue: "-89,283", movingAverageValue: "-89,417.5" },
-      { label: "減価償却費", quarterlyValue: "-81,673", movingAverageValue: "-80,028" },
-      { label: "広告など販促", quarterlyValue: "-77,844", movingAverageValue: "-88,793.25" },
+      { label: "原価", quarterlyValue: "160,685", movingAverageValue: "166,267.75" },
+      { label: "人件費", quarterlyValue: "89,283", movingAverageValue: "89,417.5" },
+      { label: "減価償却費", quarterlyValue: "81,673", movingAverageValue: "80,028" },
+      { label: "広告など販促", quarterlyValue: "77,844", movingAverageValue: "88,793.25" },
     ];
 
     for (const { label, quarterlyValue, movingAverageValue } of expectedFigures) {
@@ -332,8 +332,8 @@ describe("CompanyPage", () => {
 });
 
 it.each([
-  ["kddi", "-586,981"], ["softbank", "-581,904"],
-  ["ntt", "-3,214,887"], ["rakuten", "-380,873"],
+  ["kddi", "586,981"], ["softbank", "581,904"],
+  ["ntt", "3,214,887"], ["rakuten", "380,873"],
 ])("shows twelve annual personnel periods for %s", async (slug, latest) => {
   render(await CompanyPage({ params: Promise.resolve({ slug }) }));
   const quarterly = screen.queryByRole("heading", { name: "人件費" })?.closest("figure");
@@ -343,10 +343,10 @@ it.each([
     const chart = within(quarterly!);
     expect(chart.getAllByRole("tab")).toHaveLength(2);
     if (slug === "softbank") {
-      expect(chart.getByRole("table")).toHaveTextContent("-73,500");
+      expect(chart.getByRole("table")).toHaveTextContent("73,500");
       expect(chart.getByText(/メディア・EC事業とファイナンス事業を除く/, { selector: "details p" })).not.toBeVisible();
       fireEvent.click(chart.getByRole("tab", { name: "4期MA" }));
-      expect(chart.getByRole("table")).toHaveTextContent("-73,950");
+      expect(chart.getByRole("table")).toHaveTextContent("73,950");
     }
   }
 
@@ -361,15 +361,15 @@ it.each([
   expect(annual.getByRole("table", { name: /人件費の年間推移/ }).querySelectorAll("tbody tr")).toHaveLength(12);
   expect(annual.getByRole("table")).toHaveTextContent(latest);
   const image = annual.getByRole("img");
-  expect(image.querySelectorAll("rect")).toHaveLength(slug === "softbank" ? 11 : 12);
+  expect(image.querySelectorAll("rect > title")).toHaveLength(slug === "softbank" ? 11 : 12);
   expect(image.querySelector("title")).toHaveTextContent(slug === "rakuten" ? "2014年12月期〜2025年12月期" : "2014年度〜2025年度");
   expect(within(image).getByText("2025")).toBeInTheDocument();
   expect(within(image).getByText("25")).toBeInTheDocument();
   expect(within(image).queryByText("2026")).toBeNull();
   if (slug === "softbank") {
     expect(annual.getByRole("table")).toHaveTextContent("2014年度—");
-    expect(annual.getByRole("table")).toHaveTextContent("2015年度-175,735百万円");
-    expect(annual.getByRole("table")).toHaveTextContent("2016年度-182,711百万円");
+    expect(annual.getByRole("table")).toHaveTextContent("2015年度175,735百万円");
+    expect(annual.getByRole("table")).toHaveTextContent("2016年度182,711百万円");
     fireEvent.click(annual.getByText("年次の値と出典"));
     expect(annual.getByRole("link", { name: /上場時有価証券届出書/ })).toHaveAttribute(
       "href", "https://f.irbank.net/pdf/E04426/etc/S100EJ15.pdf",
@@ -387,7 +387,7 @@ it("年間指標だけを切り替え、対応する定義・出典・グラフ�
     ["operatingRevenue", "営業収益", "14,409,121"],
     ["operatingIncome", "営業利益", "1,706,221"],
     ["operatingExpenses", "営業費用", "12,702,900"],
-    ["personnel", "人件費", "-3,214,887"],
+    ["personnel", "人件費", "3,214,887"],
     ["capitalExpenditures", "設備投資額", "2,255,732"],
     ["operatingRevenue", "営業収益", "14,409,121"],
   ];
@@ -410,7 +410,7 @@ it("年間指標だけを切り替え、対応する定義・出典・グラフ�
 
 it("金融・税と投下資本の補足は個別に開閉でき、図と選択は維持される", async () => {
   render(await CompanyPage({ params: Promise.resolve({ slug: "ntt" }) }));
-  const finance = within(screen.getByRole("region", { name: "金融収益費用・法人税等の四半期推移" }));
+  const finance = within(screen.getByRole("region", { name: "純金融費用・法人税等の四半期推移" }));
   const capital = within(screen.getByRole("region", { name: "投下資本の内訳" }));
   const warning = finance.getByText(/^調整後支払利息は営業CF調整/, { selector: "p" });
   const scope = capital.getByText(/^有利子負債は2025年度Q2まで銀行連結前/, { selector: "p" });

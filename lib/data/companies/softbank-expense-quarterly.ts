@@ -62,11 +62,6 @@ const periods: readonly ExpenseQuarter[] = cumulativeByYear.flatMap(({ fiscalYea
   }),
 );
 
-export const softbankExpenseHistory = {
-  costOfSales: new Map(periods.map(p => [p.periodId, p.values.costOfSales])),
-  sga: new Map(periods.map(p => [p.periodId, p.values.sga])),
-};
-
 const displayPeriods = periods.filter(({ fiscalYear }) => fiscalYear >= 2024);
 
 const labels: Readonly<Record<ExpenseKey, string>> = {
@@ -80,7 +75,7 @@ const softbankExpenseSeries = buildQuarterlyCompanySeries({
   displayPeriods,
   labels,
   chart,
-  note: "Q1は累計値、Q2以降は当該累計値から直前四半期までの累計値を差し引いて算出。費用は負値で表示します。",
+  note: "Q1は累計値、Q2以降は当該累計値から直前四半期までの累計値を差し引いて算出。費用は正の値で表示します。",
   sources: sourceRefs,
   labelFor: ({ fiscalYear, quarter }) => `${fiscalYear}年度 Q${quarter}`,
 });

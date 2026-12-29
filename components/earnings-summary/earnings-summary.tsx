@@ -15,6 +15,7 @@ import type {
   NonGaapOperatingIncome,
 } from "@/lib/data/quarterly";
 import type { SegmentCompositionView } from "@/lib/data/segment-composition";
+import { expenseDisplayPoints } from "@/lib/data/expense-display";
 import styles from "./earnings-summary.module.css";
 
 type ChartContext = {
@@ -104,26 +105,44 @@ export function EarningsSummaryView({
       includeMethodology={!segmentQuarterlyContext}
     />
   ));
-  const expenseCharts = expenseQuarterlySeries.filter((item) => item.points.length > 0).map((item) => (
-    <QuarterlyChart
-      key={item.key}
-      series={item}
-      movingAveragePoints={
-        expenseQuarterlyMovingAverageSeries.find(({ key }) => key === item.key)?.points
-      }
-      includeMethodology={false}
-    />
-  ));
-  const earningsAdjustmentCharts = earningsAdjustmentQuarterlySeries.map((item) => (
-    <QuarterlyChart
-      key={item.key}
-      series={item}
-      movingAveragePoints={
-        earningsAdjustmentQuarterlyMovingAverageSeries.find(({ key }) => key === item.key)?.points
-      }
-      includeMethodology={false}
-    />
-  ));
+  const expenseCharts = expenseQuarterlySeries.filter((item) => item.points.length > 0).map((item) => {
+    const average = expenseQuarterlyMovingAverageSeries.find(({ key }) => key === item.key)?.points;
+    return (
+      <QuarterlyChart
+        key={item.key}
+        series={{ ...item, points: expenseDisplayPoints(item.points) }}
+        movingAveragePoints={average ? expenseDisplayPoints(average) : undefined}
+        includeMethodology
+      />
+    );
+  });
+  const earningsAdjustmentCharts = earningsAdjustmentQuarterlySeries.map((item) => {
+    const average = earningsAdjustmentQuarterlyMovingAverageSeries.find(({ key }) => key === item.key)?.points;
+    const isFinanceNet = item.key === "earnings-adjustment-finance-net";
+    const isIncomeTax = item.key === "earnings-adjustment-income-tax";
+    const isAdjustedInterest = item.key.endsWith("-adjusted-interest-estimate");
+    const display = isFinanceNet || isIncomeTax || isAdjustedInterest;
+    const series = display
+      ? {
+          ...item,
+          label: isFinanceNet ? "純金融費用（金融費用−金融収益）" : item.label,
+          note: isFinanceNet
+            ? "累計値の差し引きで算出。純金融費用（金融費用−金融収益）で、費用超過は正、収益超過は負です。総額の金融費用ではありません。"
+            : isIncomeTax
+              ? "累計値の差し引きで算出。法人税等の費用は正、税還付・税効果による戻入は負です。"
+              : item.note,
+          points: expenseDisplayPoints(item.points),
+        }
+      : item;
+    return (
+      <QuarterlyChart
+        key={item.key}
+        series={series}
+        movingAveragePoints={average ? (display ? expenseDisplayPoints(average) : average) : undefined}
+        includeMethodology={display}
+      />
+    );
+  });
 
   return (
     <section aria-labelledby="earnings-summary-heading" className="section">
@@ -185,7 +204,7 @@ export function EarningsSummaryView({
           >
             <ChartGroupHeading
               id="earnings-adjustment-quarterly-heading"
-              {...(earningsAdjustmentQuarterlyContext ?? { heading: "金融収益費用・法人税等の四半期推移" })}
+              {...(earningsAdjustmentQuarterlyContext ?? { heading: "純金融費用・法人税等の四半期推移" })}
             />
             <div className={styles.segmentQuarterlyCharts}>{earningsAdjustmentCharts}</div>
           </section>

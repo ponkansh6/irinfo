@@ -4,6 +4,7 @@ import { useState } from "react";
 import { PeriodBars } from "@/components/metric-chart/period-bars";
 import { annualMetricLabels } from "@/lib/data/annual-metrics";
 import { fiscalStartYear, type AnnualMetric } from "@/lib/data/annual-selector";
+import { expenseDisplayValue } from "@/lib/data/expense-display";
 import styles from "./annual-metrics.module.css";
 
 type Props = {
@@ -26,7 +27,7 @@ export function AnnualMetrics({ metrics, fiscalStart, revenueLabel }: Props) {
   const label = key === "operatingRevenue" ? revenueLabel : annualMetricLabels[key];
   const points = series.points.map(({ periodId, value }) => ({
     label: `${fiscalStartYear(periodId, fiscalStart)}${fiscalStart === 1 ? "年12月期" : "年度"}`,
-    value,
+    value: key === "personnel" ? expenseDisplayValue(value) : value,
   }));
 
   return (
@@ -53,12 +54,13 @@ export function AnnualMetrics({ metrics, fiscalStart, revenueLabel }: Props) {
           </label>
         </div>
         <PeriodBars
-          key={key}
+          axisTransitionKey={key}
+          detailsKey={key}
           title={`${label}の年間推移`}
           scope="連結・通期"
           points={points}
           summary="年次の値と出典"
-          note={series.note}
+          note={key === "personnel" ? `${series.note}費用は正の値で表示します。` : series.note}
           sources={
             <>
               <p>

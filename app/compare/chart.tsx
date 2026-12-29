@@ -1,6 +1,14 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import { annualMetricLabels, type AnnualMetricKey } from "@/lib/data/annual-metrics";
+import {
+  annualComparisonLabels,
+  comparisonUnits,
+  formatComparisonTick,
+  isRatioKey,
+  type AnnualComparisonKey,
+} from "@/lib/data/comparison-metric-definitions";
 import type { Row } from "@/lib/data/ma-comparison";
+import { useAxisTransition } from "@/components/metric-chart/use-axis-transition";
+import type { AxisScale } from "@/components/metric-chart/quarterly-axis";
 import s from "./panel.module.css";
 const companyColors = new Map([
   ["ntt", "#2454de"],
@@ -89,21 +97,7 @@ export type Mode = "index" | "value";
 
 type PlotSeries = Decoration & { id: string; values: (number | null)[] };
 type AxisText = { text: string; y: number; anchor: "start" | "middle" | "end" };
-function Plot({
-  series,
-  actual,
-  percent = false,
-  guides,
-  count,
-  compact,
-  current,
-  select,
-  title,
-  ariaLabel,
-  desc,
-  regionLabel,
-  labelAt,
-}: {
+type PlotProps = {
   series: PlotSeries[];
   actual: boolean;
   percent?: boolean;
@@ -117,31 +111,91 @@ function Plot({
   desc: string;
   regionLabel: string;
   labelAt: (i: number) => AxisText[];
-}) {
-  const values = series.flatMap((s) => s.values).filter((v): v is number => v !== null);
+  axisTransitionKey?: string;
+  tickFormat?: (value: number) => string;
+};
+
+function plotBounds(values: number[], actual: boolean, percent: boolean) {
   const baseline = actual || percent ? 0 : 100;
   const low = values.length ? Math.min(baseline, ...values) : baseline - 1;
   const high = values.length ? Math.max(baseline, ...values) : baseline + 1;
   const step = Math.pow(10, Math.floor(Math.log10(Math.max(1, high - low)))) / 2;
   const min = actual && low === 0 ? 0 : Math.floor((low - 0.1 * step) / step) * step;
   const max = Math.ceil((high + 0.1 * step) / step) * step;
-  const y = (v: number) => 24 + (240 * (max - v)) / ((max - min) || 1);
+  return { min, max, baseline };
+}
+
+function plotTicks(min: number, max: number, actual: boolean, guides: number[]) {
   const intervals = actual ? 4 : 5;
-  const ticks = Array.from(
+  return Array.from(
     { length: intervals + 1 },
     (_, i) => min + (i * (max - min)) / intervals,
   ).filter((v) => guides.every((g) => Math.abs(v - g) > (max - min) / 12));
-  const labels = [...ticks, ...guides].map((v) => ({
-    v,
-    text: percent ? `${+v.toFixed(2)}%` : (+v.toFixed(2)).toLocaleString("ja-JP"),
-  }));
+}
+
+function Plot(props: PlotProps) {
+  const values = props.series.flatMap((s) => s.values).filter((v): v is number => v !== null);
+  const target = plotBounds(values, props.actual, props.percent ?? false);
+  return props.axisTransitionKey ? (
+    <AnimatedPlot {...props} target={target} />
+  ) : (
+    <PlotView {...props} bounds={target} target={target} />
+  );
+}
+
+function AnimatedPlot(props: PlotProps & { target: { min: number; max: number; baseline: number } }) {
+  const intervals = props.actual ? 4 : 5;
+  const targetAxis: AxisScale = {
+    lowerBound: props.target.min,
+    upperBound: props.target.max,
+    step: (props.target.max - props.target.min) / intervals || 1,
+    ticks: [],
+  };
+  const { axis } = useAxisTransition(targetAxis, props.axisTransitionKey!, true);
+  return (
+    <PlotView
+      {...props}
+      bounds={{ min: axis.lowerBound, max: axis.upperBound, baseline: props.target.baseline }}
+      target={props.target}
+    />
+  );
+}
+
+function PlotView({
+  series,
+  actual,
+  percent = false,
+  guides,
+  count,
+  compact,
+  current,
+  select,
+  title,
+  ariaLabel,
+  desc,
+  regionLabel,
+  labelAt,
+  tickFormat,
+  bounds,
+  target,
+}: PlotProps & {
+  bounds: { min: number; max: number; baseline: number };
+  target: { min: number; max: number; baseline: number };
+}) {
+  const { min, max, baseline } = bounds;
+  const y = (v: number) => 24 + (240 * (max - v)) / ((max - min) || 1);
+  const formatTickValue = tickFormat ?? ((v: number) => percent ? `${+v.toFixed(2)}%` : (+v.toFixed(2)).toLocaleString("ja-JP"));
+  const ticks = plotTicks(min, max, actual, guides);
+  const labels = [...ticks, ...guides].map((v) => ({ v, text: formatTickValue(v) }));
+  const targetLabels = [...plotTicks(target.min, target.max, actual, guides), ...guides].map((v) => formatTickValue(v));
   const left = Math.max(
     compact ? 52 : 68,
-    ...labels.map((l) => l.text.length * 9 + 16),
+    ...targetLabels.map((text) => text.length * 9 + 16),
   );
   const plotWidth = compact ? 338 - left - 16 : Math.max(840, (count - 1) * 84);
   const interval = plotWidth / Math.max(1, count - 1);
   const x = (i: number) => left + i * interval;
+  const clipId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const viewport = useRef<HTMLDivElement>(null);
   const hintId = useId();
   const [overflow, setOverflow] = useState(false);
@@ -183,6 +237,11 @@ function Plot({
         >
           <title>{title}</title>
           <desc>{desc}</desc>
+          <defs>
+            <clipPath id={clipId}>
+              <rect x={left - 8} y={12} width={plotWidth + 16} height={258} />
+            </clipPath>
+          </defs>
           {labels.map(({ v, text }) => (
             <g key={v}>
               <line
@@ -200,6 +259,7 @@ function Plot({
             </g>
           ))}
           <line x1={x(current)} x2={x(current)} y1="12" y2="270" stroke="#899bb8" />
+          <g clipPath={`url(#${clipId})`}>
           {series.map((r) => (
             <g key={r.id} fill={r.color}>
               <path
@@ -228,6 +288,7 @@ function Plot({
               )}
             </g>
           ))}
+          </g>
           {Array.from({ length: count }, (_, i) => (
             <g key={i}>
               {labelAt(i).map(({ text, y: ty, anchor }, k) => (
@@ -269,6 +330,8 @@ export function Chart({
   select: (i: number) => void;
 }) {
   const actual = mode === "value";
+  const metricKey = rows[0]?.key ?? "operatingRevenue";
+  const unit = comparisonUnits[metricKey as keyof typeof comparisonUnits] ?? "百万円";
   const series = rows.map((row) => ({
     ...row,
     values: row.points.map((p) => p?.[mode] ?? null),
@@ -284,12 +347,13 @@ export function Chart({
       compact={compact}
       current={current}
       select={select}
-      title={actual ? "4期移動平均（百万円）" : "2024年1〜3月＝100"}
+      title={actual ? `4期移動平均（${unit}）` : "2024年1〜3月＝100"}
       ariaLabel={
-        (actual ? "4期MA実数（百万円） " : "4期MA指数 ") +
+        (actual ? `4期MA実数（${unit}） ` : "4期MA指数 ") +
         rows.map((r) => r.name + r.label).join("、")
       }
       desc={`各期の${actual ? "実数" : "指数"}は下の全期間の表で確認できます。`}
+      tickFormat={actual && isRatioKey(metricKey) ? (value) => formatComparisonTick(metricKey, value) : undefined}
       regionLabel="4期MA比較グラフ"
       labelAt={(i) =>
         compact
@@ -332,20 +396,21 @@ export function AnnualChart({
     ...row,
     values: row.points.map(({ value, index }) => {
       if (actual) return value == null ? null : isPersonnel ? Math.abs(value) : value;
-      return index == null ? null : index - 100;
+      return index;
     }),
   }));
   const count = years.length;
-  const metricLabel = annualMetricLabels[metric as AnnualMetricKey] ?? "人件費";
+  const metricKey = metric as AnnualComparisonKey;
+  const metricLabel = annualComparisonLabels[metricKey] ?? "人件費";
+  const unit = comparisonUnits[metricKey] ?? "百万円";
   const title = actual
-    ? `${metricLabel}の年次実績（百万円）`
-    : `${metricLabel}増減率（${baseYear}年度＝0%）`;
+    ? `${metricLabel}の年次実績（${unit}）`
+    : `${metricLabel}指数（${baseYear}年度＝100）`;
   return (
     <Plot
       series={series}
       actual={actual}
-      percent={!actual}
-      guides={[0]}
+      guides={actual ? [0] : series.some((row) => row.values.some((value) => value != null && value < 0)) ? [0, 100] : [100]}
       count={count}
       compact={compact}
       current={current}
@@ -354,6 +419,8 @@ export function AnnualChart({
       ariaLabel={`${title} ${rows.map((r) => r.name).join("・")}`}
       desc="各年度の値は下の全期間の表で確認できます。"
       regionLabel={`${metricLabel}の長期比較グラフ`}
+      axisTransitionKey={`${metric}:${mode}`}
+      tickFormat={actual && isRatioKey(metric) ? (value) => formatComparisonTick(metric, value) : undefined}
       labelAt={(i) =>
         compact
           ? i === 0 || i === Math.floor((count - 1) / 2) || i === count - 1

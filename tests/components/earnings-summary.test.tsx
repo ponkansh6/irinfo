@@ -106,7 +106,7 @@ describe("EarningsSummaryView", () => {
       ({ heading }) => heading === "フリーキャッシュフロー",
     )?.text;
     expect(fcfCaption).toBe(
-      "FCF＝営業CF－設備投資額。設備投資は符号を反転して表示。",
+      "FCF＝営業CF－設備投資額。設備投資額は支出額として正向きに表示。",
     );
     expect(fcfCaption).not.toContain("単位: 百万円");
     expect(fcfCaption).not.toContain("累計値の差し引き");
@@ -238,5 +238,98 @@ describe("EarningsSummaryView", () => {
       ?.parentElement?.querySelector(":scope > details");
     expect(description?.textContent).not.toContain("セグメント構成前年同期比比較");
     expect(description?.textContent).not.toContain("第2四半期");
+  });
+});
+
+
+describe("費用の上向き表示", () => {
+  it("営業費用・純金融費用・法人税等・調整後支払利息を費用が正になる向きで表示する", () => {
+    const expenseBase = nttEntry.earnings.expenseQuarterlySeries![0]!;
+    const expense = {
+      ...expenseBase,
+      key: "synthetic-expense",
+      label: "合成費用",
+      points: expenseBase.points.map((point, index) => ({
+        ...point,
+        value: index < 4 ? [-120, 15, 0, null][index]! : -10,
+      })),
+    };
+    const expenseAverage = {
+      key: expense.key,
+      label: expense.label,
+      unit: expense.unit,
+      points: expense.points.map((point, index) => ({
+        ...point,
+        value: index < 2 ? [-30, null][index]! : -10,
+      })),
+    };
+    const adjustmentBase = nttEntry.earnings.earningsAdjustmentQuarterlySeries![0]!;
+    const adjustmentInputs: [string, string, number, number][] = [
+      ["earnings-adjustment-finance-net", "金融収益・費用", -20, 8],
+      ["earnings-adjustment-income-tax", "法人税等", -30, 5],
+      ["ntt-adjusted-interest-estimate", "調整後支払利息（推計）", -7, 0],
+    ];
+    const adjustment = adjustmentInputs.map(([key, label, first, second]) => ({
+      ...adjustmentBase,
+      key,
+      label,
+      points: adjustmentBase.points.map((point, index) => ({
+        ...point,
+        value: index < 4 ? [first, second, 0, null][index]! : -1,
+      })),
+    }));
+    const adjustmentAverages = adjustment.map((series) => ({
+      key: series.key,
+      label: series.label,
+      unit: series.unit,
+      points: series.points.map((point) => ({ ...point, value: point.value })),
+    }));
+
+    render(
+      <EarningsSummaryView
+        summary={nttEarningsSummary}
+        quarterlySeries={[]}
+        expenseQuarterlySeries={[expense]}
+        expenseQuarterlyMovingAverageSeries={[expenseAverage]}
+        earningsAdjustmentQuarterlySeries={adjustment}
+        earningsAdjustmentQuarterlyMovingAverageSeries={adjustmentAverages}
+        fcfSeries={nttEntry.earnings.fcfSeries}
+        segmentComposition={nttEntry.earnings.segmentComposition}
+        description={nttEntry.earnings.description}
+      />,
+    );
+
+    const expenseFigure = screen.getByRole("heading", { name: "合成費用" }).closest("figure")!;
+    const expenseTable = within(expenseFigure).getByRole("table", { name: /合成費用の四半期別業績/ });
+    expect(within(expenseTable).getAllByRole("row")[1]).toHaveTextContent("120");
+    expect(within(expenseTable).getAllByRole("row")[2]).toHaveTextContent("-15");
+    expect(within(expenseTable).getAllByRole("row")[3]).toHaveTextContent("0");
+    expect(within(expenseTable).getAllByRole("row")[4]).toHaveTextContent("—");
+    const baseline = Array.from(expenseFigure.querySelectorAll("svg line")).find((line) =>
+      (line.getAttribute("class") ?? "").includes("baseline"),
+    )!;
+    const zeroY = Number(baseline.getAttribute("y1"));
+    const firstBar = expenseFigure.querySelector("svg rect")!;
+    expect(Number(firstBar.getAttribute("y"))).toBeLessThan(zeroY);
+    expect(Number(firstBar.getAttribute("y")) + Number(firstBar.getAttribute("height"))).toBeCloseTo(zeroY);
+    fireEvent.click(within(expenseFigure).getByRole("tab", { name: "4期MA" }));
+    expect(within(expenseFigure).getByRole("table", { name: /合成費用の4期移動平均/ })).toHaveTextContent("30");
+
+    const financeFigure = screen.getByRole("heading", { name: "純金融費用（金融費用−金融収益）" }).closest("figure")!;
+    const financeTable = within(financeFigure).getByRole("table");
+    expect(within(financeTable).getAllByRole("row")[1]).toHaveTextContent("20");
+    expect(within(financeTable).getAllByRole("row")[2]).toHaveTextContent("-8");
+    expect(financeFigure.textContent).toContain("費用超過は正");
+
+    const taxFigure = screen.getByRole("heading", { name: "法人税等" }).closest("figure")!;
+    const taxTable = within(taxFigure).getByRole("table");
+    expect(within(taxTable).getAllByRole("row")[1]).toHaveTextContent("30");
+    expect(within(taxTable).getAllByRole("row")[2]).toHaveTextContent("-5");
+
+    const interestFigure = screen.getByRole("heading", { name: "調整後支払利息（推計）" }).closest("figure")!;
+    expect(within(interestFigure).getByRole("table")).toHaveTextContent("7");
+    // 元データは符号付き寄与のまま保持する。
+    expect(expense.points[0]?.value).toBe(-120);
+    expect(adjustment[0]?.points[0]?.value).toBe(-20);
   });
 });

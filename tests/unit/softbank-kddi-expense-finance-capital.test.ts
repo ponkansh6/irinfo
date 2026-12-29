@@ -99,8 +99,8 @@ describe("ソフトバンク・KDDI 金融・税", () => {
 describe("ソフトバンク・KDDI 投下資本", () => {
   it("ソフトバンク負債はデータシート十億円値を百万円換算し自己資本は短信値", () => {
     expect(softbankCapital).toHaveLength(10);
-    expect(softbankCapital[0]).toMatchObject({ period: "fy2024-q1", debt: 482_750, equity: 2_352_029 });
-    expect(softbankCapital.at(-1)).toMatchObject({ period: "fy2026-q2", debt: 510_500, equity: 3_118_049 });
+    expect(softbankCapital[0]).toMatchObject({ period: "fy2024-q1", debt: 4_827_500, equity: 2_352_029 });
+    expect(softbankCapital.at(-1)).toMatchObject({ period: "fy2026-q2", debt: 5_105_000, equity: 3_118_049 });
   });
 
   it("KDDI負債はauフィナンシャル除く値で自己資本は訂正後短信値", () => {

@@ -1,13 +1,12 @@
 import { ebitdaComparison } from "./companies/ebitda-comparison";
-import { movingAverageAtPeriod } from "./quarterly";
-import { calendar, indexPoints } from "./ma-index";
+import { indexPoints } from "./ma-index";
 import { companyPageEntries } from "./companies/company-registry";
+import { ratioLabels, type RatioKey } from "./comparison-metric-definitions";
+import { netDebtToEbitda, netProfitMargin, roic } from "./comparison-ratios";
+import { quarterlyRatioBalances } from "./companies/comparison-ratio-inputs";
 import type { SourceRef } from "./schema";
 type Point = { periodId: string; value: number | null };
 const metrics = {
-  incomeTax: "法人税等",
-  costOfSales: "売上原価",
-  sga: "販売費及び一般管理費",
   operatingRevenue: "売上高・営業収益",
   operatingIncome: "営業利益",
   netIncomeAttributableToOwners: "親会社帰属利益",
@@ -15,6 +14,7 @@ const metrics = {
   capitalExpenditures: "設備投資額",
   ebitda: "EBITDA",
   ebitdaDepreciation: "EBITDA算出用の減価償却費等",
+  ...ratioLabels,
 };
 type Key = keyof typeof metrics;
 export function comparison(entries = companyPageEntries) {
@@ -24,7 +24,6 @@ export function comparison(entries = companyPageEntries) {
       company,
       earnings: e,
       fiscalStart,
-      comparisonInputs,
       comparisonHistory,
     }) => {
       const history = comparisonHistory?.();
@@ -47,7 +46,7 @@ export function comparison(entries = companyPageEntries) {
           ...indexPoints(
             points,
             fiscalStart,
-            key === "operatingIncome" || key === "netIncomeAttributableToOwners"
+            key === "operatingIncome" || key === "netIncomeAttributableToOwners" || key === "roic" || key === "netProfitMargin"
               ? { excludeIfNegativeInPeriod: true, metricLabel: metrics[key] }
               : undefined,
           ),
@@ -112,46 +111,71 @@ export function comparison(entries = companyPageEntries) {
           e.fcfSeries.sources,
         ),
       );
-      for (const key of ["incomeTax", "costOfSales", "sga"] as const) {
-        const tax = key === "incomeTax";
-        const sourceKey = tax
-          ? "earnings-adjustment-income-tax"
-          : slug + "-expense-" + key;
-        const series = (
-          tax ? e.earningsAdjustmentQuarterlySeries : e.expenseQuarterlySeries
-        )?.find((s) => s.key === sourceKey);
-        const average = (
-          tax
-            ? e.earningsAdjustmentQuarterlyMovingAverageSeries
-            : e.expenseQuarterlyMovingAverageSeries
-        )?.find((s) => s.key === sourceKey);
-        if (!series || !average?.points.length) continue;
-        const points: Point[] = [...average.points];
-        const inputs = comparisonInputs?.[key];
-        if (
-          inputs &&
-          !points.some((p) => calendar(p.periodId, fiscalStart) === 2024 * 4)
-        ) {
-          const baseId = [...inputs.keys()].find(
-            (id) => calendar(id, fiscalStart) === 2024 * 4,
-          );
-          if (baseId)
-            points.unshift({
-              periodId: baseId,
-              value: movingAverageAtPeriod(inputs, baseId),
-            });
-        }
-        rows.push(
-          row(
-            key,
-            series.label,
-            points,
-            series.sources ?? [],
-            sourceKey + "-chart",
-          ),
-        );
-      }
       rows.push(...rowsPushLater);
+      const balances = quarterlyRatioBalances[slug];
+      if (balances && revenue && income) {
+        const attributable = averages.find((s) => s.key === "netIncomeAttributableToOwners");
+        const ebitdaAverages = slug === "ntt" || slug === "rakuten" || slug === "kddi" || slug === "softbank"
+          ? ebitdaComparison(slug).ebitda
+          : null;
+        const balanceByPeriod = new Map(balances.map((b) => [b.period, b]));
+        const averageByPeriod = (series: typeof revenue | undefined) =>
+          new Map((series?.points ?? []).map((point) => [point.periodId, point.value]));
+        const revenueAvg = averageByPeriod(revenue);
+        const incomeAvg = averageByPeriod(income);
+        const attributableAvg = averageByPeriod(attributable);
+        const ebitdaAvg = new Map((ebitdaAverages?.points ?? []).map((point) => [point.periodId, point.value]));
+        const openingPeriod = (periodId: string) => {
+          const match = periodId.match(/^fy(\d+)-q([1-4])$/);
+          if (!match) return null;
+          return `fy${Number(match[1]) - 1}-q${match[2]}`;
+        };
+        const investedCapital = (periodId: string | null) => {
+          const balance = periodId ? balanceByPeriod.get(periodId) : undefined;
+          return balance && balance.debt !== null && balance.equity !== null
+            ? balance.debt + balance.equity
+            : null;
+        };
+        const sum4 = (average: number | null | undefined) =>
+          average == null ? null : average * 4;
+        const ratioPoints = (key: RatioKey): Point[] =>
+          revenue.points.map(({ periodId }) => {
+            const balance = balanceByPeriod.get(periodId);
+            let value: number | null = null;
+            if (key === "roic") {
+              value = roic({
+                operatingIncomeSum: sum4(incomeAvg.get(periodId)),
+                openingInvestedCapital: investedCapital(openingPeriod(periodId)),
+                closingInvestedCapital: investedCapital(periodId),
+              });
+            } else if (key === "netProfitMargin") {
+              value = netProfitMargin({
+                attributableProfitSum: sum4(attributableAvg.get(periodId)),
+                revenueSum: sum4(revenueAvg.get(periodId)),
+              });
+            } else {
+              value = netDebtToEbitda({
+                debt: balance?.debt ?? null,
+                cash: balance?.cash ?? null,
+                ebitdaSum: sum4(ebitdaAvg.get(periodId)),
+              });
+            }
+            return { periodId, value };
+          });
+        const flowSources = e.quarterlySeries
+          .filter((series) => ["operatingRevenue", "operatingIncome", "netIncomeAttributableToOwners"].includes(series.key))
+          .flatMap((series) => series.sources);
+        const balanceSources = balances.flatMap((balance) => balance.sources);
+        for (const key of ["roic", "netProfitMargin", "netDebtToEbitda"] as const) {
+          rows.push(row(
+            key,
+            ratioLabels[key],
+            ratioPoints(key),
+            [...flowSources, ...balanceSources, ...(ebitdaAverages?.sources ?? [])],
+            key === "netProfitMargin" ? "earnings-summary-heading" : "capital-quarterly-heading",
+          ));
+        }
+      }
       return rows;
     },
   );

@@ -10,7 +10,7 @@ function sameScale(a: AxisScale, b: AxisScale) {
   return a.lowerBound === b.lowerBound && a.upperBound === b.upperBound;
 }
 
-export function useAxisTransition(target: AxisScale, changeKey: string) {
+export function useAxisTransition(target: AxisScale, changeKey: string, onlyOnKeyChange = false) {
   const [axis, setAxis] = useState(target);
   const [animateMarks, setAnimateMarks] = useState(true);
   const liveAxis = useRef(target);
@@ -22,6 +22,13 @@ export function useAxisTransition(target: AxisScale, changeKey: string) {
     const scaleChanged = !sameScale(liveAxis.current, target);
     previousKey.current = changeKey;
     if (!modeChanged && !scaleChanged) return;
+    if (onlyOnKeyChange && !modeChanged) {
+      if (frame.current !== null) cancelAnimationFrame(frame.current);
+      liveAxis.current = target;
+      setAxis(target);
+      frame.current = null;
+      return;
+    }
 
     setAnimateMarks(sameScale(liveAxis.current, target));
     if (frame.current !== null) cancelAnimationFrame(frame.current);
@@ -62,7 +69,7 @@ export function useAxisTransition(target: AxisScale, changeKey: string) {
       frame.current = requestAnimationFrame(animate);
     };
     frame.current = requestAnimationFrame(animate);
-  }, [changeKey, target.lowerBound, target.upperBound, target.step]);
+  }, [changeKey, onlyOnKeyChange, target.lowerBound, target.upperBound, target.step]);
 
   useLayoutEffect(() => () => {
     if (frame.current !== null) cancelAnimationFrame(frame.current);

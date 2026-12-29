@@ -74,8 +74,8 @@ describe("CompanyPage（楽天）", () => {
     const quarterlyTable = screen.getByRole("table", {
       name: /調整後支払利息（推計）の四半期別業績/,
     });
-    expect(within(quarterlyTable).getByRole("row", { name: /2024年 Q1/ })).toHaveTextContent(/[−-]14,003百万円/);
-    expect(within(quarterlyTable).getByRole("row", { name: /2026年 Q3/ })).toHaveTextContent(/[−-]18,860百万円/);
+    expect(within(quarterlyTable).getByRole("row", { name: /2024年 Q1/ })).toHaveTextContent(/14,003百万円/);
+    expect(within(quarterlyTable).getByRole("row", { name: /2026年 Q3/ })).toHaveTextContent(/18,860百万円/);
     expect(container).toHaveTextContent("推計");
     expect(container).toHaveTextContent("非金融事業の現金支払利息の実績ではありません。");
 
@@ -84,8 +84,8 @@ describe("CompanyPage（楽天）", () => {
     const movingAverageTable = screen.getByRole("table", {
       name: /調整後支払利息（推計）の4期移動平均/,
     });
-    expect(within(movingAverageTable).getByRole("row", { name: /2024年 Q4/ })).toHaveTextContent(/[−-]18,274\.75百万円/);
-    expect(within(movingAverageTable).getByRole("row", { name: /2025年 Q4/ })).toHaveTextContent(/[−-]18,608\.50百万円/);
+    expect(within(movingAverageTable).getByRole("row", { name: /2024年 Q4/ })).toHaveTextContent(/18,274\.75百万円/);
+    expect(within(movingAverageTable).getByRole("row", { name: /2025年 Q4/ })).toHaveTextContent(/18,608\.50百万円/);
   });
 
   it("楽天の投下資本グラフに金融事業を除く定義と出典を表示する", async () => {

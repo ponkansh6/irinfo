@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { formatAmount } from "@/lib/format/number";
-import { formatCompactTick, formatTick, getQuarterlyAxisScale } from "./quarterly-axis";
+import { formatCompactTick, formatTick, getQuarterlyAxisScale, type AxisScale } from "./quarterly-axis";
+import { useAxisTransition } from "./use-axis-transition";
 import { useChartVisibility } from "./use-chart-visibility";
 import motion from "./chart-motion.module.css";
 import styles from "./period-bars.module.css";
@@ -15,12 +16,32 @@ type PeriodBarsProps = {
   summary: string;
   note: string;
   sources: ReactNode;
+  /** When set, y-axis bounds transition only when this key changes. */
+  axisTransitionKey?: string;
+  /** Remounts only the details element (re-closing it) when this key changes. */
+  detailsKey?: string;
 };
 
 const left = 106;
 const right = 702;
 
-export function PeriodBars({
+export function PeriodBars(props: PeriodBarsProps) {
+  const values = props.points.flatMap(({ value }) => (value === null ? [] : [value]));
+  if (!values.length) return <p>対象期間の実績は開示されていません。</p>;
+  const targetAxis = getQuarterlyAxisScale(values);
+  return props.axisTransitionKey ? (
+    <AnimatedPeriodBars {...props} targetAxis={targetAxis} />
+  ) : (
+    <PeriodBarsView {...props} axis={targetAxis} animateMarks />
+  );
+}
+
+function AnimatedPeriodBars(props: PeriodBarsProps & { targetAxis: AxisScale }) {
+  const { axis, animateMarks } = useAxisTransition(props.targetAxis, props.axisTransitionKey!, true);
+  return <PeriodBarsView {...props} axis={axis} animateMarks={animateMarks} />;
+}
+
+function PeriodBarsView({
   title,
   scope,
   period,
@@ -28,13 +49,14 @@ export function PeriodBars({
   summary,
   note,
   sources,
-}: PeriodBarsProps) {
+  detailsKey,
+  axis,
+  animateMarks,
+}: PeriodBarsProps & { axis: AxisScale; animateMarks: boolean }) {
   const [svg, setSvg] = useState<SVGSVGElement | null>(null);
   useChartVisibility(svg);
-  const values = points.flatMap(({ value }) => (value === null ? [] : [value]));
-  if (!values.length) return <p>対象期間の実績は開示されていません。</p>;
-
-  const { ticks, lowerBound, upperBound } = getQuarterlyAxisScale(values);
+  const clipId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const { ticks, lowerBound, upperBound } = axis;
   // For short disclosures, leave room for the exact amount at the end of each bar.
   const showAmounts = points.length <= 6;
   const top = showAmounts ? 40 : 24;
@@ -65,6 +87,11 @@ export function PeriodBars({
             .join("、")}
           。{note}
         </desc>
+        <defs>
+          <clipPath id={clipId}>
+            <rect x={left} y={top} width={right - left} height={bottom - top} />
+          </clipPath>
+        </defs>
         {ticks.map((tick) => (
           <g key={tick}>
             <line
@@ -94,6 +121,7 @@ export function PeriodBars({
             </text>
           </g>
         ))}
+        <g clipPath={`url(#${clipId})`}>
         {points.map(({ label, value }, index) => {
           const x = left + (index + 0.5) * step;
           const tick = label.replace(/年度|年12月期/, "");
@@ -110,7 +138,7 @@ export function PeriodBars({
                   width={width}
                   height={value === 0 ? 2 : Math.abs(y(value) - zero)}
                   rx="3"
-                  className={value >= 0 ? motion.barGrowPositive : motion.barGrowNegative}
+                  className={animateMarks ? (value >= 0 ? motion.barGrowPositive : motion.barGrowNegative) : undefined}
                 >
                   <title>{`${label}　${amount(value)}`}</title>
                 </rect>
@@ -139,8 +167,9 @@ export function PeriodBars({
             </g>
           );
         })}
+        </g>
       </svg>
-      <details className={styles.details}>
+      <details key={detailsKey} className={styles.details}>
         <summary>{summary}</summary>
         <p>{note}</p>
         <table>

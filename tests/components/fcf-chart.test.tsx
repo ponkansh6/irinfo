@@ -115,8 +115,8 @@ describe("FcfChart", () => {
         expect(operatingHeight).toBe(0);
       }
 
-      // 表示座標ではCapExの符号を反転する。負の元値はゼロ線より上に来る。
-      const plottedInvestment = -point.capitalExpenditures;
+      // 設備投資額は支出額の符号どおり表示する。負の元値はゼロ線より下に来る。
+      const plottedInvestment = point.capitalExpenditures;
       if (plottedInvestment > 0) {
         expect(investmentY).toBeLessThan(zeroY);
         expect(investmentY + investmentHeight).toBeCloseTo(zeroY);
@@ -175,7 +175,7 @@ describe("FcfChart", () => {
     const { container } = render(<FcfChart series={fcfSeries} />);
     const caption = container.querySelector("figcaption");
     expect(caption?.textContent?.trim()).toBe(
-      "FCF＝営業CF－設備投資額。設備投資は符号を反転して表示。",
+      "FCF＝営業CF－設備投資額。設備投資額は支出額として正向きに表示。",
     );
     expect(caption?.textContent).not.toContain("百万円");
     expect(caption?.textContent).not.toContain("2026年度はQ2まで公表済み");
@@ -342,7 +342,7 @@ describe("FcfChart", () => {
     expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
     expect(panel).toHaveTextContent(period);
     const graph = screen.getByRole("img");
-    expect(graph.querySelectorAll("rect")).toHaveLength(count);
+    expect(graph.querySelectorAll("rect > title")).toHaveLength(count);
     expect(within(graph).getByText(amount, { selector: "text" })).toBeInTheDocument();
     expect(screen.getByRole("img").querySelector("polyline")).toBeNull();
     expect(screen.queryByText("調整後営業CF")).toBeNull();

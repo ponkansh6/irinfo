@@ -135,12 +135,12 @@ function StandardFcf({
     ? movingAveragePoints.flatMap((point) => [
         point.freeCashFlow,
         point.operatingCashFlow,
-        point.capitalExpenditures === null ? null : -point.capitalExpenditures,
+        point.capitalExpenditures,
       ].filter((value): value is number => value !== null))
     : series.points.flatMap((point) => [
         point.value,
         point.operatingCashFlow,
-        -point.capitalExpenditures,
+        point.capitalExpenditures,
       ]);
   const targetAxis = getQuarterlyAxisScale(allValues.length ? allValues : [0]);
   const { axis, animateMarks } = useAxisTransition(targetAxis, mode);
@@ -182,8 +182,8 @@ function StandardFcf({
   };
 
   const description = isMovingAverage
-    ? `直近4四半期の単独実績の平均。FCF、営業CF、設備投資額を線で表示。設備投資額は支出額の符号を反転して負向きに表示しています。単位は${series.unit}。`
-    : `営業CFと設備投資額を棒で、FCFを線と点で表示。設備投資額は元の正負を保ち、図では算出に使う額の符号を反転しています。単位は${series.unit}。${series.note}は累計値の差し引きで算出しています。各期の元の値は続く表で確認できます。`;
+    ? `直近4四半期の単独実績の平均。FCF、営業CF、設備投資額を線で表示。設備投資額は支出額として正向きに表示しています。単位は${series.unit}。`
+    : `営業CFと設備投資額を棒で、FCFを線と点で表示。設備投資額は支出額として正向きに表示し、元の負値は負のまま表示します。単位は${series.unit}。${series.note}は累計値の差し引きで算出しています。各期の元の値は続く表で確認できます。`;
 
   const lineSegments = (valuesByPeriod: ReadonlyMap<string, number | null>) => {
     const segments: string[][] = [];
@@ -211,7 +211,7 @@ function StandardFcf({
   const averageCapitalExpendituresByPeriod = new Map(
     movingAveragePoints.map(({ periodId, capitalExpenditures }) => [
       periodId,
-      capitalExpenditures === null ? null : -capitalExpenditures,
+      capitalExpenditures,
     ]),
   );
   const quarterlyFcfByPeriod = new Map(
@@ -437,7 +437,7 @@ function StandardFcf({
             const opTop = Math.min(opY, zeroY);
             const opHeight = Math.abs(opY - zeroY);
 
-            const capExY = yOf(-point.capitalExpenditures);
+            const capExY = yOf(point.capitalExpenditures);
             const capExTop = Math.min(capExY, zeroY);
             const capExHeight = Math.abs(capExY - zeroY);
 
@@ -505,7 +505,7 @@ function StandardFcf({
               { key: "cash-flow", value: point.operatingCashFlow, className: styles.operatingCashFlowMarker },
               {
                 key: "capex",
-                value: point.capitalExpenditures === null ? null : -point.capitalExpenditures,
+                value: point.capitalExpenditures,
                 className: styles.capExMarker,
               },
             ];
@@ -565,8 +565,8 @@ function StandardFcf({
       </div>
       <figcaption className={styles.caption}>
         {isMovingAverage
-          ? "設備投資は符号を反転して表示。"
-          : "FCF＝営業CF－設備投資額。設備投資は符号を反転して表示。"}
+          ? "設備投資額は支出額として正向きに表示。"
+          : "FCF＝営業CF－設備投資額。設備投資額は支出額として正向きに表示。"}
       </figcaption>
       <div className={styles.visuallyHidden}>
         <table>

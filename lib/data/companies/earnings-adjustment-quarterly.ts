@@ -15,7 +15,6 @@ type Period<PId extends string> = {
 };
 
 export type EarningsAdjustmentQuarterlyData<PId extends string = string> = {
-  incomeTaxHistory: ReadonlyMap<string, number>;
   quarterlySeries: readonly QuarterlyChartSeries<PId>[];
   movingAverageSeries: readonly QuarterlyChartMovingAverageSeries<PId>[];
   sources: readonly SourceRef[];
@@ -102,7 +101,7 @@ export function buildEarningsAdjustmentQuarterlyData<PId extends string>(input: 
       label,
       unit: "百万円",
       points,
-      note: "累計値の差し引きで算出。金融収益・費用と法人税等は帰属利益への符号付き寄与額です。",
+      note: "累計値の差し引きで算出。表示時は費用が正になる向きに変換します。",
       chart,
       latestNote: input.latestNote,
       sources: input.records.map(({ source }) => source),
@@ -151,7 +150,6 @@ export function buildEarningsAdjustmentQuarterlyData<PId extends string>(input: 
   });
 
   return {
-    incomeTaxHistory: history.get("income-tax")!,
     quarterlySeries,
     movingAverageSeries,
     sources: [...new Map(input.records.map(({ source }) => [source.url, source])).values()],
