@@ -102,7 +102,9 @@ it("fits the mobile chart and synchronizes tapped quarters with the cards", () =
     render(<Compare />);
     const actual = screen.getByRole("img");
     expect(within(actual).getByText("4兆")).toBeInTheDocument();
-    expect(Number(actual.querySelector("g > line")!.getAttribute("x1"))).toBeLessThan(60);
+    const periods = actual.querySelectorAll('rect[fill="transparent"]');
+    const span = Number(periods[periods.length - 1].getAttribute("x")) - Number(periods[0].getAttribute("x"));
+    expect(span).toBeGreaterThanOrEqual(295);
     fireEvent.click(screen.getByRole("tab", { name: "指数比較" }));
     const chart = screen.getByRole("img");
     expect(chart).not.toHaveTextContent(/[億兆]/);

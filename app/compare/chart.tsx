@@ -151,6 +151,7 @@ function AnimatedPlot(props: BoundedPlotProps) {
       min={axis.lowerBound}
       max={axis.upperBound}
       ticks={axis.ticks}
+      targetTicks={target.ticks}
     />
   );
 }
@@ -174,8 +175,9 @@ function PlotView({
   max,
   baseline,
   ticks,
+  targetTicks,
   axisTransitionKey,
-}: BoundedPlotProps & { ticks: readonly number[] }) {
+}: BoundedPlotProps & { ticks: readonly number[]; targetTicks?: readonly number[] }) {
   const y = (v: number) => 24 + (240 * (max - v)) / ((max - min) || 1);
   const formatTickValue = tickFormat ?? ((v: number) => {
     if (percent) return `${+v.toFixed(2)}%`;
@@ -191,12 +193,15 @@ function PlotView({
     ...ticks.filter((v) => visibleGuides.every((g) => Math.abs(v - g) > spacing)),
     ...visibleGuides,
   ].map((v) => ({ v, text: formatTickValue(v) }));
-  // Keep the annual plot stationary while its ticks transition between metrics.
-  const longestTick = Math.max(0, ...labels.map(({ text }) => text.length));
-  const mobileLeft = !axisTransitionKey && longestTick <= 3 ? 40 : 56;
+  // Size the gutter once per metric so intermediate ticks don't move the years sideways.
+  const layoutLabels = compact && targetTicks
+    ? [...targetTicks, ...guides].map(formatTickValue)
+    : labels.map(({ text }) => text);
+  const longestTick = Math.max(0, ...layoutLabels.map((text) => text.length));
+  const mobileLeft = Math.min(56, Math.max(32, 16 + longestTick * 8));
   const desktopLeft = axisTransitionKey ? 92 : Math.max(68, longestTick * 9 + 16);
   const left = compact ? mobileLeft : desktopLeft;
-  const plotWidth = compact ? 338 - left - 16 : Math.max(840, (count - 1) * 84);
+  const plotWidth = compact ? 338 - left - 10 : Math.max(840, (count - 1) * 84);
   const interval = plotWidth / Math.max(1, count - 1);
   const x = (i: number) => left + i * interval;
   const clipId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
@@ -223,7 +228,7 @@ function PlotView({
       {overflow && <p id={hintId}>横にスクロールして他の期間を表示できます。</p>}
       <div
         ref={viewport}
-        className={s.scroll}
+        className={`${s.scroll} ${s.plotViewport}`}
         role={overflow ? "region" : undefined}
         aria-label={overflow ? regionLabel : undefined}
         aria-describedby={overflow ? hintId : undefined}
@@ -261,7 +266,7 @@ function PlotView({
                 x={left - (compact ? 10 : 12)}
                 y={y(v) + (compact ? 4 : 5)}
                 fontSize={compact ? 12 : undefined}
-                textLength={compact && text.length >= 6 ? left - 12 : undefined}
+                textLength={compact && (text.length >= 6 || text.length > longestTick) ? left - 12 : undefined}
                 lengthAdjust="spacingAndGlyphs"
                 textAnchor="end"
               >
@@ -369,7 +374,7 @@ export function Chart({
       labelAt={(i) =>
         compact
           ? i % (4 * Math.ceil(count / 16)) === 0
-            ? [{ text: String(2024 + i / 4), y: 292, anchor: "middle" }]
+            ? [{ text: String(2024 + i / 4), y: 292, anchor: i === count - 1 ? "end" : "middle" }]
             : []
           : i % 4 === 0
             ? [

@@ -412,6 +412,9 @@
   .scroll {
     margin-bottom: 12px;
   }
+  .plotViewport {
+    margin-inline: -10px;
+  }
   .panel .cards,
   .cards tbody,
   .cards caption {

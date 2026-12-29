@@ -246,7 +246,9 @@ it("keeps years, amounts and select readable in compact layout", () => {
     const chart = within(panel).getByRole("img");
     expect(chart.style.minWidth).toBe("");
     expect(within(chart).getByText("3兆")).toBeInTheDocument();
-    expect(Number(chart.querySelector("g > line")!.getAttribute("x1"))).toBeLessThan(60);
+    const periods = chart.querySelectorAll('rect[fill="transparent"]');
+    const span = Number(periods[periods.length - 1].getAttribute("x")) - Number(periods[0].getAttribute("x"));
+    expect(span).toBeGreaterThanOrEqual(295);
     expect(within(panel).getByLabelText("参照年度")).toHaveValue("2025");
     expect(within(getTable("人件費（百万円）", 4)).getByRole("row", { name: /NTT株式会社/ })).toHaveTextContent("3,214,887");
     fireEvent.click(within(panel).getByRole("img").querySelector("rect[fill=\"transparent\"]")!);
@@ -497,7 +499,7 @@ it("shows ratio metrics with units in MA and annual comparison", () => {
   expect(within(panel).getAllByText("連結・年次実績（倍）").length).toBeGreaterThan(0);
 });
 
-function annualPlot(metric: string, value: number, mode: "value" | "index" = "value") {
+function annualPlot(metric: string, value: number, mode: "value" | "index" = "value", compact = false) {
   const rows = styleRows([{
     id: "ntt", slug: "ntt", name: "NTT",
     points: [{ value: 200, index: 100 }, { value, index: 102 }],
@@ -505,10 +507,33 @@ function annualPlot(metric: string, value: number, mode: "value" | "index" = "va
   return (
     <AnnualChart
       metric={metric} rows={rows} years={[2024, 2025]} baseYear={2024}
-      mode={mode} compact={false} current={1} select={() => {}}
+      mode={mode} compact={compact} current={1} select={() => {}}
     />
   );
 }
+
+it("スマホの長期比較は切替先の目盛りに合わせて幅を広げ、補間中の年度位置を固定する", () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance"] });
+  try {
+    const { rerender } = render(annualPlot("operatingIncome", -1_000_000, "value", true));
+    const chart = screen.getByRole("img");
+    const firstYearX = () => Number(within(chart).getByText("2024").getAttribute("x"));
+    const before = firstYearX();
+    rerender(annualPlot("personnel", 3_500_000, "value", true));
+    const after = firstYearX();
+    expect(after).toBeLessThan(before);
+    expect(within(chart).getByText("-5,000億")).toHaveAttribute("textLength", String(after - 12));
+    act(() => vi.advanceTimersByTime(288));
+    expect(firstYearX()).toBe(after);
+    act(() => vi.advanceTimersByTime(192));
+    expect(firstYearX()).toBe(after);
+    expect(within(chart).getByText("3兆")).toBeInTheDocument();
+  } finally {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  }
+});
 
 it("長期比較は同じ数値の目盛りとグリッドをデータ点と一緒に移動させる", () => {
   vi.stubGlobal("matchMedia", () => ({ matches: false }));
