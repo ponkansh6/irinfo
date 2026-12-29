@@ -81,13 +81,13 @@ export function formatTick(value: number): string {
   return new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 2 }).format(value);
 }
 
-export function formatCompactTick(value: number): string {
+export function formatCompactTick(value: number, maximumFractionDigits = 2): string {
   if (value === 0) {
     return "0";
   }
 
   const compact = new Intl.NumberFormat("ja-JP", {
-    maximumFractionDigits: 2,
+    maximumFractionDigits,
   });
   if (Math.abs(value) >= 1_000_000) {
     return `${compact.format(value / 1_000_000)}兆`;

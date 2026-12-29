@@ -100,8 +100,12 @@ it("fits the mobile chart and synchronizes tapped quarters with the cards", () =
   }));
   try {
     render(<Compare />);
+    const actual = screen.getByRole("img");
+    expect(within(actual).getByText("4兆")).toBeInTheDocument();
+    expect(Number(actual.querySelector("g > line")!.getAttribute("x1"))).toBeLessThan(60);
     fireEvent.click(screen.getByRole("tab", { name: "指数比較" }));
     const chart = screen.getByRole("img");
+    expect(chart).not.toHaveTextContent(/[億兆]/);
     expect(chart.style.minWidth).toBe("");
     expect(
       screen.getByRole("button", { name: "企業を選ぶ（4社）" }),
@@ -168,6 +172,12 @@ it("retains the mobile metric when reopening the sheet", () => {
     expect(within(region).getByRole("button", { name: "営業利益" })).toBeInTheDocument();
     expect(screen.getByRole("img")).not.toHaveAccessibleName(/売上|営業収益/);
     expect(screen.getByRole("link", { name: "NTT · 営業利益" })).toBeVisible();
+    fireEvent.click(within(region).getByRole("button", { name: "営業利益" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: /^営業費用/ }));
+    expect(within(screen.getByRole("img")).getByText("2.625兆")).toBeInTheDocument();
+    fireEvent.click(within(region).getByRole("button", { name: "営業費用" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: /^純利益率/ }));
+    expect(screen.getByRole("img")).not.toHaveTextContent(/[億兆]/);
   } finally {
     vi.unstubAllGlobals();
   }

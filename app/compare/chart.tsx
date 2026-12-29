@@ -8,7 +8,7 @@ import {
 } from "@/lib/data/comparison-metric-definitions";
 import type { Row } from "@/lib/data/ma-comparison";
 import { useAxisTransition } from "@/components/metric-chart/use-axis-transition";
-import { getAxisWithinBounds } from "@/components/metric-chart/quarterly-axis";
+import { formatCompactTick, getAxisWithinBounds } from "@/components/metric-chart/quarterly-axis";
 import s from "./panel.module.css";
 const companyColors = new Map([
   ["ntt", "#2454de"],
@@ -177,7 +177,12 @@ function PlotView({
   axisTransitionKey,
 }: BoundedPlotProps & { ticks: readonly number[] }) {
   const y = (v: number) => 24 + (240 * (max - v)) / ((max - min) || 1);
-  const formatTickValue = tickFormat ?? ((v: number) => percent ? `${+v.toFixed(2)}%` : (+v.toFixed(2)).toLocaleString("ja-JP"));
+  const formatTickValue = tickFormat ?? ((v: number) => {
+    if (percent) return `${+v.toFixed(2)}%`;
+    // MA ticks can fall between hundredths of a trillion (e.g. 2.625兆).
+    if (compact && actual) return formatCompactTick(v, 4);
+    return (+v.toFixed(2)).toLocaleString("ja-JP");
+  });
   const spacing = (max - min) / 12;
   const visibleGuides = axisTransitionKey
     ? guides.filter((g) => g >= min && g <= max && (g === baseline || Math.abs(g - baseline) > spacing))
@@ -186,11 +191,11 @@ function PlotView({
     ...ticks.filter((v) => visibleGuides.every((g) => Math.abs(v - g) > spacing)),
     ...visibleGuides,
   ].map((v) => ({ v, text: formatTickValue(v) }));
-  // Reserve room for eight-digit amounts even when switching to a small ratio.
-  const left = axisTransitionKey ? 92 : Math.max(
-    compact ? 52 : 68,
-    ...labels.map(({ text }) => text.length * 9 + 16),
-  );
+  // Keep the annual plot stationary while its ticks transition between metrics.
+  const longestTick = Math.max(0, ...labels.map(({ text }) => text.length));
+  const mobileLeft = !axisTransitionKey && longestTick <= 3 ? 40 : 56;
+  const desktopLeft = axisTransitionKey ? 92 : Math.max(68, longestTick * 9 + 16);
+  const left = compact ? mobileLeft : desktopLeft;
   const plotWidth = compact ? 338 - left - 16 : Math.max(840, (count - 1) * 84);
   const interval = plotWidth / Math.max(1, count - 1);
   const x = (i: number) => left + i * interval;
@@ -252,7 +257,14 @@ function PlotView({
                 stroke={guides.includes(v) ? "#53647b" : "#d4dce8"}
                 strokeDasharray={!actual && v === baseline ? "5 4" : undefined}
               />
-              <text x={left - 12} y={y(v) + 5} textAnchor="end">
+              <text
+                x={left - (compact ? 10 : 12)}
+                y={y(v) + (compact ? 4 : 5)}
+                fontSize={compact ? 12 : undefined}
+                textLength={compact && text.length >= 6 ? left - 12 : undefined}
+                lengthAdjust="spacingAndGlyphs"
+                textAnchor="end"
+              >
                 {text}
               </text>
             </g>

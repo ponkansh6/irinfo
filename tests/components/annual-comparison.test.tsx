@@ -243,7 +243,10 @@ it("keeps years, amounts and select readable in compact layout", () => {
     render(<Compare />);
     fireEvent.click(screen.getByRole("radio", { name: "長期比較" }));
     const panel = getAnnualPanel();
-    expect(within(panel).getByRole("img").style.minWidth).toBe("");
+    const chart = within(panel).getByRole("img");
+    expect(chart.style.minWidth).toBe("");
+    expect(within(chart).getByText("3兆")).toBeInTheDocument();
+    expect(Number(chart.querySelector("g > line")!.getAttribute("x1"))).toBeLessThan(60);
     expect(within(panel).getByLabelText("参照年度")).toHaveValue("2025");
     expect(within(getTable("人件費（百万円）", 4)).getByRole("row", { name: /NTT株式会社/ })).toHaveTextContent("3,214,887");
     fireEvent.click(within(panel).getByRole("img").querySelector("rect[fill=\"transparent\"]")!);
@@ -383,6 +386,8 @@ it("長期の指標シート", () => {
     expect(within(sheet).getAllByRole("button").filter((b) => b.textContent !== "閉じる")).toHaveLength(9);
     fireEvent.click(within(sheet).getByRole("button", { name: /^親会社帰属利益/ }));
     expect((sheet as HTMLDialogElement).open).toBe(false);
+    const chart = within(panel()).getByRole("img");
+    expect(within(chart).getByText("-5,000億")).toHaveAttribute("textLength", "44");
     expect(within(region).getByRole("button", { name: "親会社帰属利益" })).toBeInTheDocument();
     expect(within(panel()).getByLabelText("参照年度")).toHaveValue("2020");
     const refTable = () => within(panel()).getAllByRole("table").find((tb) => tb.querySelectorAll("tbody tr").length >= 3)!;
