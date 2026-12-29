@@ -65,6 +65,18 @@ export function getQuarterlyAxisScale(values: readonly number[]): AxisScale {
   return { step, lowerBound, upperBound, ticks };
 }
 
+/** Keep round tick values while the visible bounds move between them. */
+export function getAxisWithinBounds(lowerBound: number, upperBound: number): AxisScale {
+  // An index range near 100 may exclude zero. Size its ticks by the visible span.
+  const { step } = getQuarterlyAxisScale(
+    lowerBound > 0 ? [upperBound - lowerBound] : [lowerBound, upperBound],
+  );
+  const first = Math.ceil(lowerBound / step);
+  const last = Math.floor(upperBound / step);
+  const ticks = Array.from({ length: last - first + 1 }, (_, i) => normalize((first + i) * step));
+  return { lowerBound, upperBound, step, ticks };
+}
+
 export function formatTick(value: number): string {
   return new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 2 }).format(value);
 }

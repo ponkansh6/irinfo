@@ -8,7 +8,7 @@ import {
 } from "@/lib/data/comparison-metric-definitions";
 import type { Row } from "@/lib/data/ma-comparison";
 import { useAxisTransition } from "@/components/metric-chart/use-axis-transition";
-import type { AxisScale } from "@/components/metric-chart/quarterly-axis";
+import { getAxisWithinBounds } from "@/components/metric-chart/quarterly-axis";
 import s from "./panel.module.css";
 const companyColors = new Map([
   ["ntt", "#2454de"],
@@ -125,38 +125,32 @@ function plotBounds(values: number[], actual: boolean, percent: boolean) {
   return { min, max, baseline };
 }
 
-function plotTicks(min: number, max: number, actual: boolean, guides: number[]) {
-  const intervals = actual ? 4 : 5;
-  return Array.from(
-    { length: intervals + 1 },
-    (_, i) => min + (i * (max - min)) / intervals,
-  ).filter((v) => guides.every((g) => Math.abs(v - g) > (max - min) / 12));
-}
-
 function Plot(props: PlotProps) {
   const values = props.series.flatMap((s) => s.values).filter((v): v is number => v !== null);
-  const target = plotBounds(values, props.actual, props.percent ?? false);
-  return props.axisTransitionKey ? (
-    <AnimatedPlot {...props} target={target} />
-  ) : (
-    <PlotView {...props} bounds={target} target={target} />
+  const { min, max, baseline } = plotBounds(values, props.actual, props.percent ?? false);
+  if (props.axisTransitionKey) {
+    return <AnimatedPlot {...props} min={min} max={max} baseline={baseline} />;
+  }
+
+  const intervals = props.actual ? 4 : 5;
+  const ticks = Array.from(
+    { length: intervals + 1 },
+    (_, i) => min + (i * (max - min)) / intervals,
   );
+  return <PlotView {...props} min={min} max={max} baseline={baseline} ticks={ticks} />;
 }
 
-function AnimatedPlot(props: PlotProps & { target: { min: number; max: number; baseline: number } }) {
-  const intervals = props.actual ? 4 : 5;
-  const targetAxis: AxisScale = {
-    lowerBound: props.target.min,
-    upperBound: props.target.max,
-    step: (props.target.max - props.target.min) / intervals || 1,
-    ticks: [],
-  };
-  const { axis } = useAxisTransition(targetAxis, props.axisTransitionKey!, true);
+type BoundedPlotProps = PlotProps & { min: number; max: number; baseline: number };
+
+function AnimatedPlot(props: BoundedPlotProps) {
+  const target = getAxisWithinBounds(props.min, props.max);
+  const { axis } = useAxisTransition(target, props.axisTransitionKey!, true);
   return (
     <PlotView
       {...props}
-      bounds={{ min: axis.lowerBound, max: axis.upperBound, baseline: props.target.baseline }}
-      target={props.target}
+      min={axis.lowerBound}
+      max={axis.upperBound}
+      ticks={axis.ticks}
     />
   );
 }
@@ -176,21 +170,26 @@ function PlotView({
   regionLabel,
   labelAt,
   tickFormat,
-  bounds,
-  target,
-}: PlotProps & {
-  bounds: { min: number; max: number; baseline: number };
-  target: { min: number; max: number; baseline: number };
-}) {
-  const { min, max, baseline } = bounds;
+  min,
+  max,
+  baseline,
+  ticks,
+  axisTransitionKey,
+}: BoundedPlotProps & { ticks: readonly number[] }) {
   const y = (v: number) => 24 + (240 * (max - v)) / ((max - min) || 1);
   const formatTickValue = tickFormat ?? ((v: number) => percent ? `${+v.toFixed(2)}%` : (+v.toFixed(2)).toLocaleString("ja-JP"));
-  const ticks = plotTicks(min, max, actual, guides);
-  const labels = [...ticks, ...guides].map((v) => ({ v, text: formatTickValue(v) }));
-  const targetLabels = [...plotTicks(target.min, target.max, actual, guides), ...guides].map((v) => formatTickValue(v));
-  const left = Math.max(
+  const spacing = (max - min) / 12;
+  const visibleGuides = axisTransitionKey
+    ? guides.filter((g) => g >= min && g <= max && (g === baseline || Math.abs(g - baseline) > spacing))
+    : guides;
+  const labels = [
+    ...ticks.filter((v) => visibleGuides.every((g) => Math.abs(v - g) > spacing)),
+    ...visibleGuides,
+  ].map((v) => ({ v, text: formatTickValue(v) }));
+  // Reserve room for eight-digit amounts even when switching to a small ratio.
+  const left = axisTransitionKey ? 92 : Math.max(
     compact ? 52 : 68,
-    ...targetLabels.map((text) => text.length * 9 + 16),
+    ...labels.map(({ text }) => text.length * 9 + 16),
   );
   const plotWidth = compact ? 338 - left - 16 : Math.max(840, (count - 1) * 84);
   const interval = plotWidth / Math.max(1, count - 1);

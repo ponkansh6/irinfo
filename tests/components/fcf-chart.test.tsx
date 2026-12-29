@@ -81,7 +81,7 @@ describe("FcfChart", () => {
     expect(chartBars(container)).toHaveLength(20);
   });
 
-  it("5. 正・負・ゼロの棒とFCF点を値の符号どおりに配置する", () => {
+  it("5. 営業CFとFCFは元の符号で、設備投資の棒だけ符号を反転して配置する", () => {
     const series = distinctiveSeries();
     const { container } = render(<FcfChart series={series} />);
     const bars = chartBars(container);
@@ -115,8 +115,7 @@ describe("FcfChart", () => {
         expect(operatingHeight).toBe(0);
       }
 
-      // 設備投資額は支出額の符号どおり表示する。負の元値はゼロ線より下に来る。
-      const plottedInvestment = point.capitalExpenditures;
+      const plottedInvestment = -point.capitalExpenditures;
       if (plottedInvestment > 0) {
         expect(investmentY).toBeLessThan(zeroY);
         expect(investmentY + investmentHeight).toBeCloseTo(zeroY);
@@ -175,7 +174,7 @@ describe("FcfChart", () => {
     const { container } = render(<FcfChart series={fcfSeries} />);
     const caption = container.querySelector("figcaption");
     expect(caption?.textContent?.trim()).toBe(
-      "FCF＝営業CF－設備投資額。設備投資額は支出額として正向きに表示。",
+      "FCF＝営業CF－設備投資額。設備投資は符号を反転して表示。",
     );
     expect(caption?.textContent).not.toContain("百万円");
     expect(caption?.textContent).not.toContain("2026年度はQ2まで公表済み");
@@ -310,6 +309,17 @@ describe("FcfChart", () => {
     expect(table).toHaveTextContent("557,104.25");
     expect(table).toHaveTextContent("528,226.5");
     expect(table).toHaveTextContent("28,877.75");
+    const zeroY = Number(container.querySelector("line[class*='baseline']")!.getAttribute("y1"));
+    const capExLine = container.querySelector("polyline[class*='capExLine']")!;
+    const coordinates = capExLine.getAttribute("points")!.split(" ");
+    const markers = container.querySelectorAll("circle[class*='capExMarker']");
+    expect(markers).toHaveLength(movingAveragePoints.length);
+    markers.forEach((marker, i) => {
+      const y = Number(marker.getAttribute("cy"));
+      expect(y).toBeGreaterThan(zeroY);
+      expect(y).toBeCloseTo(Number(coordinates[i].split(",")[1]));
+    });
+    expect(container.querySelector("figcaption")).toHaveTextContent("設備投資は符号を反転して表示。");
 
     const compactLabels = Array.from(
       container.querySelectorAll("svg text[class*='shortLabel']"),

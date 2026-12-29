@@ -106,7 +106,7 @@ describe("EarningsSummaryView", () => {
       ({ heading }) => heading === "フリーキャッシュフロー",
     )?.text;
     expect(fcfCaption).toBe(
-      "FCF＝営業CF－設備投資額。設備投資額は支出額として正向きに表示。",
+      "FCF＝営業CF－設備投資額。設備投資は符号を反転して表示。",
     );
     expect(fcfCaption).not.toContain("単位: 百万円");
     expect(fcfCaption).not.toContain("累計値の差し引き");

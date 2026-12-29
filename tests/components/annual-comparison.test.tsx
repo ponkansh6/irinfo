@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { it, expect, vi } from "vitest";
+import { AnnualChart, styleRows } from "@/app/compare/chart";
 import Compare from "@/app/compare/page";
 const annualRegion = () => screen.getByRole("region", { name: "長期比較" });
 const annualMetric = (name: string) => within(annualRegion()).getByRole("radio", { name: (n) => n === name || n === `${name}（実数比較のみ）` });
@@ -489,4 +490,53 @@ it("shows ratio metrics with units in MA and annual comparison", () => {
   expect(within(panel).getAllByText("連結・年次実績（%）").length).toBeGreaterThan(0);
   fireEvent.click(annualMetric("ネットデット/EBITDA"));
   expect(within(panel).getAllByText("連結・年次実績（倍）").length).toBeGreaterThan(0);
+});
+
+function annualPlot(metric: string, value: number, mode: "value" | "index" = "value") {
+  const rows = styleRows([{
+    id: "ntt", slug: "ntt", name: "NTT",
+    points: [{ value: 200, index: 100 }, { value, index: 102 }],
+  }]);
+  return (
+    <AnnualChart
+      metric={metric} rows={rows} years={[2024, 2025]} baseYear={2024}
+      mode={mode} compact={false} current={1} select={() => {}}
+    />
+  );
+}
+
+it("長期比較は同じ数値の目盛りとグリッドをデータ点と一緒に移動させる", () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance"] });
+  try {
+    const { rerender } = render(annualPlot("personnel", 360));
+    const chart = screen.getByRole("img");
+    const tick = within(chart).getByText("200");
+    const grid = tick.parentElement!.querySelector("line")!;
+    const y = () => Number(grid.getAttribute("y1"));
+    const start = y();
+    rerender(annualPlot("operatingRevenue", 760));
+    act(() => vi.advanceTimersByTime(144));
+    expect(y()).toBe(start);
+    act(() => vi.advanceTimersByTime(144));
+    expect(tick).toBeInTheDocument();
+    expect(tick).toHaveTextContent(/^200$/);
+    expect(y()).toBeGreaterThan(start);
+    expect(Number(tick.getAttribute("y"))).toBeCloseTo(y() + 5);
+    expect(chart.querySelector("path[transform]")!.getAttribute("transform")).toContain(` ${y()})`);
+    const middle = y();
+    act(() => vi.advanceTimersByTime(192));
+    expect(y()).toBeGreaterThan(middle);
+    expect(tick).toBeInTheDocument();
+
+    rerender(annualPlot("operatingRevenue", 760, "index"));
+    expect(within(chart).getByText("100")).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(480));
+    expect(within(chart).queryByText("0")).toBeNull();
+    expect(within(chart).getAllByText("100")).toHaveLength(1);
+    expect(chart.querySelectorAll("g > line").length).toBeGreaterThan(2);
+  } finally {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  }
 });

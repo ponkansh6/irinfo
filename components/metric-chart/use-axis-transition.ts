@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
-import { getQuarterlyAxisScale, type AxisScale } from "./quarterly-axis";
+import { getAxisWithinBounds, type AxisScale } from "./quarterly-axis";
 
 const HOLD_MS = 150;
 const TRANSITION_MS = 300;
@@ -57,13 +57,7 @@ export function useAxisTransition(target: AxisScale, changeKey: string, onlyOnKe
       }
       const lowerBound = from.lowerBound + (target.lowerBound - from.lowerBound) * eased;
       const upperBound = from.upperBound + (target.upperBound - from.upperBound) * eased;
-      const step = getQuarterlyAxisScale([lowerBound, upperBound]).step;
-      const firstTick = Math.ceil(lowerBound / step);
-      const lastTick = Math.floor(upperBound / step);
-      const ticks = Array.from({ length: Math.max(0, lastTick - firstTick + 1) }, (_, index) =>
-        Number(((firstTick + index) * step).toPrecision(12)),
-      );
-      const next = { lowerBound, upperBound, step, ticks };
+      const next = getAxisWithinBounds(lowerBound, upperBound);
       liveAxis.current = next;
       setAxis(next);
       frame.current = requestAnimationFrame(animate);
