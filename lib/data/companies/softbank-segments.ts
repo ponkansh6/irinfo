@@ -9,7 +9,7 @@ export const softbankSegmentComposition = softbankSegmentCompositionSchema.parse
   periods: [
     {
       periodId: "fy2025-q2" as const,
-      periodLabel: "2026年3月期 第2四半期（中間期累計）",
+      periodLabel: "2025年度 第2四半期（中間期累計）",
       segments: [
         { key: "consumer" as const, label: "コンシューマ", revenue: 1_467_836, operatingIncome: 330_851 },
         { key: "enterprise" as const, label: "エンタープライズ", revenue: 464_437, operatingIncome: 104_070 },
@@ -29,7 +29,7 @@ export const softbankSegmentComposition = softbankSegmentCompositionSchema.parse
     },
     {
       periodId: "fy2026-q2" as const,
-      periodLabel: "2027年3月期 第2四半期（中間期累計）",
+      periodLabel: "2026年度 第2四半期（中間期累計）",
       segments: [
         { key: "consumer" as const, label: "コンシューマ", revenue: 1_593_740, operatingIncome: 322_927 },
         { key: "enterprise" as const, label: "エンタープライズ", revenue: 516_573, operatingIncome: 124_785 },
@@ -60,12 +60,12 @@ export const softbankSegmentCompositionView = buildSegmentComposition(
       profit: "セグメント利益",
       revenueTotal: "外部顧客合計",
       profitTotal: "セグメント利益合計",
-      comparisonPhrase: "2026年3月期第2四半期と2027年3月期第2四半期",
+      comparisonPhrase: "2025年度第2四半期と2026年度第2四半期",
     },
     notes: {
       revenueNote:
         "売上高は外部顧客への売上高です。セグメント利益は営業利益で、その他は損失です。メディア・ECのセグメント利益にはLINE MAN CORPORATION PTE. LTD.の子会社化に伴う段階取得に係る差益44,377百万円が含まれます。",
     },
   },
-  "報告セグメントはコンシューマ・エンタープライズ・ディストリビューション・メディア・EC・ファイナンスの5区分です。2027年3月期第1四半期からエンタープライズ事業の売上高内訳の管理区分が「モバイル・固定・ソリューション等」から「通信・ソリューション・クラウド・AI」に変更されています（報告セグメント自体の変更ではありません）。セグメント利益は調整額を経て連結営業利益に照合します。",
+  "報告セグメントはコンシューマ・エンタープライズ・ディストリビューション・メディア・EC・ファイナンスの5区分です。2026年度第1四半期からエンタープライズ事業の売上高内訳の管理区分が「モバイル・固定・ソリューション等」から「通信・ソリューション・クラウド・AI」に変更されています（報告セグメント自体の変更ではありません）。セグメント利益は調整額を経て連結営業利益に照合します。",
 );

@@ -9,7 +9,7 @@ export const kddiSegmentComposition = kddiSegmentCompositionSchema.parse({
   periods: [
     {
       periodId: "fy2025-q2" as const,
-      periodLabel: "2026年3月期 第2四半期（中間期累計）",
+      periodLabel: "2025年度 第2四半期（中間期累計）",
       segments: [
         { key: "telecomCore" as const, label: "テレコムコア", revenue: 2_090_880, operatingIncome: 373_299 },
         { key: "personalGrowth" as const, label: "パーソナルグロース", revenue: 523_579, operatingIncome: 110_840 },
@@ -29,7 +29,7 @@ export const kddiSegmentComposition = kddiSegmentCompositionSchema.parse({
     },
     {
       periodId: "fy2026-q2" as const,
-      periodLabel: "2027年3月期 第2四半期（中間期累計）",
+      periodLabel: "2026年度 第2四半期（中間期累計）",
       segments: [
         { key: "telecomCore" as const, label: "テレコムコア", revenue: 2_165_374, operatingIncome: 435_673 },
         { key: "personalGrowth" as const, label: "パーソナルグロース", revenue: 562_888, operatingIncome: 114_935 },
@@ -60,12 +60,12 @@ export const kddiSegmentCompositionView = buildSegmentComposition(
       profit: "セグメント利益",
       revenueTotal: "外部顧客合計",
       profitTotal: "セグメント利益合計",
-      comparisonPhrase: "2026年3月期第2四半期と2027年3月期第2四半期",
+      comparisonPhrase: "2025年度第2四半期と2026年度第2四半期",
     },
     notes: {
       revenueNote:
         "売上高は外部顧客への売上高です。セグメント利益は非経常的な損益やポートフォリオ見直しに伴う一時損益を除外した調整後営業利益ベースです。",
     },
   },
-  "2027年3月期から報告セグメントがテレコムコア・パーソナルグロース・ビジネスグロースの3区分に再編され、前年同期も新区分で表示されている。セグメント利益は調整額を経て調整後営業利益に、調整項目を経て営業利益に照合する。",
+  "2026年度から報告セグメントがテレコムコア・パーソナルグロース・ビジネスグロースの3区分に再編され、前年同期も新区分で表示されている。セグメント利益は調整額を経て調整後営業利益に、調整項目を経て営業利益に照合する。",
 );

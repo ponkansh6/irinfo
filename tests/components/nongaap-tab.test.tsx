@@ -24,7 +24,7 @@ describe("Non-GAAP/調整後データ", () => {
     expect(rakutenNonGaapOperatingIncome.label).toBe("Non-GAAP");
   });
 
-  it("KDDI調整後営業利益は2026年3月期Q1から開示、2025年3月期は開示なし", () => {
+  it("KDDI調整後営業利益は2025年度Q1から開示、2024年度は開示なし", () => {
     expect(kddiAdjustedOperatingIncome.points.map((p) => p.value)).toEqual([
       null, null, null, null, 259_473, 296_229, 301_689, 294_448, 314_262,
       318_820,
@@ -74,6 +74,12 @@ describe("QuarterlyChart（調整後モード）", () => {
     expect(desc).toContain("318,820");
     expect(desc).toContain("開示なし");
     expect(container.querySelectorAll("svg rect")).toHaveLength(6);
+    const note = screen.getByText("算出方法・出典");
+    expect(note.closest("details")).not.toHaveAttribute("open");
+    fireEvent.click(note);
+    for (const source of kddiAdjustedOperatingIncome.sources) {
+      expect(screen.getByRole("link", { name: source.label })).toHaveAttribute("href", source.url);
+    }
   });
 
   it("nonGaap未指定ではタブを出さない", () => {

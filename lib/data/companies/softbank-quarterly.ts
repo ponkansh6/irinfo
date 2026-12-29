@@ -1,5 +1,6 @@
 import type { SourceRef } from "@/lib/data/schema";
 import {
+  fy2024To2026Q2Chart as softbankChart,
   cumulativeRecordSchema,
   buildFcfSeries,
   buildFcfMovingAverageSeries,
@@ -148,7 +149,7 @@ function labelFor(periodId: string): string {
   const match = periodId.match(/fy(\d+)-q([1-4])/);
   const fiscalYear = match ? Number(match[1]) : 2024;
   const quarter = match ? match[2] : "1";
-  return `${fiscalYear + 1}年3月期Q${quarter}`;
+  return `${fiscalYear}年度Q${quarter}`;
 }
 
 function previousCumulativePeriodId<PId extends SoftbankAllPeriodId>(
@@ -158,16 +159,6 @@ function previousCumulativePeriodId<PId extends SoftbankAllPeriodId>(
   const quarter = Number(quarterText.replace("q", ""));
   return quarter === 1 ? null : (`${fiscalYear}-q${quarter - 1}` as PId);
 }
-
-const softbankChart = {
-  yearGroups: [
-    { label: "2025", suffix: "年3月期", startIndex: 0, endIndex: 4 },
-    { label: "2026", suffix: "年3月期", startIndex: 4, endIndex: 8 },
-    { label: "2027", suffix: "年3月期", startIndex: 8, endIndex: 10 },
-  ],
-  rangeLabel: "2025年3月期Q1〜2027年3月期Q2",
-  latestNote: "2027年3月期はQ2まで公表済み",
-} as const;
 
 export const softbankQuarterlyConfig: QuarterlyConfig<SoftbankDisplayPeriodId> = {
   periodIds: quarterPeriodIds,
@@ -179,7 +170,7 @@ export const softbankQuarterlyConfig: QuarterlyConfig<SoftbankDisplayPeriodId> =
   },
   labelFor,
   previousCumulativePeriodId,
-  latestNote: "2027年3月期はQ2まで公表済み",
+  latestNote: softbankChart.latestNote,
   chart: softbankChart,
 };
 
@@ -241,7 +232,7 @@ function createSoftbankFcfSeries<PId extends SoftbankAllPeriodId>(
     labelFor,
     note: "営業活動によるCF − 設備投資（有形固定資産及び無形資産の取得）",
     chart: softbankChart,
-    latestNote: "2027年3月期はQ2まで公表済み",
+    latestNote: softbankChart.latestNote,
   });
 }
 

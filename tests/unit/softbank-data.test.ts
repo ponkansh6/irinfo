@@ -26,12 +26,12 @@ describe("softbank company / summary", () => {
     expect(softbankCompany.ticker).toBe("9434");
     expect(softbankCompany.officialIrUrl).toContain("softbank.jp");
     expect(softbankPeriod.id).toBe("fy2026-q2");
-    expect(softbankPeriod.label).toBe("2027年3月期 第2四半期（中間期）");
+    expect(softbankPeriod.label).toBe("2026年度 第2四半期（中間期）");
     expect(softbankPeriod.isCumulative).toBe(true);
     expect(softbankEarningsSummary.period).toBe(softbankPeriod);
   });
 
-  it("決算概要は2027年3月期Q2中間累計の公式値", () => {
+  it("決算概要は2026年度Q2中間累計の公式値", () => {
     const byKey = new Map(softbankEarningsSummary.metrics.map((m) => [m.key, m]));
     expect(byKey.get("operatingRevenue")?.value).toBe(3_798_747);
     expect(byKey.get("operatingRevenue")?.previousValue).toBe(3_400_835);
@@ -75,18 +75,18 @@ describe("softbank quarterly", () => {
     }
   });
 
-  it("表示系列は2025年3月期Q1〜2027年3月期Q2の10点、Q2単独=中間累計−Q1累計", () => {
+  it("表示系列は2024年度Q1〜2026年度Q2の10点、Q2単独=中間累計−Q1累計", () => {
     expect(softbankQuarterlySeries).toHaveLength(3);
     for (const series of softbankQuarterlySeries) {
       expect(series.points).toHaveLength(10);
     }
     const revenue = softbankQuarterlySeries.find((s) => s.key === "operatingRevenue")!;
     expect(revenue.points[0]!.periodId).toBe("fy2024-q1");
-    expect(revenue.points[0]!.label).toContain("2025年3月期Q1");
+    expect(revenue.points[0]!.label).toContain("2024年度Q1");
     expect(revenue.points[0]!.value).toBe(1_535_722);
     const latest = revenue.points[9]!;
     expect(latest.periodId).toBe("fy2026-q2");
-    expect(latest.label).toContain("2027年3月期Q2");
+    expect(latest.label).toContain("2026年度Q2");
     expect(latest.value).toBe(3_798_747 - 1_814_722);
     const operatingIncome = softbankQuarterlySeries.find((s) => s.key === "operatingIncome")!;
     expect(operatingIncome.points[9]!.value).toBe(642_134 - 302_298);
@@ -159,7 +159,7 @@ describe("softbank comparison", () => {
       "topics",
     ]);
     for (const viewpoint of softbankPresentationComparison) {
-      expect(viewpoint.current.periodLabel).toContain("2027年3月期");
+      expect(viewpoint.current.periodLabel).toContain("2026年度");
       expect(viewpoint.current.source.url).toContain("softbank.jp");
       expect(viewpoint.current.blocks.length).toBeGreaterThanOrEqual(2);
     }

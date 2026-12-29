@@ -4,14 +4,9 @@ import { FcfChart } from "@/components/metric-chart/fcf-chart";
 import {
   getFreeCashFlowSeries,
   getFreeCashFlowMovingAverageSeries,
-  getNttReceivablesBankAdjustedFreeCashFlowMovingAverageSeries,
   type FcfSeries,
 } from "@/lib/data/companies/ntt-quarterly";
-import {
-  getRakutenFreeCashFlowSeries,
-  getRakutenFreeCashFlowMovingAverageSeries,
-  getRakutenReceivablesFinancialAdjustedFreeCashFlowMovingAverageSeries,
-} from "@/lib/data/companies/rakuten-quarterly";
+import { companyPageEntries } from "@/lib/data/companies/company-registry";
 
 const fcfSeries = getFreeCashFlowSeries();
 
@@ -67,7 +62,7 @@ function distinctiveSeries(): FcfSeries {
     ...fcfSeries,
     points: fcfSeries.points.map((point, index) => ({
       ...point,
-      ...(values[index] ?? {}),
+      ...values[index],
     })),
   };
 }
@@ -327,69 +322,69 @@ describe("FcfChart", () => {
     expect(screen.getByRole("table", { name: /四半期別推移/ })).toBeInTheDocument();
   });
 
-  it("楽天では債権を含む調整後4期MAを表示し、3つのタブを持つ", () => {
-    const series = getRakutenFreeCashFlowSeries();
-    render(
-      <FcfChart
-        series={series}
-        movingAveragePoints={getRakutenFreeCashFlowMovingAverageSeries()}
-        receivablesFinancialAdjustedMovingAveragePoints={
-          getRakutenReceivablesFinancialAdjustedFreeCashFlowMovingAverageSeries()
-        }
-      />,
-    );
+  it.each([
+    ["ntt", "FCF（営業CF＋投資CF）", "通期", "2025年度", "-403,900", 2],
+    ["softbank", "調整後フリー・キャッシュ・フロー", "通期", "2025年度", "609,200", 2],
+    ["kddi", "基礎フリー・キャッシュ・フロー", "四半期単独", "2025年度Q3", "-72,243", 6],
+  ] as const)("%sの会社開示に切り替えて実績と出典を確認し、通常FCFへ戻る", (slug, title, period, label, amount, count) => {
+    const { fcfSeries: series, fcfMovingAveragePoints, companyFcf } =
+      companyPageEntries.find((entry) => entry.slug === slug)!.earnings;
+    render(<FcfChart series={series} movingAveragePoints={fcfMovingAveragePoints} companyFcf={companyFcf} />);
 
-    expect(screen.getAllByRole("tab")).toHaveLength(3);
-    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
-      "四半期",
-      "4期MA",
-      "調整後4期MA",
-    ]);
-    const adjustedTab = screen.getByRole("tab", { name: "調整後4期MA" });
-    fireEvent.click(adjustedTab);
-    expect(adjustedTab).toHaveAttribute("aria-selected", "true");
-    expect(
-      screen.getByRole("table", { name: /債権・金融項目調整後4期移動平均/ }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getAllByText(/営業債権と銀行・カード・証券のCF6項目/).length,
-    ).toBeGreaterThan(0);
+    const regular = screen.getByRole("table").textContent;
+    const quarterly = screen.getByRole("tab", { name: "四半期", selected: true });
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["四半期", "4期MA", "会社開示FCF"]);
+    fireEvent.keyDown(quarterly, { key: "End" });
+    const selected = screen.getByRole("tab", { name: "会社開示FCF", selected: true });
+    expect(selected).toHaveFocus();
+    const panel = screen.getByRole("tabpanel", { name: "会社開示FCF" });
+    expect(panel.id).toBe(selected.getAttribute("aria-controls"));
+    expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
+    expect(panel).toHaveTextContent(period);
+    const graph = screen.getByRole("img");
+    expect(graph.querySelectorAll("rect")).toHaveLength(count);
+    expect(within(graph).getByText(amount, { selector: "text" })).toBeInTheDocument();
+    expect(screen.getByRole("img").querySelector("polyline")).toBeNull();
+    expect(screen.queryByText("調整後営業CF")).toBeNull();
+    const disclosure = within(panel).getByText("会社開示の値・定義と出典");
+    expect(disclosure.closest("details")?.open).toBe(false);
+    fireEvent.click(disclosure);
+    expect(screen.getByRole("table")).toHaveTextContent(`${label}${amount}百万円`);
+    expect(screen.getByRole("table").querySelectorAll("tbody tr")).toHaveLength(count);
+    expect(screen.getByRole("link")).toHaveAttribute("href", companyFcf.source.url);
+    fireEvent.click(screen.getByRole("tab", { name: "4期MA" }));
+    expect(screen.getByRole("img").querySelectorAll("polyline")).toHaveLength(3);
+    expect(screen.queryByText("会社開示の値・定義と出典")).toBeNull();
+    fireEvent.click(quarterly);
+    expect(screen.getByRole("table").textContent).toBe(regular);
   });
 
-  it("NTTでは調整後4期MAタブにFY24Q1からの全期間を表示する", () => {
-    const { container } = render(
-      <FcfChart
-        series={fcfSeries}
-        movingAveragePoints={getFreeCashFlowMovingAverageSeries()}
-        financialAdjustedMovingAveragePoints={
-          getNttReceivablesBankAdjustedFreeCashFlowMovingAverageSeries()
-        }
-        financialAdjustmentScope="receivables-bank-items"
-      />,
-    );
-
-    expect(screen.getByRole("tab", { name: "調整後4期MA" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("tab", { name: "調整後4期MA" }));
-
-    const table = screen.getByRole("table", {
-      name: /債権・銀行項目調整後4期移動平均/,
+  it("会社開示がゼロの1期だけでも表示し、全欠測ならタブを作らない（合成データ）", () => {
+    const { companyFcf } = companyPageEntries.find(({ slug }) => slug === "ntt")!.earnings;
+    if (companyFcf.status !== "reported") throw new Error("missing disclosure");
+    const single = (value: number | null) => ({
+      ...companyFcf,
+      points: [{ label: "2025年度", value }],
     });
-    expect(
-      within(table)
-        .getAllByRole("columnheader")
-        .map((header) => header.textContent),
-    ).toEqual(["四半期", "債権等調整後営業CF", "連結設備投資額", "債権・銀行項目調整後FCF"]);
-    const rows = within(table).getAllByRole("row");
-    expect(rows).toHaveLength(11);
-    expect(rows[1]).toHaveTextContent("2024年度Q1");
-    expect(rows[1]).toHaveTextContent("693,916.75");
-    expect(rows[1]).toHaveTextContent("528,226.5");
-    expect(rows[1]).toHaveTextContent("165,690.25");
-    expect(rows[10]).toHaveTextContent("2026年度Q2");
-    expect(rows[10]).toHaveTextContent("703,080");
-    expect(rows[10]).toHaveTextContent("616,654.75");
-    expect(rows[10]).toHaveTextContent("86,425.25");
-    expect(container).toHaveTextContent("営業債権及びその他の債権");
-    expect(container).toHaveTextContent("通常の請求・回収による債権の変動");
+    const { rerender } = render(<FcfChart series={fcfSeries} companyFcf={single(null)} />);
+    expect(screen.queryByRole("tab")).toBeNull();
+    rerender(<FcfChart series={fcfSeries} companyFcf={single(0)} />);
+    fireEvent.click(screen.getByRole("tab", { name: "会社開示FCF" }));
+    expect(screen.getByRole("img").querySelector("rect title")).toHaveTextContent("2025年度 0百万円");
+    expect(screen.getByRole("img").querySelector("title")).toHaveTextContent("通期実績（2025年度）");
+    fireEvent.click(screen.getByText("会社開示の値・定義と出典"));
+    expect(screen.getByRole("table")).toHaveTextContent("2025年度0百万円");
+  });
+
+  it("楽天の調整後FCFを推定せず、確認した資料を開ける", () => {
+    const { fcfSeries: series, fcfMovingAveragePoints, companyFcf } =
+      companyPageEntries.find((entry) => entry.slug === "rakuten")!.earnings;
+    render(<FcfChart series={series} movingAveragePoints={fcfMovingAveragePoints} companyFcf={companyFcf} />);
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["四半期", "4期MA"]);
+    const info = screen.getByText("会社開示FCFについて");
+    expect(info.closest("details")?.open).toBe(false);
+    fireEvent.click(info);
+    expect(screen.getByText(/会社公表の調整後FCF実績を確認できませんでした/)).toBeVisible();
+    expect(screen.getByRole("link")).toHaveAttribute("href", companyFcf.source.url);
   });
 });

@@ -39,7 +39,7 @@ export const kddiPeriod: FiscalPeriod = {
   id: "fy2026-q2",
   fiscalYear: 2026,
   quarter: 2,
-  label: "2027年3月期 第2四半期（中間期）",
+  label: "2026年度 第2四半期（中間期）",
   isCumulative: true,
 };
 

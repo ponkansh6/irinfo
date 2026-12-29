@@ -1,3 +1,4 @@
+import { kddiFcf, nttFcf, rakutenFcf, softbankFcf, type CompanyFcf } from "./company-fcf";
 import { personnelHistory, softbankPersonnel, withPersonnel } from "./personnel";
 import { annualFinancialsBySlug, type CompanyAnnualFinancials } from "./annual-financials";
 import { ebitdaSeries } from "./ebitda";
@@ -12,7 +13,6 @@ import type {
   QuarterlyChartMovingAverageSeries,
   QuarterlyChartSeries,
   FcfMovingAveragePoint,
-  FcfFinancialAdjustmentScope,
   NonGaapOperatingIncome,
 } from "@/lib/data/quarterly";
 import type { SourceRef } from "@/lib/data/schema";
@@ -29,7 +29,6 @@ import {
   getFreeCashFlowSeries,
   nttQuarterlyMovingAverageSeries,
   getFreeCashFlowMovingAverageSeries,
-  getNttReceivablesBankAdjustedFreeCashFlowMovingAverageSeries,
   nttQuarterlyMovingAverageSources,
 } from "./ntt-quarterly";
 import { nttSegmentCompositionView } from "./ntt-segments";
@@ -50,7 +49,6 @@ import {
   getRakutenFreeCashFlowSeries,
   rakutenQuarterlyMovingAverageSeries,
   getRakutenFreeCashFlowMovingAverageSeries,
-  getRakutenReceivablesFinancialAdjustedFreeCashFlowMovingAverageSeries,
   rakutenQuarterlyMovingAverageSources,
 } from "./rakuten-quarterly";
 import { rakutenSegmentCompositionView } from "./rakuten-segments";
@@ -148,8 +146,8 @@ const rakutenCapitalCharts = buildCapitalChartSeries(rakutenCapital, {
 const softbankCapitalCharts = buildCapitalChartSeries(softbankCapital, {
   company: "ソフトバンク",
   periodSuffix: "年3月期",
-  rangeLabel: "2025年3月期Q1〜2027年3月期Q2",
-  latestNote: "2027年3月期はQ2まで公表済み",
+  rangeLabel: "2024年度Q1〜2026年度Q2",
+  latestNote: "2026年度はQ2まで公表済み",
   debtLabel: "有利子負債（LINEヤフーグループ、PayPay等除く）",
   debtNote:
     "決算データシートの「ソフトバンク（LINEヤフーグループ、PayPay等除く）」有利子負債です。原資料は十億円単位のため、百万円換算値は十億円未満が丸められています。リース負債・債権流動化・社債・銀行ローン等を含みます。",
@@ -160,8 +158,8 @@ const softbankCapitalCharts = buildCapitalChartSeries(softbankCapital, {
 const kddiCapitalCharts = buildCapitalChartSeries(kddiCapital, {
   company: "KDDI",
   periodSuffix: "年3月期",
-  rangeLabel: "2025年3月期Q1〜2027年3月期Q2",
-  latestNote: "2027年3月期はQ2まで公表済み",
+  rangeLabel: "2024年度Q1〜2026年度Q2",
+  latestNote: "2026年度はQ2まで公表済み",
   debtLabel: "有利子負債（金融事業を除く）",
   debtNote:
     "決算詳細資料のauフィナンシャルホールディングスを除く連結ベースの有利子負債残高です。",
@@ -221,9 +219,7 @@ export type CompanyPageEntry = {
       methodology?: string;
     };
     fcfMovingAveragePoints: readonly FcfMovingAveragePoint<string>[];
-    fcfFinancialAdjustedMovingAveragePoints?: readonly FcfMovingAveragePoint<string>[];
-    fcfReceivablesFinancialAdjustedMovingAveragePoints?: readonly FcfMovingAveragePoint<string>[];
-    fcfFinancialAdjustmentScope?: FcfFinancialAdjustmentScope;
+    companyFcf: CompanyFcf;
     movingAverageSources: readonly SourceRef[];
     segmentComposition: SegmentCompositionView<SegmentKey | RakutenSegmentKey | KddiSegmentKey | SoftbankSegmentKey>;
     description: {
@@ -263,6 +259,7 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       quarterlySeries: nttQuarterlySeries,
       ebitda: ebitdaSeries.ntt,
       fcfSeries: getFreeCashFlowSeries(),
+      companyFcf: nttFcf,
       quarterlyMovingAverageSeries: nttQuarterlyMovingAverageSeries,
       segmentQuarterlySeries: nttSegmentQuarterlySeries,
       segmentQuarterlyMovingAverageSeries: nttSegmentQuarterlyMovingAverageSeries,
@@ -291,9 +288,6 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
         heading: "セグメント別営業利益",
       },
       fcfMovingAveragePoints: getFreeCashFlowMovingAverageSeries(),
-      fcfFinancialAdjustedMovingAveragePoints:
-        getNttReceivablesBankAdjustedFreeCashFlowMovingAverageSeries(),
-      fcfFinancialAdjustmentScope: "receivables-bank-items",
       movingAverageSources: nttQuarterlyMovingAverageSources,
       segmentComposition: nttSegmentCompositionView,
       description: {
@@ -316,6 +310,7 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       ebitda: ebitdaSeries.rakuten,
       nonGaapOperatingIncome: rakutenNonGaapOperatingIncome,
       fcfSeries: getRakutenFreeCashFlowSeries(),
+      companyFcf: rakutenFcf,
       quarterlyMovingAverageSeries: rakutenQuarterlyMovingAverageSeries,
       segmentQuarterlySeries: rakutenSegmentQuarterlySeries,
       segmentQuarterlyMovingAverageSeries: rakutenSegmentQuarterlyMovingAverageSeries,
@@ -349,8 +344,6 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
           "公式データシートに記載された四半期単独値を使用しています。非IFRS指標のセグメント損益で、累計差分は行っていません。FY26Q3のインターネットサービスは丸めにより決算短信と1百万円差があり、データシート値を採用しています。",
       },
       fcfMovingAveragePoints: getRakutenFreeCashFlowMovingAverageSeries(),
-      fcfReceivablesFinancialAdjustedMovingAveragePoints:
-        getRakutenReceivablesFinancialAdjustedFreeCashFlowMovingAverageSeries(),
       movingAverageSources: rakutenQuarterlyMovingAverageSources,
       segmentComposition: rakutenSegmentCompositionView,
       description: {
@@ -378,6 +371,7 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       ebitda: ebitdaSeries.kddi,
       nonGaapOperatingIncome: kddiAdjustedOperatingIncome,
       fcfSeries: getKddiFreeCashFlowSeries(),
+      companyFcf: kddiFcf,
       quarterlyMovingAverageSeries: kddiQuarterlyMovingAverageSeries,
       segmentQuarterlySeries: kddiSegmentQuarterlySeries,
       segmentQuarterlyMovingAverageSeries: kddiSegmentQuarterlyMovingAverageSeries,
@@ -395,7 +389,7 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
         heading: "金融収益費用・法人税等の四半期推移",
         warning: "調整後支払利息は営業CF調整の支払利息から推定リース負債金利を控除した参考値です。",
         methodology:
-          "金融収益・費用と法人税等は帰属利益への符号付き寄与額です。調整後支払利息は営業CF調整項目の支払利息から推定したリース負債金利を控除した推計値です。四半期のリース金利は有価証券報告書の年額を4等分し、2027年3月期は2026年3月期の年額を仮置きしています。金融事業を含む連結CF項目に基づく推計で、非金融事業の現金支払利息の実績ではありません。訂正対象期は訂正後値を採用しています。",
+          "金融収益・費用と法人税等は帰属利益への符号付き寄与額です。調整後支払利息は営業CF調整項目の支払利息から推定したリース負債金利を控除した推計値です。四半期のリース金利は有価証券報告書の年額を4等分し、2026年度は2025年度の年額を仮置きしています。金融事業を含む連結CF項目に基づく推計で、非金融事業の現金支払利息の実績ではありません。訂正対象期は訂正後値を採用しています。",
       },
       capitalQuarterlySeries: kddiCapitalCharts.series,
       capitalSources: kddiCapitalCharts.sources,
@@ -409,15 +403,15 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       segmentQuarterlyContext: {
         heading: "セグメント別調整後営業利益（売上高10%以上）",
         warning:
-          "2027年3月期から報告セグメントがテレコムコア・パーソナルグロース・ビジネスグロースに再編されています。2026年3月期は組替後の値で、第3・第4四半期は監査前の参考値です。それ以前は旧区分のため表示していません。",
+          "2026年度から報告セグメントがテレコムコア・パーソナルグロース・ビジネスグロースに再編されています。2025年度は組替後の値で、第3・第4四半期は監査前の参考値です。それ以前は旧区分のため表示していません。",
         methodology:
-          "対象は最新構成期（2027年3月期第2四半期累計）で連結売上高の10%以上を占めるセグメントです。セグメント利益は調整後営業利益ベースで、営業利益そのものではありません。値は決算詳細資料の四半期単独値です。",
+          "対象は最新構成期（2026年度第2四半期累計）で連結売上高の10%以上を占めるセグメントです。セグメント利益は調整後営業利益ベースで、営業利益そのものではありません。値は決算詳細資料の四半期単独値です。",
       },
       fcfMovingAveragePoints: getKddiFreeCashFlowMovingAverageSeries(),
       movingAverageSources: kddiQuarterlyMovingAverageSources,
       segmentComposition: kddiSegmentCompositionView,
       description: {
-        periodRange: "対象期間は2025年3月期Q1〜2027年3月期Q2です。",
+        periodRange: "対象期間は2024年度Q1〜2026年度Q2です。",
         methodology:
           "損益はQ1が累計値、Q2以降は直前四半期までの累計値との差です。営業費用は売上原価と販売費及び一般管理費を負値で表示し、金融収益・費用と法人税等は符号付き寄与額、投下資本は四半期末残高です。2026年3月31日公表の過年度訂正の対象期は訂正版・訂正後の比較情報を採用しています。",
       },
@@ -441,6 +435,7 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       quarterlySeries: softbankQuarterlySeries,
       ebitda: ebitdaSeries.softbank,
       fcfSeries: getSoftbankFreeCashFlowSeries(),
+      companyFcf: softbankFcf,
       quarterlyMovingAverageSeries: softbankQuarterlyMovingAverageSeries,
       segmentQuarterlySeries: softbankSegmentQuarterlySeries,
       segmentQuarterlyMovingAverageSeries: softbankSegmentQuarterlyMovingAverageSeries,
@@ -458,7 +453,7 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
         heading: "金融収益費用・法人税等の四半期推移",
         warning: "調整後支払利息は現金支払額（利息の支払額）から推定リース負債金利を控除した参考値です。",
         methodology:
-          "金融収益・費用と法人税等は帰属利益への符号付き寄与額です。調整後支払利息は連結CFの利息の支払額（現金支払額）から推定したリース負債金利を控除した推計値で、金融費用の支払利息そのものではありません。四半期のリース金利は有価証券報告書の年額を4等分し、2027年3月期は2026年3月期の年額を仮置きしています。金融事業を含む連結CF項目に基づきます。",
+          "金融収益・費用と法人税等は帰属利益への符号付き寄与額です。調整後支払利息は連結CFの利息の支払額（現金支払額）から推定したリース負債金利を控除した推計値で、金融費用の支払利息そのものではありません。四半期のリース金利は有価証券報告書の年額を4等分し、2026年度は2025年度の年額を仮置きしています。金融事業を含む連結CF項目に基づきます。",
       },
       capitalQuarterlySeries: softbankCapitalCharts.series,
       capitalSources: softbankCapitalCharts.sources,
@@ -472,13 +467,13 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       segmentQuarterlyContext: {
         heading: "セグメント別営業利益（売上高10%以上）",
         methodology:
-          "対象は最新構成期（2027年3月期第2四半期累計）で連結売上高の10%以上を占めるセグメントです。セグメント利益は営業利益で、各年度の累計値の差分から単独四半期値を算出しています。過去期は翌年同期決算短信の前年同期比較値（遡及修正後）を採用しています。",
+          "対象は最新構成期（2026年度第2四半期累計）で連結売上高の10%以上を占めるセグメントです。セグメント利益は営業利益で、各年度の累計値の差分から単独四半期値を算出しています。過去期は翌年同期決算短信の前年同期比較値（遡及修正後）を採用しています。",
       },
       fcfMovingAveragePoints: getSoftbankFreeCashFlowMovingAverageSeries(),
       movingAverageSources: softbankQuarterlyMovingAverageSources,
       segmentComposition: softbankSegmentCompositionView,
       description: {
-        periodRange: "対象期間は2025年3月期Q1〜2027年3月期Q2です。",
+        periodRange: "対象期間は2024年度Q1〜2026年度Q2です。",
         methodology:
           "損益はQ1が累計値、Q2以降は直前四半期までの累計値との差です。営業費用は売上原価と販売費及び一般管理費を負値で表示し、金融収益・費用と法人税等は符号付き寄与額、調整後支払利息は現金支払額ベースの推計、投下資本は四半期末残高（有利子負債は十億円単位公表値の百万円換算）です。FCFは営業活動によるCFから有形固定資産及び無形資産の取得支出を差し引いた値で、会社公表のフリー・キャッシュ・フロー（営業CF＋投資CF）とは定義が異なります。",
       },

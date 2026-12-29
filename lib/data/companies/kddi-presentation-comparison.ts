@@ -67,7 +67,7 @@ const topicsBlocks = [
   {
     label: "楽天ローミング収入",
     paragraphs: [
-      "楽天ローミングに係る収入は2027年3月期下期以降に顕在化する見込みで、会社はこれを収益構造の安定化や成長への先行投資に活用する方針を示した。",
+      "楽天ローミングに係る収入は2026年度下期以降に顕在化する見込みで、会社はこれを収益構造の安定化や成長への先行投資に活用する方針を示した。",
     ],
   },
   {
@@ -86,7 +86,7 @@ export const kddiPresentationComparison: PresentationComparison<"2026-12-13"> =
       current: {
         term: "current",
         termLabel: "当期",
-        periodLabel: "2027年3月期 第2四半期（中間期）",
+        periodLabel: "2026年度 第2四半期（中間期）",
         statement: stanceOnResultsLead + stanceOnResultsBlocks.flatMap((block) => block.paragraphs).join(""),
         lead: [text(stanceOnResultsLead)],
         blocks: stanceOnResultsBlocks.map((block) => ({
@@ -103,7 +103,7 @@ export const kddiPresentationComparison: PresentationComparison<"2026-12-13"> =
       current: {
         term: "current",
         termLabel: "当期",
-        periodLabel: "2027年3月期 第2四半期（中間期）",
+        periodLabel: "2026年度 第2四半期（中間期）",
         statement: topicsLead + topicsBlocks.flatMap((block) => block.paragraphs).join(""),
         lead: [text(topicsLead)],
         blocks: topicsBlocks.map((block) => ({

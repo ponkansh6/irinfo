@@ -1,3 +1,4 @@
+import { fy2024To2026Q2Chart as chart } from "@/lib/data/quarterly";
 import type {
   QuarterlyChartMovingAverageSeries,
   QuarterlyChartSeries,
@@ -57,18 +58,8 @@ function labelFor(periodId: PeriodId): string {
   const match = periodId.match(/^fy(\d+)-q([1-4])$/);
   const fiscalYear = match ? Number(match[1]) : 2024;
   const quarter = match ? match[2] : "1";
-  return `${fiscalYear + 1}年3月期 Q${quarter}`;
+  return `${fiscalYear}年度 Q${quarter}`;
 }
-
-const chart = {
-  yearGroups: [
-    { label: "2025", suffix: "年3月期", startIndex: 0, endIndex: 4 },
-    { label: "2026", suffix: "年3月期", startIndex: 4, endIndex: 8 },
-    { label: "2027", suffix: "年3月期", startIndex: 8, endIndex: 10 },
-  ],
-  rangeLabel: "2025年3月期Q1〜2027年3月期Q2",
-  latestNote: "2027年3月期はQ2まで公表済み",
-} as const;
 
 // 累計値（訂正後値、百万円）。金融純額は金融収益−金融費用、税は負値で保持する。
 const cumulativeByYear = [
@@ -102,7 +93,7 @@ export const kddiEarningsAdjustmentQuarterlyData = buildEarningsAdjustmentQuarte
   records,
   displayPeriodIds,
   labelFor,
-  latestNote: "2027年3月期はQ2まで公表済み",
+  latestNote: chart.latestNote,
   chart,
 });
 
@@ -184,7 +175,7 @@ export const kddiAdjustedInterestSeries: readonly QuarterlyChartSeries<PeriodId>
   label: "調整後支払利息（推計）",
   unit: "百万円",
   points: adjustedInterestPoints,
-  note: "営業CF調整項目の支払利息から推定したリース負債金利を控除した推計値です。四半期のリース金利は有価証券報告書の年額を4等分し、2027年3月期は2026年3月期の年額を仮置きしています。金融事業を含む連結CF項目に基づく推計で、非金融事業の現金支払利息の実績ではありません。",
+  note: "営業CF調整項目の支払利息から推定したリース負債金利を控除した推計値です。四半期のリース金利は有価証券報告書の年額を4等分し、2026年度は2025年度の年額を仮置きしています。金融事業を含む連結CF項目に基づく推計で、非金融事業の現金支払利息の実績ではありません。",
   chart,
   latestNote: chart.latestNote,
   sources: kddiAdjustedInterestSources,

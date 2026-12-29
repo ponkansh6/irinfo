@@ -1,3 +1,4 @@
+import { fy2024To2026Q2Chart as chartConfig } from "@/lib/data/quarterly";
 import type {
   QuarterlyChartPoint,
   QuarterlyChartSeries,
@@ -48,7 +49,7 @@ function snapshot(
 ): CumulativeSnapshot {
   return {
     id: `fy${fiscalYear}-q${quarter}`,
-    label: `${fiscalYear + 1}年3月期 Q${quarter}`,
+    label: `${fiscalYear}年度 Q${quarter}`,
     fiscalYear,
     quarter,
     values: { consumer, enterprise, distribution, mediaEc },
@@ -81,16 +82,6 @@ const segmentLabels: Readonly<Record<SegmentKey, string>> = {
 };
 
 const displayPeriods = snapshots.filter(({ fiscalYear }) => fiscalYear >= 2024);
-const chartConfig = {
-  yearGroups: [
-    { label: "2025", suffix: "年3月期", startIndex: 0, endIndex: 4 },
-    { label: "2026", suffix: "年3月期", startIndex: 4, endIndex: 8 },
-    { label: "2027", suffix: "年3月期", startIndex: 8, endIndex: 10 },
-  ],
-  rangeLabel: "2025年3月期Q1〜2027年3月期Q2",
-  latestNote: "2027年3月期はQ2まで公表済み",
-} as const;
-
 function standaloneValues(segmentKey: SegmentKey): Map<SoftbankSegmentPeriodId, number | null> {
   const values = new Map<SoftbankSegmentPeriodId, number | null>();
   let previousPeriod: CumulativeSnapshot | undefined;
@@ -142,7 +133,7 @@ export const softbankSegmentQuarterlySeries: readonly QuarterlyChartSeries[] =
         value: standalone.get(period.id) ?? null,
         unit: "百万円",
       })),
-      note: "最新構成期（2027年3月期第2四半期累計）で連結売上高の10%以上を占めるセグメントのみ表示。各年度の累計セグメント利益（営業利益）の差分から単独四半期値を算出。過去期は翌年同期短信の前年同期比較値（遡及修正後）を採用。",
+      note: "最新構成期（2026年度第2四半期累計）で連結売上高の10%以上を占めるセグメントのみ表示。各年度の累計セグメント利益（営業利益）の差分から単独四半期値を算出。過去期は翌年同期短信の前年同期比較値（遡及修正後）を採用。",
       chart: chartConfig,
       latestNote: chartConfig.latestNote,
       sources: allSources,

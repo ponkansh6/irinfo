@@ -15,9 +15,11 @@
 .title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.125rem;
+  font-size: clamp(1rem, 4.9vw, 1.125rem);
   font-weight: 650;
+  letter-spacing: -0.02em;
   line-height: 1.4;
+  text-wrap: balance;
 }
 
 .chart {
@@ -25,6 +27,24 @@
   width: 720px;
   max-width: none;
   height: auto;
+}
+
+.reported {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.disclosure {
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
+.disclosure summary {
+  padding-block: var(--space-3);
+  cursor: pointer;
+  color: var(--color-accent);
 }
 
 .chartViewport {
@@ -272,13 +292,6 @@
     transform: translate(265px, 0);
   }
 
-  .adjustedLegend .legendOperatingCashFlow {
-    transform: translate(225px, 0);
-  }
-
-  .adjustedLegend .legendCapEx {
-    transform: translate(475px, 0);
-  }
 }
 
 @container fcf-viewport (max-width: 719px) {

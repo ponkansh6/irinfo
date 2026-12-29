@@ -609,3 +609,19 @@ it("MAで対象外企業だけ選択時は空状態の下に理由を残す", ()
     vi.unstubAllGlobals();
   }
 });
+
+it("比較の説明を初期状態で閉じ、企業・指標とグラフを操作可能に保つ", () => {
+  render(<Compare />);
+  const explanation = screen.getByText(/4期移動平均と、年次の/);
+  expect(explanation).not.toBeVisible();
+  const toggle = screen.getByText("比較できる指標");
+  const actual = screen.getByRole("tab", { name: "実数比較" });
+  fireEvent.click(actual);
+  fireEvent.click(toggle);
+  expect(explanation).toBeVisible();
+  expect(screen.getByText("比較対象について").closest("details")).not.toHaveAttribute("open");
+  fireEvent.click(toggle);
+  expect(explanation).not.toBeVisible();
+  expect(actual).toHaveAttribute("aria-selected", "true");
+  expect(screen.getByRole("img")).toBeVisible();
+});

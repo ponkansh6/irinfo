@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { EarningsSummaryView } from "@/components/earnings-summary/earnings-summary";
 import { companyPageEntries } from "@/lib/data/companies/company-registry";
@@ -112,7 +112,14 @@ describe("EarningsSummaryView（楽天）", () => {
     expect(within(segmentSection as HTMLElement).getAllByText(comparisonNote, { exact: true })).toHaveLength(1);
 
     const calculationDetails = within(segmentSection as HTMLElement).getByText("算出方法と補足").closest("details");
-    expect(calculationDetails).not.toBeNull();
+    const note = within(segmentSection!).getByText(comparisonNote);
+    expect(note).not.toBeVisible();
+    const toggle = calculationDetails!.querySelector("summary")!;
+    fireEvent.click(toggle);
+    expect(note).toBeVisible();
+    expect(container.querySelector("details")).not.toHaveAttribute("open");
+    fireEvent.click(toggle);
+    expect(note).not.toBeVisible();
     expect(calculationDetails).not.toHaveAttribute("open");
     expect(within(calculationDetails as HTMLElement).getByText(/公式データシートに記載された四半期単独値/)).toBeInTheDocument();
     expect(within(calculationDetails as HTMLElement).getByText(/丸めにより決算短信と1百万円差/)).toBeInTheDocument();

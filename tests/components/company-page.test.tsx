@@ -37,12 +37,13 @@ describe("CompanyPage", () => {
     ).toEqual([
       "業績サマリー",
       "業績グラフ",
+      "年間指標",
       "当期の見解とトピック",
     ]);
     expect(screen.queryByRole("heading", { name: "決算プレゼンテーション", level: 2 })).toBeNull();
     expect(screen.queryByText("通期業績予想")).toBeNull();
     expect(screen.queryByText("配当")).toBeNull();
-    expect(screen.getAllByRole("table")).toHaveLength(21);
+    expect(screen.getAllByRole("table")).toHaveLength(20);
     expect(screen.getByRole("heading", { name: "投下資本の内訳", level: 3 })).toBeInTheDocument();
     const debtTable = screen.getByRole("table", {
       name: /有利子負債（金融事業を除く）の四半期別業績/,
@@ -206,6 +207,7 @@ describe("CompanyPage", () => {
       "profit-waterfall-operating-chart",
       "capital-quarterly-heading",
       "free-cash-flow-chart",
+      "annual-metrics-heading",
       "presentation-comparison-heading",
     ];
     const expectedLabels = [
@@ -218,6 +220,7 @@ describe("CompanyPage", () => {
       "利益要因",
       "投下資本",
       "FCF",
+      "年間指標",
       "見解",
     ];
     const links = Array.from(navigation.querySelectorAll<HTMLAnchorElement>("a"));
@@ -333,27 +336,94 @@ it.each([
   ["ntt", "-3,214,887"], ["rakuten", "-380,873"],
 ])("shows twelve annual personnel periods for %s", async (slug, latest) => {
   render(await CompanyPage({ params: Promise.resolve({ slug }) }));
-  const chart = within(screen.getByRole("heading", { name: "人件費" }).closest("figure")!);
-  expect(chart.getAllByRole("tab")).toHaveLength(slug === "kddi" ? 1 : 3);
-  if (slug === "softbank") {
-    expect(chart.getByRole("table")).toHaveTextContent("-73,500");
-    fireEvent.click(chart.getByRole("tab", { name: "4期MA" }));
-    expect(chart.getByRole("table")).toHaveTextContent("-73,950");
+  const quarterly = screen.queryByRole("heading", { name: "人件費" })?.closest("figure");
+  if (slug === "kddi") {
+    expect(quarterly).toBeUndefined();
+  } else {
+    const chart = within(quarterly!);
+    expect(chart.getAllByRole("tab")).toHaveLength(2);
+    if (slug === "softbank") {
+      expect(chart.getByRole("table")).toHaveTextContent("-73,500");
+      expect(chart.getByText(/メディア・EC事業とファイナンス事業を除く/, { selector: "details p" })).not.toBeVisible();
+      fireEvent.click(chart.getByRole("tab", { name: "4期MA" }));
+      expect(chart.getByRole("table")).toHaveTextContent("-73,950");
+    }
   }
-  fireEvent.click(chart.getByRole("tab", { name: "長期" }));
-  expect(chart.getByRole("table").querySelectorAll("tbody tr")).toHaveLength(12);
-  expect(chart.getByRole("table")).toHaveTextContent(latest);
-  expect(chart.getByRole("img").querySelectorAll("rect")).toHaveLength(slug === "softbank" ? 11 : 12);
+
+  const annual = within(screen.getByRole("region", { name: "年間指標" }));
+  const select = annual.getByRole("combobox", { name: "指標" });
+  expect(select).toHaveValue("operatingRevenue");
+  expect(annual.getAllByRole("option").map((item) => item.textContent)).toEqual([
+    "売上高・営業収益", "営業利益", "親会社帰属利益", "営業費用", "設備投資額", "人件費",
+  ]);
+  expect(screen.queryByRole("tab", { name: "長期" })).toBeNull();
+  fireEvent.change(select, { target: { value: "personnel" } });
+  expect(annual.getByRole("table", { name: /人件費の年間推移/ }).querySelectorAll("tbody tr")).toHaveLength(12);
+  expect(annual.getByRole("table")).toHaveTextContent(latest);
+  const image = annual.getByRole("img");
+  expect(image.querySelectorAll("rect")).toHaveLength(slug === "softbank" ? 11 : 12);
+  expect(image.querySelector("title")).toHaveTextContent(slug === "rakuten" ? "2014年12月期〜2025年12月期" : "2014年度〜2025年度");
+  expect(within(image).getByText("2025")).toBeInTheDocument();
+  expect(within(image).getByText("25")).toBeInTheDocument();
+  expect(within(image).queryByText("2026")).toBeNull();
   if (slug === "softbank") {
-    expect(chart.getByRole("table")).toHaveTextContent("2016年3月期-175,735百万円");
-    expect(chart.getByRole("table")).toHaveTextContent("2017年3月期-182,711百万円");
-    expect(chart.getByRole("link", { name: /上場時有価証券届出書/ })).toHaveAttribute(
-      "href",
-      "https://f.irbank.net/pdf/E04426/etc/S100EJ15.pdf",
+    expect(annual.getByRole("table")).toHaveTextContent("2014年度—");
+    expect(annual.getByRole("table")).toHaveTextContent("2015年度-175,735百万円");
+    expect(annual.getByRole("table")).toHaveTextContent("2016年度-182,711百万円");
+    fireEvent.click(annual.getByText("年次の値と出典"));
+    expect(annual.getByRole("link", { name: /上場時有価証券届出書/ })).toHaveAttribute(
+      "href", "https://f.irbank.net/pdf/E04426/etc/S100EJ15.pdf",
     );
+    expect(within(quarterly!).getByRole("tab", { name: "4期MA" })).toHaveAttribute("aria-selected", "true");
   }
-  if (slug !== "kddi") {
-    fireEvent.click(chart.getByRole("tab", { name: "四半期" }));
-    expect(chart.getByRole("table")).toHaveTextContent("四半期別業績");
+});
+
+it("年間指標だけを切り替え、対応する定義・出典・グラフを一つ表示する", async () => {
+  render(await CompanyPage({ params: Promise.resolve({ slug: "ntt" }) }));
+  const annual = within(screen.getByRole("region", { name: "年間指標" }));
+  const select = annual.getByRole("combobox");
+  select.focus();
+  const checks = [
+    ["operatingRevenue", "営業収益", "14,409,121"],
+    ["operatingIncome", "営業利益", "1,706,221"],
+    ["operatingExpenses", "営業費用", "12,702,900"],
+    ["personnel", "人件費", "-3,214,887"],
+    ["capitalExpenditures", "設備投資額", "2,255,732"],
+    ["operatingRevenue", "営業収益", "14,409,121"],
+  ];
+  for (const [key, name, amount] of checks) {
+    fireEvent.change(select, { target: { value: key } });
+    expect(select).toHaveFocus();
+    expect(annual.getByRole("img").querySelector("title")).toHaveTextContent(name);
+    expect(annual.getByRole("table")).toHaveTextContent("2025年度" + amount + "百万円");
+    expect(annual.queryByRole("tab")).toBeNull();
+    const summary = annual.getByText("年次の値と出典");
+    const details = summary.closest("details")!;
+    expect(details.open).toBe(false);
+    fireEvent.click(summary);
+    expect(details.open).toBe(true);
+    expect(details).toHaveTextContent(amount);
+    expect(within(details).getByRole("link", { name: /2026年3月期/ })).toHaveAttribute("href", expect.stringContaining("41yuho.pdf"));
+    if (key === "operatingExpenses") expect(details).toHaveTextContent(/営業利益を引いた差額/);
   }
+});
+
+it("金融・税と投下資本の補足は個別に開閉でき、図と選択は維持される", async () => {
+  render(await CompanyPage({ params: Promise.resolve({ slug: "ntt" }) }));
+  const finance = within(screen.getByRole("region", { name: "金融収益費用・法人税等の四半期推移" }));
+  const capital = within(screen.getByRole("region", { name: "投下資本の内訳" }));
+  const warning = finance.getByText(/^調整後支払利息は営業CF調整/, { selector: "p" });
+  const scope = capital.getByText(/^有利子負債は2025年度Q2まで銀行連結前/, { selector: "p" });
+  const toggle = finance.getByText("算出方法と補足");
+  const ma = finance.getAllByRole("tab", { name: "4期MA" })[0];
+  fireEvent.click(ma);
+  expect(warning).not.toBeVisible();
+  expect(scope).not.toBeVisible();
+  fireEvent.click(toggle);
+  expect(warning).toBeVisible();
+  expect(scope).not.toBeVisible();
+  fireEvent.click(toggle);
+  expect(warning).not.toBeVisible();
+  expect(ma).toHaveAttribute("aria-selected", "true");
+  expect(finance.getAllByRole("img")[0]).toBeVisible();
 });

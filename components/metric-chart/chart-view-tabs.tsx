@@ -4,11 +4,9 @@ import type { KeyboardEvent } from "react";
 import styles from "./chart-view-tabs.module.css";
 
 export type ChartViewMode =
-  | "annual"
   | "quarterly"
   | "moving-average"
-  | "financial-adjusted-moving-average"
-  | "receivables-financial-adjusted-moving-average"
+  | "company-fcf"
   | "non-gaap";
 
 type ChartViewTabsProps = {
@@ -16,13 +14,9 @@ type ChartViewTabsProps = {
   label: string;
   selectedMode: ChartViewMode;
   onModeChange: (mode: ChartViewMode) => void;
-  annual?: "only" | "additional";
   includeMovingAverage?: boolean;
   nonGaapLabel?: string;
-  includeFinancialAdjusted?: boolean;
-  financialAdjustedLabel?: string;
-  includeReceivablesFinancialAdjusted?: boolean;
-  receivablesFinancialAdjustedLabel?: string;
+  includeCompanyFcf?: boolean;
 };
 
 const DEFAULT_MODES: readonly { value: ChartViewMode; label: string }[] = [
@@ -30,43 +24,19 @@ const DEFAULT_MODES: readonly { value: ChartViewMode; label: string }[] = [
   { value: "moving-average", label: "4期MA" },
 ];
 
-const NON_GAAP_MODE = {
-  value: "non-gaap",
-} as const;
-
-const FINANCIAL_ADJUSTED_MODE = {
-  value: "financial-adjusted-moving-average",
-  label: "調整後4期MA",
-} as const;
-
-const RECEIVABLES_FINANCIAL_ADJUSTED_MODE = {
-  value: "receivables-financial-adjusted-moving-average",
-  label: "調整後4期MA",
-} as const;
-
 export function ChartViewTabs({
   id,
   label,
   selectedMode,
   onModeChange,
-  annual,
   includeMovingAverage = true,
   nonGaapLabel,
-  includeFinancialAdjusted = false,
-  financialAdjustedLabel = "調整後4期MA",
-  includeReceivablesFinancialAdjusted = false,
-  receivablesFinancialAdjustedLabel = "調整後4期MA",
+  includeCompanyFcf = false,
 }: ChartViewTabsProps) {
   const modes = [
-    ...(annual === "only" ? [] : DEFAULT_MODES.slice(0, includeMovingAverage ? 2 : 1)),
-    ...(annual ? [{ value: "annual" as const, label: "長期" }] : []),
-    ...(nonGaapLabel ? [{ ...NON_GAAP_MODE, label: nonGaapLabel }] : []),
-    ...(includeFinancialAdjusted
-      ? [{ ...FINANCIAL_ADJUSTED_MODE, label: financialAdjustedLabel }]
-      : []),
-    ...(includeReceivablesFinancialAdjusted
-      ? [{ ...RECEIVABLES_FINANCIAL_ADJUSTED_MODE, label: receivablesFinancialAdjustedLabel }]
-      : []),
+    ...DEFAULT_MODES.slice(0, includeMovingAverage ? 2 : 1),
+    ...(nonGaapLabel ? [{ value: "non-gaap" as const, label: nonGaapLabel }] : []),
+    ...(includeCompanyFcf ? [{ value: "company-fcf" as const, label: "会社開示FCF" }] : []),
   ];
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {

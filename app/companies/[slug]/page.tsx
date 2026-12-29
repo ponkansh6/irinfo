@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { EarningsSummaryView } from "@/components/earnings-summary/earnings-summary";
 import { SectionNav } from "@/components/section-nav/section-nav";
 import { EarningsSnapshot } from "@/components/earnings-summary/earnings-snapshot";
+import { AnnualMetrics } from "@/components/earnings-summary/annual-metrics";
+import { availableAnnualMetrics, personnelAnnual } from "@/lib/data/annual-selector";
 import { companyPageEntries } from "@/lib/data/companies/company-registry";
 
 type CompanyPageProps = {
@@ -43,6 +45,8 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
     notFound();
   }
 
+  const { annualFinancials, expenseQuarterlySeries } = entry.earnings;
+  const annualMetrics = availableAnnualMetrics(annualFinancials, personnelAnnual(expenseQuarterlySeries));
   const sectionNavItems = [
     { id: "earnings-snapshot-heading", label: "業績概要" },
     { id: "earnings-summary-heading", label: "業績グラフ" },
@@ -52,7 +56,7 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
     ...(entry.earnings.segmentComposition.periods.length > 0
       ? [{ id: "segment-composition-heading", label: "構成比" }]
       : []),
-    ...(entry.earnings.expenseQuarterlySeries?.length
+    ...(expenseQuarterlySeries?.some((item) => item.points.length)
       ? [{ id: "expense-quarterly-heading", label: "営業費用" }]
       : []),
     ...(entry.earnings.earningsAdjustmentQuarterlySeries?.length
@@ -63,6 +67,7 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
       ? [{ id: "capital-quarterly-heading", label: "投下資本" }]
       : []),
     { id: "free-cash-flow-chart", label: "FCF" },
+    ...(annualMetrics.length ? [{ id: "annual-metrics-heading", label: "年間指標" }] : []),
     { id: "presentation-comparison-heading", label: "見解" },
   ];
 
@@ -86,7 +91,6 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
       <EarningsSnapshot summary={entry.summary} />
       <EarningsSummaryView
         summary={entry.summary}
-        annualFinancials={entry.earnings.annualFinancials}
         quarterlySeries={entry.earnings.quarterlySeries}
         ebitda={entry.earnings.ebitda}
         fcfSeries={entry.earnings.fcfSeries}
@@ -105,17 +109,16 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
         expenseQuarterlyContext={entry.earnings.expenseQuarterlyContext}
         segmentQuarterlyContext={entry.earnings.segmentQuarterlyContext}
         fcfMovingAveragePoints={entry.earnings.fcfMovingAveragePoints}
-        fcfFinancialAdjustedMovingAveragePoints={
-          entry.earnings.fcfFinancialAdjustedMovingAveragePoints
-        }
-        fcfReceivablesFinancialAdjustedMovingAveragePoints={
-          entry.earnings.fcfReceivablesFinancialAdjustedMovingAveragePoints
-        }
-        fcfFinancialAdjustmentScope={entry.earnings.fcfFinancialAdjustmentScope}
+        companyFcf={entry.earnings.companyFcf}
         movingAverageSources={entry.earnings.movingAverageSources}
         nonGaapOperatingIncome={entry.earnings.nonGaapOperatingIncome}
         segmentComposition={entry.earnings.segmentComposition}
         description={entry.earnings.description}
+      />
+      <AnnualMetrics
+        metrics={annualMetrics}
+        fiscalStart={entry.fiscalStart}
+        revenueLabel={annualFinancials.revenueLabel}
       />
       <PresentationComparison
         comparison={entry.comparison}

@@ -25,7 +25,7 @@ describe("CompanyPage（楽天）", () => {
     expect(within(navigation).queryByRole("link", { name: "現金等" })).not.toBeInTheDocument();
     const navigationLinks = within(navigation).getAllByRole("link");
     expect(navigationLinks.map((link) => link.textContent)).toEqual([
-      "業績概要", "業績グラフ", "事業別利益", "構成比", "営業費用", "金融・税", "利益要因", "投下資本", "FCF", "見解",
+      "業績概要", "業績グラフ", "事業別利益", "構成比", "営業費用", "金融・税", "利益要因", "投下資本", "FCF", "年間指標", "見解",
     ]);
     const navigationTargetIds = navigationLinks.map((link) => link.getAttribute("href")?.slice(1));
     const targetsInDocumentOrder = [...navigationTargetIds].sort((first, second) => {
@@ -38,8 +38,8 @@ describe("CompanyPage（楽天）", () => {
     expect(navigationTargetIds).toEqual(targetsInDocumentOrder);
     expect(
       screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
-    ).toEqual(["業績サマリー", "業績グラフ", "当期の見解とトピック"]);
-    expect(screen.getAllByRole("table")).toHaveLength(22);
+    ).toEqual(["業績サマリー", "業績グラフ", "年間指標", "当期の見解とトピック"]);
+    expect(screen.getAllByRole("table")).toHaveLength(21);
     expect(screen.getByRole("heading", { name: "投下資本の内訳", level: 3 })).toBeInTheDocument();
     expect(screen.getByRole("table", { name: /有利子負債（金融事業を除く）の四半期別業績/ })).toHaveTextContent("1,764,668");
     expect(screen.getByRole("table", { name: /自己資本の四半期別業績/ })).toHaveTextContent("852,580");
@@ -140,15 +140,15 @@ describe("Home（企業一覧）", () => {
   });
 });
 
-it("shows attributable profit annual history with signed values and source, and returns to quarterly", async () => {
+it("shows attributable profit annual history with signed values and source, independently of the quarterly chart", async () => {
   const { container } = render(await CompanyPage({ params: Promise.resolve({ slug: "rakuten" }) }));
   const chart = container.querySelector("#netIncomeAttributableToOwners-chart") as HTMLElement;
   expect(chart).not.toBeNull();
-  fireEvent.click(within(chart).getByRole("tab", { name: "長期" }));
-  expect(within(chart).getByRole("table", { name: /年間推移/ })).toHaveTextContent("2025年12月期");
-  expect(chart).toHaveTextContent("-177,886");
-  expect(chart).toHaveTextContent("有価証券報告書");
-  fireEvent.click(within(chart).getByRole("tab", { name: "四半期" }));
+  const annual = within(screen.getByRole("region", { name: "年間指標" }));
+  fireEvent.change(annual.getByRole("combobox"), { target: { value: "netIncomeAttributableToOwners" } });
+  expect(annual.getByRole("table", { name: /年間推移/ })).toHaveTextContent("2025年12月期-177,886百万円");
+  fireEvent.click(annual.getByText("年次の値と出典"));
+  expect(annual.getByText(/有価証券報告書/, { selector: "details p" })).toBeVisible();
   expect(within(chart).getByRole("table", { name: /四半期別業績/ })).toBeInTheDocument();
   fireEvent.click(within(chart).getByRole("tab", { name: "4期MA" }));
   expect(within(chart).getByRole("table", { name: /4期移動平均/ })).toBeInTheDocument();

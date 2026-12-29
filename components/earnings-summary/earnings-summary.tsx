@@ -1,3 +1,4 @@
+import type { CompanyFcf } from "@/lib/data/companies/company-fcf";
 import { SourceList } from "@/components/source-citation/source-list";
 import { QuarterlyChart } from "@/components/metric-chart/quarterly-chart";
 import { FcfChart } from "@/components/metric-chart/fcf-chart";
@@ -11,16 +12,34 @@ import type {
   QuarterlyChartMovingAverageSeries,
   QuarterlyChartSeries,
   FcfMovingAveragePoint,
-  FcfFinancialAdjustmentScope,
   NonGaapOperatingIncome,
 } from "@/lib/data/quarterly";
-import type { CompanyAnnualFinancials } from "@/lib/data/companies/annual-financials";
 import type { SegmentCompositionView } from "@/lib/data/segment-composition";
 import styles from "./earnings-summary.module.css";
 
+type ChartContext = {
+  heading: string;
+  warning?: string;
+  methodology?: string;
+};
+
+function ChartGroupHeading({ id, heading, warning, methodology }: ChartContext & { id: string }) {
+  return (
+    <div className={styles.segmentQuarterlyContext}>
+      <h3 id={id}>{heading}</h3>
+      {warning || methodology ? (
+        <details className={styles.description}>
+          <summary>算出方法と補足</summary>
+          {warning && <p className={styles.segmentQuarterlyWarning}>{warning}</p>}
+          {methodology && <p>{methodology}</p>}
+        </details>
+      ) : null}
+    </div>
+  );
+}
+
 type EarningsSummaryViewProps = {
   summary: EarningsSummary;
-  annualFinancials?: CompanyAnnualFinancials;
   quarterlySeries: readonly QuarterlySeries<string>[];
   ebitda?: { series: readonly QuarterlyChartSeries<string>[]; movingAverageSeries: readonly QuarterlyChartMovingAverageSeries<string>[] };
   fcfSeries: FcfSeries<string>;
@@ -34,30 +53,12 @@ type EarningsSummaryViewProps = {
   earningsAdjustmentSources?: readonly SourceRef[];
   capitalQuarterlySeries?: readonly QuarterlyChartSeries<string>[];
   capitalSources?: readonly SourceRef[];
-  capitalContext?: {
-    heading: string;
-    warning: string;
-    methodology: string;
-  };
-  earningsAdjustmentQuarterlyContext?: {
-    heading: string;
-    warning: string;
-    methodology: string;
-  };
-  segmentQuarterlyContext?: {
-    heading: string;
-    warning?: string;
-    methodology?: string;
-  };
-  expenseQuarterlyContext?: {
-    heading: string;
-    warning?: string;
-    methodology?: string;
-  };
+  capitalContext?: ChartContext;
+  earningsAdjustmentQuarterlyContext?: ChartContext;
+  segmentQuarterlyContext?: ChartContext;
+  expenseQuarterlyContext?: ChartContext;
   fcfMovingAveragePoints?: readonly FcfMovingAveragePoint<string>[];
-  fcfFinancialAdjustedMovingAveragePoints?: readonly FcfMovingAveragePoint<string>[];
-  fcfReceivablesFinancialAdjustedMovingAveragePoints?: readonly FcfMovingAveragePoint<string>[];
-  fcfFinancialAdjustmentScope?: FcfFinancialAdjustmentScope;
+  companyFcf?: CompanyFcf;
   movingAverageSources?: readonly SourceRef[];
   nonGaapOperatingIncome?: NonGaapOperatingIncome;
   segmentComposition: SegmentCompositionView<string>;
@@ -69,7 +70,6 @@ type EarningsSummaryViewProps = {
 
 export function EarningsSummaryView({
   summary,
-  annualFinancials,
   quarterlySeries,
   ebitda,
   fcfSeries,
@@ -88,27 +88,12 @@ export function EarningsSummaryView({
   segmentQuarterlyContext,
   expenseQuarterlyContext,
   fcfMovingAveragePoints = [],
-  fcfFinancialAdjustedMovingAveragePoints,
-  fcfReceivablesFinancialAdjustedMovingAveragePoints,
-  fcfFinancialAdjustmentScope,
+  companyFcf,
   movingAverageSources = [],
   nonGaapOperatingIncome,
   segmentComposition,
   description,
 }: EarningsSummaryViewProps) {
-  const enrichedQuarterlySeries = quarterlySeries.map((item) => {
-    if (item.key === "operatingRevenue" && annualFinancials?.operatingRevenue) {
-      return { ...item, annual: annualFinancials.operatingRevenue };
-    }
-    if (item.key === "operatingIncome" && annualFinancials?.operatingIncome) {
-      return { ...item, annual: annualFinancials.operatingIncome };
-    }
-    if (item.key === "netIncomeAttributableToOwners" && annualFinancials?.netIncomeAttributableToOwners?.points.some((point) => point.value != null)) {
-      return { ...item, annual: annualFinancials.netIncomeAttributableToOwners };
-    }
-    return item;
-  });
-
   const segmentCharts = segmentQuarterlySeries.map((item) => (
     <QuarterlyChart
       key={item.key}
@@ -119,7 +104,7 @@ export function EarningsSummaryView({
       includeMethodology={!segmentQuarterlyContext}
     />
   ));
-  const expenseCharts = expenseQuarterlySeries.map((item) => (
+  const expenseCharts = expenseQuarterlySeries.filter((item) => item.points.length > 0).map((item) => (
     <QuarterlyChart
       key={item.key}
       series={item}
@@ -152,7 +137,7 @@ export function EarningsSummaryView({
         </p>
       </details>
       <div className={styles.chartList}>
-        {enrichedQuarterlySeries.map((item) => (
+        {quarterlySeries.map((item) => (
           <QuarterlyChart
             key={item.key}
             series={item}
@@ -163,10 +148,11 @@ export function EarningsSummaryView({
           />
         ))}
         {ebitda?.series.map((item) => (
-          <div key={item.key}>
-            <QuarterlyChart series={item} movingAveragePoints={ebitda.movingAverageSeries.find(({ key }) => key === item.key)?.points} />
-            <p>{item.note}</p>
-          </div>
+          <QuarterlyChart
+            key={item.key}
+            series={item}
+            movingAveragePoints={ebitda.movingAverageSeries.find(({ key }) => key === item.key)?.points}
+          />
         ))}
         {segmentQuarterlySeries.length > 0 ? (
           segmentQuarterlyContext ? (
@@ -174,55 +160,21 @@ export function EarningsSummaryView({
               aria-labelledby="segment-quarterly-heading"
               className={styles.segmentQuarterlyGroup}
             >
-              <div className={styles.segmentQuarterlyContext}>
-                <h3 id="segment-quarterly-heading">{segmentQuarterlyContext.heading}</h3>
-                {segmentQuarterlyContext.warning ? (
-                  <p className={styles.segmentQuarterlyWarning}>{segmentQuarterlyContext.warning}</p>
-                ) : null}
-                {segmentQuarterlyContext.methodology ? (
-                  <details className={styles.description}>
-                    <summary>算出方法と補足</summary>
-                    <p>{segmentQuarterlyContext.methodology}</p>
-                  </details>
-                ) : null}
-              </div>
+              <ChartGroupHeading
+                id="segment-quarterly-heading"
+                {...segmentQuarterlyContext}
+              />
               <div className={styles.segmentQuarterlyCharts}>{segmentCharts}</div>
             </section>
           ) : segmentCharts
         ) : null}
         <SegmentBandChart composition={segmentComposition} />
-        {annualFinancials?.operatingExpenses ? (
-          <QuarterlyChart
-            series={{
-              key: "annual-operating-expenses",
-              label: "営業費用（年間実績）",
-              unit: "百万円",
-              points: [],
-              annual: annualFinancials.operatingExpenses,
-              note: "有価証券報告書に基づく年間実績",
-              chart: { rangeLabel: `${annualFinancials.operatingExpenses.points[0]?.label ?? ""}〜${annualFinancials.operatingExpenses.points.at(-1)?.label ?? ""}`, latestNote: "有価証券報告書に基づく年間実績", yearGroups: [] },
-              latestNote: "有価証券報告書に基づく年間実績",
-              sources: [],
-            }}
-            includeMethodology={false}
-          />
-        ) : null}
         {expenseCharts.length > 0 ? (
           <section aria-labelledby="expense-quarterly-heading" className={styles.segmentQuarterlyGroup}>
-            <div className={styles.segmentQuarterlyContext}>
-              <h3 id="expense-quarterly-heading">
-                {expenseQuarterlyContext?.heading ?? "営業費用の四半期推移"}
-              </h3>
-              {expenseQuarterlyContext?.warning ? (
-                <p className={styles.segmentQuarterlyWarning}>{expenseQuarterlyContext.warning}</p>
-              ) : null}
-              {expenseQuarterlyContext?.methodology ? (
-                <details className={styles.description}>
-                  <summary>算出方法と補足</summary>
-                  <p>{expenseQuarterlyContext.methodology}</p>
-                </details>
-              ) : null}
-            </div>
+            <ChartGroupHeading
+              id="expense-quarterly-heading"
+              {...(expenseQuarterlyContext ?? { heading: "営業費用の四半期推移" })}
+            />
             <div className={styles.segmentQuarterlyCharts}>{expenseCharts}</div>
           </section>
         ) : null}
@@ -231,42 +183,20 @@ export function EarningsSummaryView({
             aria-labelledby="earnings-adjustment-quarterly-heading"
             className={styles.segmentQuarterlyGroup}
           >
-            <div className={styles.segmentQuarterlyContext}>
-              <h3 id="earnings-adjustment-quarterly-heading">
-                {earningsAdjustmentQuarterlyContext?.heading ?? "金融収益費用・法人税等の四半期推移"}
-              </h3>
-              {earningsAdjustmentQuarterlyContext?.warning ? (
-                <p className={styles.segmentQuarterlyWarning}>
-                  {earningsAdjustmentQuarterlyContext.warning}
-                </p>
-              ) : null}
-              {earningsAdjustmentQuarterlyContext?.methodology ? (
-                <details className={styles.description}>
-                  <summary>算出方法と補足</summary>
-                  <p>{earningsAdjustmentQuarterlyContext.methodology}</p>
-                </details>
-              ) : null}
-            </div>
+            <ChartGroupHeading
+              id="earnings-adjustment-quarterly-heading"
+              {...(earningsAdjustmentQuarterlyContext ?? { heading: "金融収益費用・法人税等の四半期推移" })}
+            />
             <div className={styles.segmentQuarterlyCharts}>{earningsAdjustmentCharts}</div>
           </section>
         ) : null}
         <ProfitWaterfallChart summary={summary} />
         {capitalQuarterlySeries.length > 0 ? (
           <section aria-labelledby="capital-quarterly-heading" className={styles.segmentQuarterlyGroup}>
-            <div className={styles.segmentQuarterlyContext}>
-              <h3 id="capital-quarterly-heading">
-                {capitalContext?.heading ?? "投下資本の内訳"}
-              </h3>
-              {capitalContext?.warning ? (
-                <p className={styles.segmentQuarterlyWarning}>{capitalContext.warning}</p>
-              ) : null}
-              {capitalContext?.methodology ? (
-                <details className={styles.description}>
-                  <summary>算出方法と補足</summary>
-                  <p>{capitalContext.methodology}</p>
-                </details>
-              ) : null}
-            </div>
+            <ChartGroupHeading
+              id="capital-quarterly-heading"
+              {...(capitalContext ?? { heading: "投下資本の内訳" })}
+            />
             <div className={styles.segmentQuarterlyCharts}>
               {capitalQuarterlySeries.map((item) => (
                 <QuarterlyChart key={item.key} series={item} includeMethodology={false} />
@@ -277,26 +207,8 @@ export function EarningsSummaryView({
         <FcfChart
           series={fcfSeries}
           movingAveragePoints={fcfMovingAveragePoints}
-          financialAdjustedMovingAveragePoints={fcfFinancialAdjustedMovingAveragePoints}
-          receivablesFinancialAdjustedMovingAveragePoints={fcfReceivablesFinancialAdjustedMovingAveragePoints}
-          financialAdjustmentScope={fcfFinancialAdjustmentScope}
+          companyFcf={companyFcf}
         />
-        {annualFinancials?.capitalExpenditures ? (
-          <QuarterlyChart
-            series={{
-              key: "annual-capital-expenditures",
-              label: "設備投資額（年間実績）",
-              unit: "百万円",
-              points: [],
-              annual: annualFinancials.capitalExpenditures,
-              note: "有価証券報告書に基づく年間実績",
-              chart: { rangeLabel: `${annualFinancials.capitalExpenditures.points[0]?.label ?? ""}〜${annualFinancials.capitalExpenditures.points.at(-1)?.label ?? ""}`, latestNote: "有価証券報告書に基づく年間実績", yearGroups: [] },
-              latestNote: "有価証券報告書に基づく年間実績",
-              sources: [],
-            }}
-            includeMethodology={false}
-          />
-        ) : null}
       </div>
       <div className="sourceList">
         <SourceList

@@ -39,7 +39,7 @@ export const softbankPeriod: FiscalPeriod = {
   id: "fy2026-q2",
   fiscalYear: 2026,
   quarter: 2,
-  label: "2027年3月期 第2四半期（中間期）",
+  label: "2026年度 第2四半期（中間期）",
   isCumulative: true,
 };
 
@@ -155,7 +155,7 @@ export const softbankPresentation: Presentation = {
       retrievedAt: RETRIEVED_AT,
     },
     {
-      text: "好調な業績を背景に2027年3月期の連結業績予想を上方修正",
+      text: "好調な業績を背景に2026年度の連結業績予想を上方修正",
       sourceUrl: PRESENTATION_URL,
       retrievedAt: RETRIEVED_AT,
     },

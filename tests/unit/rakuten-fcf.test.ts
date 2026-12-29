@@ -3,7 +3,6 @@ import {
   RAKUTEN_CASH_FLOW_VALUES,
   getRakutenFreeCashFlowSeries,
   getRakutenFreeCashFlowMovingAverageSeries,
-  getRakutenReceivablesFinancialAdjustedFreeCashFlowMovingAverageSeries,
 } from "@/lib/data/companies/rakuten-quarterly";
 
 const PERIOD_IDS = [
@@ -93,31 +92,8 @@ describe("getRakutenFreeCashFlowSeries", () => {
   });
 });
 
-describe("getRakutenReceivablesFinancialAdjustedFreeCashFlowMovingAverageSeries", () => {
-  const adjustedSeries =
-    getRakutenReceivablesFinancialAdjustedFreeCashFlowMovingAverageSeries();
-  const consolidatedSeries = getRakutenFreeCashFlowMovingAverageSeries();
-
-  it("営業債権を金融6項目と合わせて控除し、FY24Q1からFY26Q3まで表示する", () => {
-    expect(adjustedSeries).toHaveLength(11);
-    expect(adjustedSeries.map((point) => point.periodId)).toEqual(PERIOD_IDS);
-    expect(adjustedSeries[0]).toMatchObject({
-      operatingCashFlow: 44_567.75,
-      capitalExpenditures: 84_389,
-      freeCashFlow: -39_821.25,
-    });
-    expect(adjustedSeries.at(-1)).toMatchObject({
-      operatingCashFlow: 132_124.25,
-      capitalExpenditures: 70_783.25,
-      freeCashFlow: 61_341,
-    });
-    for (const [index, point] of adjustedSeries.entries()) {
-      expect(point.capitalExpenditures).toBe(
-        consolidatedSeries[index]?.capitalExpenditures,
-      );
-      expect(point.freeCashFlow).toBe(
-        point.operatingCashFlow! - point.capitalExpenditures!,
-      );
-    }
-  });
+it("通常の4期MAは直近4四半期の連結FCFの平均を維持する", () => {
+  const average = getRakutenFreeCashFlowMovingAverageSeries();
+  expect(average.map((point) => point.periodId)).toEqual(PERIOD_IDS);
+  expect(average.at(-1)?.freeCashFlow).toBe((456_406 - 558_212 + 111_777 + 436_356) / 4);
 });

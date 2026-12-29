@@ -34,7 +34,7 @@ describe("KDDI事業別利益（売上高10%以上）", () => {
     ]);
   });
 
-  it("新区分で比較可能な2026年3月期Q1〜2027年3月期Q2の6点を表示する", () => {
+  it("新区分で比較可能な2025年度Q1〜2026年度Q2の6点を表示する", () => {
     const telecom = kddiSegmentQuarterlySeries[0]!;
     expect(telecom.points).toHaveLength(6);
     expect(telecom.points[0]?.periodId).toBe("fy2025-q1");
@@ -56,7 +56,7 @@ describe("KDDI事業別利益（売上高10%以上）", () => {
     expect(fy2026).toEqual([435_673, 114_935]);
   });
 
-  it("4期MAは連続4期が揃う2026年3月期Q4から表示する", () => {
+  it("4期MAは連続4期が揃う2025年度Q4から表示する", () => {
     const telecom = kddiSegmentQuarterlyMovingAverageSeries[0]!;
     expect(valueFor(telecom, "fy2025-q1")).toBeNull();
     expect(valueFor(telecom, "fy2025-q3")).toBeNull();

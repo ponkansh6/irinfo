@@ -5,7 +5,7 @@ import Home from "@/app/page";
 import { softbankPresentation } from "@/lib/data/companies/softbank";
 
 describe("CompanyPage（ソフトバンク）", () => {
-  it("registryから解決され、3月期ラベル・単位・出典を表示する", async () => {
+  it("registryから解決され、年度ラベル・単位・出典を表示する", async () => {
     const { container } = render(
       await CompanyPage({ params: Promise.resolve({ slug: "softbank" }) }),
     );
@@ -14,14 +14,22 @@ describe("CompanyPage（ソフトバンク）", () => {
       "ソフトバンク株式会社",
     );
     expect(screen.getByRole("heading", { level: 1 }).textContent).toContain(
-      "2027年3月期 第2四半期（中間期）",
+      "2026年度 第2四半期（中間期）",
     );
     expect(container.textContent).toContain("証券コード: 9434");
+
+    const fcf = container.querySelector("#free-cash-flow-chart")!;
+    expect(fcf.querySelector("svg title")).toHaveTextContent("2024年度Q1〜2026年度Q2");
+    expect(fcf.querySelector("table")).toHaveTextContent("2025年度Q4");
+    expect(fcf.querySelector("svg")).not.toHaveTextContent("年3月期");
+    expect(container.querySelector("#segment-composition-heading")?.parentElement).toHaveTextContent("2025年度 第2四半期");
+    expect(container.querySelector("#profit-waterfall-operating-chart")).toHaveTextContent("2026年度");
+    expect(container.querySelector(".sourceList")).toHaveTextContent("2027年3月期");
 
     const navigation = screen.getByRole("navigation", { name: "ページ内目次" });
     expect(
       within(navigation).getAllByRole("link").map((link) => link.textContent),
-    ).toEqual(["業績概要", "業績グラフ", "事業別利益", "構成比", "営業費用", "金融・税", "利益要因", "投下資本", "FCF", "見解"]);
+    ).toEqual(["業績概要", "業績グラフ", "事業別利益", "構成比", "営業費用", "金融・税", "利益要因", "投下資本", "FCF", "年間指標", "見解"]);
 
     expect(
       screen.getByRole("heading", { name: "セグメント構成前年同期比比較", level: 3 }),
@@ -68,7 +76,7 @@ describe("Home（企業一覧）", () => {
     expect(screen.getByText("ソフトバンク株式会社")).toBeInTheDocument();
     expect(
       screen.getByRole("link", {
-        name: "ソフトバンク株式会社 2027年3月期 第2四半期（中間期）の決算概要を見る",
+        name: "ソフトバンク株式会社 2026年度 第2四半期（中間期）の決算概要を見る",
       }),
     ).toHaveAttribute("href", "/companies/softbank");
   });

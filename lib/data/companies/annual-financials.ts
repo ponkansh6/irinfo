@@ -132,7 +132,6 @@ export function buildAnnualFinancialSeries(config: {
   sourceName?: string;
 }): AnnualFinancialSeries {
   const records = normalizeAnnualFinancialRecords(config.inputs, config.slug);
-  const { slug } = config;
   const min = records.length ? records[0].year : 0;
   const max = records.length ? records.at(-1)!.year : -1;
   const byYear = new Map(records.map((record) => [record.year, record]));
@@ -299,7 +298,7 @@ export const annualFinancialsBySlug: Readonly<Record<string, CompanyAnnualFinanc
     slug: "ntt",
     endMonth: 3,
     revenueLabel: "営業収益",
-    note: "連結営業収益・営業利益・親会社帰属利益。2018年3月期までは米国基準（帰属利益は「当社に帰属する当期純利益」）、2019年3月期からIFRS。",
+    note: "連結営業収益・営業利益・親会社帰属利益。2017年度までは米国基準（帰属利益は「当社に帰属する当期純利益」）、2018年度からIFRS。",
     capexNote: "設備投資は有形固定資産・無形資産及び投資不動産の取得による支出（米国基準期は有形＋無形、投資不動産の独立掲記なし。IFRS期は合算1行表示）。",
     reports: nttReports,
     revenues: [11095317, 11540997, 11391016, 11799587, 11879842, 11899415, 11943966, 12156447, 13136194, 13374569, 13704727, 14409121],
@@ -323,7 +322,7 @@ export const annualFinancialsBySlug: Readonly<Record<string, CompanyAnnualFinanc
     slug: "kddi",
     endMonth: 3,
     revenueLabel: "売上高",
-    note: "全期IFRS（2015年3月期は組替表示）。連結科目名は「売上高」。2023〜2025年3月期は架空循環取引の訂正後（2026年3月31日訂正報告書）の値。",
+    note: "全期IFRS（2014年度は組替表示）。連結科目名は「売上高」。2022〜2024年度は架空循環取引の訂正後（2026年3月31日訂正報告書）の値。",
     capexNote: "設備投資は有形固定資産＋無形資産の取得による支出。",
     reports: kddiReports,
     revenues: [4270094, 4466135, 4748259, 5041978, 5080353, 5237221, 5312599, 5446708, 5630024, 5699724, 5835525, 6071915],
@@ -335,7 +334,7 @@ export const annualFinancialsBySlug: Readonly<Record<string, CompanyAnnualFinanc
     slug: "softbank",
     endMonth: 3,
     revenueLabel: "売上高",
-    note: "ソフトバンク株式会社のIFRS連結値。2015年3月期は連結財務諸表が開示されておらず欠測。2019年3月期以降はZホールディングス統合の遡及修正後。2022年3月期の営業利益・親会社帰属利益は既存系列の採用版（共通支配下取引の遡及修正前）に統一。",
+    note: "ソフトバンク株式会社のIFRS連結値。2014年度は連結財務諸表が開示されておらず欠測。2018年度以降はZホールディングス統合の遡及修正後。2021年度の営業利益・親会社帰属利益は既存系列の採用版（共通支配下取引の遡及修正前）に統一。",
     capexNote: "設備投資は「有形固定資産及び無形資産の取得による支出」の合算行（長期前払費用の取得支出を含む）。",
     reports: softbankReports,
     revenues: [null, 3410595, 3483056, 3582635, 4656815, 4861247, 5205537, 5690606, 5911999, 6084002, 6544349, 7038680],

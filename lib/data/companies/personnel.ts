@@ -30,7 +30,7 @@ export const personnelHistory = {
   ntt: annual(
     3,
     [2280200, 2299700, 2276800, 2408300, 2391617, 2428484, 2461410, 2566127, 2768711, 2935465, 3098603, 3214887],
-    "連結人件費。2018年3月期までは米国基準の億円表示を百万円に換算。2019年3月期からIFRS。",
+    "連結人件費。2017年度までは米国基準の億円表示を百万円に換算。2018年度からIFRS。",
     [
       ["2015年3月期", "https://group.ntt/jp/ir/library/yuho/2014/pdf/30yuho.pdf"],
       ["2016年3月期", "https://group.ntt/jp/ir/library/yuho/2015/pdf/31yuho.pdf"],
@@ -71,7 +71,7 @@ export const personnelHistory = {
   softbank: annual(
     3,
     [null, 175735, 182711, 197445, 312400, 320169, 365396, 468273, 501133, 540092, 549011, 581904],
-    "連結全体の従業員および役員に対する給付費用。2015年3月期は連結値を確認できず空欄。2019年3月期は翌期の比較値を使用。",
+    "連結全体の従業員および役員に対する給付費用。2014年度は連結値を確認できず空欄。2018年度は翌期の比較値を使用。",
     [
       ["2016・2017年3月期（上場時有価証券届出書）", "https://f.irbank.net/pdf/E04426/etc/S100EJ15.pdf"],
       ["2019年3月期", "https://www.softbank.jp/corp/set/data/ir/documents/security_reports/pdf/sbkk_fy2018_security_reports.pdf"],
@@ -103,8 +103,8 @@ export function softbankPersonnel(chart: QuarterlyChartSeries["chart"]) {
     displayPeriods: periods.slice(4),
     labels: { personnel: "人件費" },
     chart,
-    note: "メディア・EC事業とファイナンス事業を除く。長期は連結全体。",
-    labelFor: ({ fiscalYear, quarter }) => `${fiscalYear + 1}年3月期 Q${quarter}`,
+    note: "メディア・EC事業とファイナンス事業を除く。年間指標は連結全体。",
+    labelFor: ({ fiscalYear, quarter }) => `${fiscalYear}年度 Q${quarter}`,
     sources: [
       { label: "2024年度 決算データシート（3ページ）", url: "https://www.softbank.jp/corp/set/data/ir/documents/presentations/fy2024/results/pdf/sbkk_earnings_datasheet_pdf_20250508.pdf", retrievedAt: "2026-12-28", docType: "決算説明資料" },
       { label: "2026年度 第2四半期決算データシート（3ページ）", url: "https://www.softbank.jp/corp/set/data/ir/documents/presentations/fy2026/results/pdf/sbkk_earnings_datasheet_pdf_20261109.pdf", retrievedAt: "2026-12-28", docType: "決算説明資料" },

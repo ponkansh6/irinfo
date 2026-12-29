@@ -43,7 +43,7 @@ function period(
 ): Period {
   return {
     id: `fy${fiscalYear}-q${quarter}`,
-    label: `${fiscalYear + 1}年3月期 Q${quarter}`,
+    label: `${fiscalYear}年度 Q${quarter}`,
     fiscalYear,
     quarter,
     values: { telecomCore, personalGrowth },
@@ -70,11 +70,11 @@ const segmentLabels: Readonly<Record<SegmentKey, string>> = {
 const displayPeriods = history;
 const chartConfig = {
   yearGroups: [
-    { label: "2026", suffix: "年3月期", startIndex: 0, endIndex: 4 },
-    { label: "2027", suffix: "年3月期", startIndex: 4, endIndex: 6 },
+    { label: "2025", suffix: "年度", startIndex: 0, endIndex: 4 },
+    { label: "2026", suffix: "年度", startIndex: 4, endIndex: 6 },
   ],
-  rangeLabel: "2026年3月期Q1〜2027年3月期Q2",
-  latestNote: "2027年3月期はQ2まで公表済み・新区分は2026年3月期から組替",
+  rangeLabel: "2025年度Q1〜2026年度Q2",
+  latestNote: "2026年度はQ2まで公表済み・新区分は2025年度から組替",
 } as const;
 
 function movingAveragePoints(
@@ -104,7 +104,7 @@ export const kddiSegmentQuarterlySeries: readonly QuarterlyChartSeries[] =
       value: item.values[key],
       unit: "百万円",
     })),
-    note: "最新構成期（2027年3月期第2四半期累計）で連結売上高の10%以上を占めるセグメントのみ表示。セグメント利益は営業利益そのものではなく、非経常的な損益等を除外した調整後営業利益ベース。2027年3月期から報告セグメントが再編され、2026年3月期は組替後の値（第3・第4四半期は監査前の参考値）。それ以前は旧区分のため表示しない。値は決算詳細資料の四半期単独値。",
+    note: "最新構成期（2026年度第2四半期累計）で連結売上高の10%以上を占めるセグメントのみ表示。セグメント利益は営業利益そのものではなく、非経常的な損益等を除外した調整後営業利益ベース。2026年度から報告セグメントが再編され、2025年度は組替後の値（第3・第4四半期は監査前の参考値）。それ以前は旧区分のため表示しない。値は決算詳細資料の四半期単独値。",
     chart: chartConfig,
     latestNote: chartConfig.latestNote,
     sources: [source],

@@ -36,12 +36,12 @@ function buildQuarterlyChartContext(
   options: SharedChartOptions,
 ) {
   const sourceRetrievedAt = options.retrievedAt ?? retrievedAt;
-  const displayYear = (fiscalYear: number) =>
+  const sourceYear = (fiscalYear: number) =>
     options.periodSuffix === "年3月期" ? fiscalYear + 1 : fiscalYear;
   const recordSources = records.map((record) => {
     const match = record.period.match(/^fy(\d+)-q([1-4])$/);
     const sourceLabel = match
-      ? `${options.company} ${displayYear(Number(match[1]))}${options.periodSuffix}Q${match[2]} 決算短信`
+      ? `${options.company} ${sourceYear(Number(match[1]))}${options.periodSuffix}Q${match[2]} 決算短信`
       : `${options.company} ${record.period} 決算短信`;
     return [record.source, {
       label: sourceLabel,
@@ -61,7 +61,7 @@ function buildQuarterlyChartContext(
     const endIndex = nextYearIndex === undefined
       ? records.length
       : records.findIndex(({ period }) => period.startsWith(`fy${nextYearIndex}-`));
-    return { label: String(displayYear(year)), suffix: options.periodSuffix, startIndex, endIndex };
+    return { label: String(year), suffix: options.periodSuffix === "年12月期" ? "年12月期" : "年度", startIndex, endIndex };
   });
   const periodParts = records.map(({ period }) => {
     const match = period.match(/^fy(\d+)-q([1-4])$/);
@@ -76,11 +76,9 @@ function buildQuarterlyChartContext(
   const pointLabels = periodParts.map(({ fiscalYear, quarter }) => ({
     fiscalYear,
     quarter,
-    label: options.periodSuffix === "年度"
-      ? `${fiscalYear}年度 Q${quarter}`
-      : options.periodSuffix === "年3月期"
-        ? `${fiscalYear + 1}年3月期 Q${quarter}`
-        : `${fiscalYear}年12月期 Q${quarter}`,
+    label: options.periodSuffix === "年12月期"
+      ? `${fiscalYear}年12月期 Q${quarter}`
+      : `${fiscalYear}年度 Q${quarter}`,
   }));
 
   return { sources, chart, pointLabels };

@@ -219,8 +219,6 @@ export type FcfMovingAveragePoint<PId extends string = QuarterPeriodId> = {
   capitalExpenditures: number | null;
 };
 
-export type FcfFinancialAdjustmentScope = "financial-items" | "receivables-bank-items";
-
 export type QuarterlyEarningsAdjustmentRecord<PId extends string = string> = {
   periodId: PId;
   cumulativeFinanceNet: number;
@@ -340,6 +338,16 @@ function previousCumulativePeriodId<PId extends QuarterHistoryPeriodId>(
   }
 }
 
+export const fy2024To2026Q2Chart: QuarterlyChartConfig = {
+  yearGroups: [
+    { label: "2024", suffix: "年度", startIndex: 0, endIndex: 4 },
+    { label: "2025", suffix: "年度", startIndex: 4, endIndex: 8 },
+    { label: "2026", suffix: "年度", startIndex: 8, endIndex: 10 },
+  ],
+  rangeLabel: "2024年度Q1〜2026年度Q2",
+  latestNote: "2026年度はQ2まで公表済み",
+};
+
 export const defaultNttQuarterlyConfig: QuarterlyConfig<QuarterPeriodId> = {
   periodIds: quarterPeriodIds,
   metricKeys: quarterlyMetricKeys,
@@ -350,16 +358,8 @@ export const defaultNttQuarterlyConfig: QuarterlyConfig<QuarterPeriodId> = {
     return `${fiscalYear.replace("fy", "")}年度Q${quarter}`;
   },
   previousCumulativePeriodId,
-  latestNote: "2026年度はQ2まで公表済み",
-  chart: {
-    yearGroups: [
-      { label: "2024", suffix: "年度", startIndex: 0, endIndex: 4 },
-      { label: "2025", suffix: "年度", startIndex: 4, endIndex: 8 },
-      { label: "2026", suffix: "年度", startIndex: 8, endIndex: 10 },
-    ],
-    rangeLabel: "2024年度Q1〜2026年度Q2",
-    latestNote: "2026年度はQ2まで公表済み",
-  },
+  latestNote: fy2024To2026Q2Chart.latestNote,
+  chart: fy2024To2026Q2Chart,
 };
 
 function findRecord(

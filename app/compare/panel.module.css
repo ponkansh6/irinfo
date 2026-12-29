@@ -1,3 +1,25 @@
+.intro {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  margin-bottom: var(--space-2);
+}
+
+.lead {
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
+.lead summary {
+  cursor: pointer;
+  padding-block: var(--space-3);
+}
+
+.lead[open] {
+  flex-basis: 100%;
+}
+
 .periodSwitch {
   display: inline-flex;
   flex-wrap: wrap;
@@ -221,12 +243,9 @@
   main.page {
     padding: 8px 16px 32px;
   }
-  main.page:global(.page) > h1:global(.pageTitle) {
+  main.page:global(.page) .intro > h1:global(.pageTitle) {
     font-size: 28px;
     margin-bottom: 4px;
-  }
-  .page > p {
-    font-size: 14px;
   }
   .panel {
     margin: 0 -16px;
@@ -235,7 +254,7 @@
     border-radius: 0;
     font-size: 14px;
   }
-  .lead { display: none; }
+  .intro { justify-content: space-between; }
   .metricPicker, .metric { display: none; }
   .headingRow {
     display: grid;

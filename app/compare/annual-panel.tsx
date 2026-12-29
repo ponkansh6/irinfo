@@ -6,10 +6,7 @@ import {
   annualMetricShortLabels,
   type AnnualMetricKey,
 } from "@/lib/data/annual-metrics";
-import type {
-  AnnualComparisonDetail,
-  AnnualRow,
-} from "@/lib/data/annual-comparison";
+import type { AnnualComparisonDetail } from "@/lib/data/annual-comparison";
 import s from "./panel.module.css";
 import tabs from "@/components/metric-chart/chart-view-tabs.module.css";
 import { AnnualChart, styleRows, Swatch, useCompact } from "./chart";
@@ -286,7 +283,7 @@ export default function AnnualPanel({ datasets }: { datasets: Record<AnnualMetri
                         <th scope="row" style={{ color: r.color }}>
                           <Swatch row={r} /> {r.name}
                         </th>
-                        <td data-label="決算期">{p?.label ?? "—"}</td>
+                        <td data-label="決算期">{p?.label?.endsWith("年3月期") ? `${p.year}年度` : p?.label ?? "—"}</td>
                         <td data-label={column}>
                           <b>{displayVal}</b>
                         </td>

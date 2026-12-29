@@ -26,7 +26,7 @@ function point(
 ): QuarterlyChartPoint {
   return {
     periodId: `fy${fiscalYear}-q${quarter}`,
-    label: `${fiscalYear + 1}年3月期Q${quarter}`,
+    label: `${fiscalYear}年度Q${quarter}`,
     fiscalYear,
     quarter,
     value,
@@ -36,7 +36,7 @@ function point(
 
 export const kddiAdjustedOperatingIncome: NonGaapOperatingIncome = {
   label: "調整後",
-  note: "調整後営業利益は非経常的かつ大規模なコストやポートフォリオ見直しに伴う一時損益を除外した会社定義の指標です。決算詳細資料（Data Book）の四半期単独値を使用しています。調整後営業利益は2026年5月公表時に2026年3月期分から遡及表示されており、2025年3月期は開示なしです。現在の営業利益系列はIFRS基準です。各期の決算短信〔IFRS〕（連結）の累計値から累計差分で算出しています。",
+  note: "調整後営業利益は非経常的かつ大規模なコストやポートフォリオ見直しに伴う一時損益を除外した会社定義の指標です。決算詳細資料（Data Book）の四半期単独値を使用しています。調整後営業利益は2026年5月公表時に2025年度分から遡及表示されており、2024年度は開示なしです。現在の営業利益系列はIFRS基準です。各期の決算短信〔IFRS〕（連結）の累計値から累計差分で算出しています。",
   points: [
     point(2024, 1, null),
     point(2024, 2, null),

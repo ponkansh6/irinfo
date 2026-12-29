@@ -37,24 +37,14 @@ const BAR_WIDTH = 40;
 const GROUP_GAP = 18;
 const QUARTER_LABELS = ["Q1", "Q2", "Q3", "Q4"] as const;
 
-function retrievedAtLabel(retrievedAt?: string, sourceName = "有価証券報告書") {
-  if (!retrievedAt) return `${sourceName}（2026年12月28日取得）`;
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(retrievedAt);
-  return match
-    ? `${sourceName}（${match[1]}年${Number(match[2])}月${Number(match[3])}日取得）`
-    : `${sourceName}（${retrievedAt}取得）`;
-}
-
 export function QuarterlyChart({
   series,
   movingAveragePoints,
   includeMethodology = true,
   nonGaap,
 }: QuarterlyChartProps) {
-  const annualOnly = series.annual && !series.points.length;
-  const [mode, setMode] = useState<ChartViewMode>(annualOnly ? "annual" : "quarterly");
-  const annual = mode === "annual" ? series.annual : undefined;
-  const hasTabs = Boolean(series.annual || movingAveragePoints?.length);
+  const [mode, setMode] = useState<ChartViewMode>("quarterly");
+  const hasTabs = Boolean(movingAveragePoints?.length || nonGaap);
   const [svgElement, setSvgElement] = useState<SVGSVGElement | null>(null);
   useChartVisibility(svgElement);
   const availableMovingAveragePoints = movingAveragePoints?.length
@@ -63,7 +53,7 @@ export function QuarterlyChart({
   const isMovingAverage = mode === "moving-average" && availableMovingAveragePoints !== undefined;
   const nonGaapPoints = mode === "non-gaap" ? nonGaap?.points : undefined;
   const isNonGaap = nonGaapPoints !== undefined;
-  const displayPoints = annual?.points ?? nonGaapPoints ?? (isMovingAverage ? availableMovingAveragePoints : series.points);
+  const displayPoints = nonGaapPoints ?? (isMovingAverage ? availableMovingAveragePoints : series.points);
   const values = displayPoints.flatMap((point) =>
     point.value === null ? [] : [point.value],
   );
@@ -80,20 +70,13 @@ export function QuarterlyChart({
       fractionDigits: isMovingAverage && !Number.isInteger(value) ? 2 : undefined,
     });
 
-  const yearGroups = annual
-    ? [{ label: "年間", suffix: "", startIndex: 0, endIndex: displayPoints.length }]
-    : series.chart?.yearGroups ?? [
+  const yearGroups = series.chart?.yearGroups ?? [
     { label: "2024", suffix: "年度", startIndex: 0, endIndex: 4 },
     { label: "2025", suffix: "年度", startIndex: 4, endIndex: 8 },
     { label: "2026", suffix: "年度", startIndex: 8, endIndex: series.points.length },
   ];
   const latestNote = series.latestNote ?? series.chart?.latestNote ?? "2026年度はQ2まで公表済み";
-  const rangeLabel = annual
-    ? displayPoints.length
-      ? `${displayPoints[0].label ?? "—"}〜${displayPoints.at(-1)?.label ?? "—"}`
-      : ""
-    : series.chart?.rangeLabel ?? "2024年度Q1〜2026年度Q2";
-  const annualAllMissing = annualOnly && series.annual!.points.every((p) => p.value === null);
+  const rangeLabel = series.chart?.rangeLabel ?? "2024年度Q1〜2026年度Q2";
   const chartId = `quarterly-chart-${series.key}`;
   const pointIndexByPeriod = new Map(
     series.points.map((point, index) => [point.periodId, index]),
@@ -108,16 +91,14 @@ export function QuarterlyChart({
         `${point.label}: ${point.value === null ? (isNonGaap ? "開示なし" : "データなし") : formatValue(point.value)}`,
     ),
     `単位: ${series.unit}`,
-    annual
-      ? `算出方法: ${annual.note}`
-      : isNonGaap && nonGaap
-        ? `算出方法: ${nonGaap.note}`
-        : isMovingAverage
-          ? "算出方法: 直近4四半期の単独実績の平均値"
-          : includeMethodology
-            ? `算出方法: ${series.note}`
-            : null,
-    includeMethodology && !annual ? latestNote : null,
+    isNonGaap && nonGaap
+      ? `算出方法: ${nonGaap.note}`
+      : isMovingAverage
+        ? "算出方法: 直近4四半期の単独実績の平均値"
+        : includeMethodology
+          ? `算出方法: ${series.note}`
+          : null,
+    includeMethodology ? latestNote : null,
   ].filter((item): item is string => item !== null).join("。");
 
   return (
@@ -127,38 +108,34 @@ export function QuarterlyChart({
         <ChartViewTabs
           id={chartId}
           label={series.label}
-          annual={annualOnly ? "only" : series.annual ? "additional" : undefined}
+          includeMovingAverage={Boolean(availableMovingAveragePoints)}
           selectedMode={mode}
           onModeChange={setMode}
           nonGaapLabel={nonGaap?.label}
         />
       ) : null}
-      {annual ? (
-        <>
-          <p className={styles.scope}>{rangeLabel}（連結）</p>
-          <p className={styles.scope}>{annual.note}</p>
-          {annualAllMissing ? (
-            <p className={styles.scope}>対象期間の年次実績は開示されていません。</p>
-          ) : null}
-          <details className={styles.ifrsNote}>
-            <summary>年次の値と出典</summary>
-            <ul>{annual.points.map(point => (
-              <li key={point.periodId}>{point.label}　{point.value === null ? "—" : formatValue(point.value)}</li>
-            ))}</ul>
-            <p>{retrievedAtLabel(annual.retrievedAt, annual.sourceName)}</p>
-            {annual.reports.map(([label, url]) => <a key={url} href={url}>{label} </a>)}
-          </details>
-        </>
-      ) : series.annual && series.sources?.[0]?.docType === "決算説明資料" ? (
-        <div className={styles.scope}>
-          {series.note}
-          {series.sources.map(source => <a key={source.url} href={source.url}>{source.label} </a>)}
-        </div>
+      {series.key === "ebitda" && (
+        <details className={styles.ifrsNote}>
+          <summary>EBITDAの定義</summary>
+          <p>{series.note}</p>
+        </details>
+      )}
+      {series.key.endsWith("-personnel") && series.sources?.[0]?.docType === "決算説明資料" ? (
+        <details className={styles.ifrsNote}>
+          <summary>人件費の範囲と出典</summary>
+          <p>{series.note}</p>
+          {series.sources.map((source) => (
+            <a key={source.url} href={source.url}>{source.label}</a>
+          ))}
+        </details>
       ) : null}
       {isNonGaap && nonGaap ? (
         <details className={styles.ifrsNote}>
           <summary>算出方法・出典</summary>
           <p>{nonGaap.note}</p>
+          {nonGaap.sources.map((source) => (
+            <a key={source.url} href={source.url}>{source.label}</a>
+          ))}
         </details>
       ) : null}
       <p id={`quarterly-chart-${series.key}-scroll-hint`} className={styles.scrollHint}>
@@ -169,7 +146,7 @@ export function QuarterlyChart({
         role={hasTabs ? "tabpanel" : "region"}
         aria-label={
           hasTabs
-            ? `${series.label}の${annual ? "年間推移" : isNonGaap && nonGaap ? `${nonGaap.label}営業利益四半期別推移` : isMovingAverage ? "4期移動平均" : "四半期別推移"}`
+            ? `${series.label}の${isNonGaap && nonGaap ? `${nonGaap.label}営業利益四半期別推移` : isMovingAverage ? "4期移動平均" : "四半期別推移"}`
             : `${series.label}のグラフ`
         }
         aria-labelledby={hasTabs ? `${chartId}-${mode}` : undefined}
@@ -180,12 +157,12 @@ export function QuarterlyChart({
         <svg
           ref={setSvgElement}
           className={styles.chart}
-          viewBox={annual ? `-24 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}` : `0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
+          viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
           role="img"
           focusable="false"
         >
           <title>
-            {annual ? `${series.label}の年間推移（${rangeLabel}）` : isNonGaap && nonGaap
+            {isNonGaap && nonGaap
               ? `${series.label}の${nonGaap.label}営業利益四半期別推移（${rangeLabel}）`
               : isMovingAverage
                 ? `${series.label}の4期移動平均（${rangeLabel}）`
@@ -278,7 +255,7 @@ export function QuarterlyChart({
             const valueY = point.value === null ? zeroY : Math.max(PLOT_TOP, Math.min(PLOT_BOTTOM, yOf(point.value)));
             const top = Math.min(valueY, zeroY);
             const height = Math.abs(valueY - zeroY);
-            const shortLabel = annual ? point.periodId.slice(-2) : `${yearGroup.label.slice(-2)}${QUARTER_LABELS[quarterIndex]}`;
+            const shortLabel = `${yearGroup.label.slice(-2)}${QUARTER_LABELS[quarterIndex]}`;
             const barClassName =
               groupIndex === yearGroups.length - 1
                 ? styles.barLatest
@@ -304,7 +281,7 @@ export function QuarterlyChart({
                   y={PLOT_BOTTOM + 18}
                   textAnchor="middle"
                 >
-                  {annual ? point.periodId : yearGroup.label}
+                  {yearGroup.label}
                 </text>
                 <text
                   className={styles.quarterLabel}
@@ -312,7 +289,7 @@ export function QuarterlyChart({
                   y={PLOT_BOTTOM + 34}
                   textAnchor="middle"
                 >
-                  {annual ? "" : QUARTER_LABELS[quarterIndex]}
+                  {QUARTER_LABELS[quarterIndex]}
                 </text>
                 <text
                   className={styles.shortLabel}
@@ -330,11 +307,11 @@ export function QuarterlyChart({
       <div className={styles.visuallyHidden}>
         <table>
           <caption>
-            {series.label}の{annual ? "年間推移" : isNonGaap && nonGaap ? `${nonGaap.label}営業利益四半期別業績` : isMovingAverage ? "4期移動平均" : "四半期別業績"}（{rangeLabel}）
+            {series.label}の{isNonGaap && nonGaap ? `${nonGaap.label}営業利益四半期別業績` : isMovingAverage ? "4期移動平均" : "四半期別業績"}（{rangeLabel}）
           </caption>
           <thead>
             <tr>
-              <th scope="col">{annual ? "決算期" : "四半期"}</th>
+              <th scope="col">四半期</th>
               <th scope="col">値</th>
             </tr>
           </thead>
@@ -350,15 +327,13 @@ export function QuarterlyChart({
             <tr>
               <td colSpan={2}>
                 <span>単位: {series.unit}</span>
-                {annual
-                  ? `・${annual.note}`
-                  : isNonGaap && nonGaap
-                    ? `・${nonGaap.note}`
-                    : isMovingAverage
-                      ? "・直近4四半期の単独実績の平均"
-                      : includeMethodology
-                        ? `・${series.note}`
-                        : null}
+                {isNonGaap && nonGaap
+                  ? `・${nonGaap.note}`
+                  : isMovingAverage
+                    ? "・直近4四半期の単独実績の平均"
+                    : includeMethodology
+                      ? `・${series.note}`
+                      : null}
               </td>
             </tr>
           </tfoot>

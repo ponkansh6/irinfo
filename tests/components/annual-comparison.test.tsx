@@ -18,7 +18,7 @@ it("shows MA by default and switches to annual personnel comparison", () => {
   for (const name of ["NTT株式会社", "楽天グループ株式会社", "KDDI株式会社", "ソフトバンク株式会社"]) {
     expect(within(annual).getAllByText(name).length).toBeGreaterThan(0);
   }
-  expect(within(annual).getAllByText("2026年3月期").length).toBeGreaterThan(0);
+  expect(within(annual).getAllByRole("cell", { name: "2025年度" })).toHaveLength(3);
   expect(within(annual).getAllByText("2025年12月期").length).toBeGreaterThan(0);
   expect(within(annual).getAllByText("3,214,887").length).toBeGreaterThan(0);
   expect(within(annual).getAllByText("380,873").length).toBeGreaterThan(0);
@@ -42,7 +42,7 @@ it("syncs reference year, shows missing as データなし, and renders 12-row f
   fireEvent.change(refSelect, { target: { value: "2014" } });
   const sbRow = within(getRefTable()).getByRole("row", { name: /ソフトバンク株式会社/ });
   expect(within(sbRow).getByText("データなし")).toBeInTheDocument();
-  expect(within(sbRow).getByText("2015年3月期")).toBeInTheDocument();
+  expect(within(sbRow).getByText("2014年度")).toBeInTheDocument();
 
   fireEvent.change(refSelect, { target: { value: "2015" } });
   const sbRow2 = within(getRefTable()).getByRole("row", { name: /ソフトバンク株式会社/ });

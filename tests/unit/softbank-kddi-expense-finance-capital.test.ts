@@ -34,8 +34,8 @@ describe("ソフトバンク・KDDI 営業費用", () => {
     expect(values(softbankExpenseQuarterlySeries, 1).at(-1)).toBe(-610_980);
     // Q1+Q2単独 = 中間累計（計画書照合点）
     expect(-(-926_009 + -1_033_307)).toBe(1_959_316);
-    expect(softbankExpenseQuarterlySeries[0].points[0].label).toBe("2025年3月期 Q1");
-    expect(softbankExpenseQuarterlySeries[0].chart.yearGroups.map((g) => g.label)).toEqual(["2025", "2026", "2027"]);
+    expect(softbankExpenseQuarterlySeries[0].points[0].label).toBe("2024年度 Q1");
+    expect(softbankExpenseQuarterlySeries[0].chart.yearGroups.map((g) => g.label)).toEqual(["2024", "2025", "2026"]);
     expect(softbankExpenseQuarterlySeries[0].chart.yearGroups.map((g) => [g.startIndex, g.endIndex])).toEqual([[0, 4], [4, 8], [8, 10]]);
   });
 
@@ -64,8 +64,8 @@ describe("ソフトバンク・KDDI 金融・税", () => {
     expect(values([finance], 0).at(-1)).toBe(40_106);
     expect(values([finance], 0).at(-2)).toBe(-19_827);
     expect(values([tax], 0).at(-1)).toBe(-121_622);
-    expect(finance.chart.yearGroups.map((g) => g.label)).toEqual(["2025", "2026", "2027"]);
-    expect(finance.points[0].label).toBe("2025年3月期 Q1");
+    expect(finance.chart.yearGroups.map((g) => g.label)).toEqual(["2024", "2025", "2026"]);
+    expect(finance.points[0].label).toBe("2024年度 Q1");
     const ma = softbankEarningsAdjustmentQuarterlyData.movingAverageSeries[0];
     expect(ma.points[0].value).not.toBeNull();
   });
@@ -75,7 +75,7 @@ describe("ソフトバンク・KDDI 金融・税", () => {
     expect(values([finance], 0).at(-1)).toBe(-9_893);
     expect(values([finance], 0).at(-2)).toBe(-5_689);
     expect(values([tax], 0).at(-1)).toBe(-99_362);
-    expect(finance.chart.yearGroups.map((g) => g.label)).toEqual(["2025", "2026", "2027"]);
+    expect(finance.chart.yearGroups.map((g) => g.label)).toEqual(["2024", "2025", "2026"]);
   });
 
   it("ソフトバンク調整後支払利息は現金支払額ベースでリース金利を控除する", () => {
@@ -117,8 +117,8 @@ describe("ソフトバンク・KDDI 投下資本", () => {
       expect(entry.earnings.earningsAdjustmentQuarterlySeries).toHaveLength(3);
       expect(entry.earnings.earningsAdjustmentQuarterlySeries?.at(-1)?.label).toBe("調整後支払利息（推計）");
       expect(entry.earnings.capitalQuarterlySeries).toHaveLength(2);
-      expect(entry.earnings.capitalQuarterlySeries?.[0].points[0].label).toContain("2025年3月期");
-      expect(entry.earnings.capitalQuarterlySeries?.[0].chart.yearGroups.map((g) => g.label)).toEqual(["2025", "2026", "2027"]);
+      expect(entry.earnings.capitalQuarterlySeries?.[0].points[0].label).toContain("2024年度");
+      expect(entry.earnings.capitalQuarterlySeries?.[0].chart.yearGroups.map((g) => g.label)).toEqual(["2024", "2025", "2026"]);
     }
     const softbank = companyPageEntries.find((e) => e.slug === "softbank")!;
     expect(softbank.earnings.capitalQuarterlySeries?.[0].label).toContain("LINEヤフーグループ、PayPay等除く");

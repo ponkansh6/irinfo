@@ -1,3 +1,4 @@
+import { fiscalStartYear, personnelAnnual } from "./annual-selector";
 import { companyPageEntries, type CompanyPageEntry } from "./companies/company-registry";
 import type { AnnualReportDetail, AnnualSeries } from "./quarterly";
 import {
@@ -33,19 +34,8 @@ type AnnualSource = {
   byYear: Map<number, { label: string | null; value: number | null }>;
 };
 
-function fiscalStartYear(periodId: string, fiscalStart: number) {
-  const year = Number(periodId);
-  if (!Number.isFinite(year)) throw new Error(`Invalid annual periodId: ${periodId}`);
-  return fiscalStart === 1 ? year : year - 1;
-}
-
-function findPersonnelAnnual(entry: CompanyPageEntry) {
-  const series = entry.earnings.expenseQuarterlySeries ?? [];
-  return series.find((s) => s.key.endsWith("-personnel"))?.annual;
-}
-
 function findAnnual(metric: AnnualMetricKey, entry: CompanyPageEntry): AnnualSeries | undefined {
-  if (metric === "personnel") return findPersonnelAnnual(entry);
+  if (metric === "personnel") return personnelAnnual(entry.earnings.expenseQuarterlySeries);
   return entry.earnings.annualFinancials[metric];
 }
 

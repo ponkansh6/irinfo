@@ -41,6 +41,13 @@ describe("companyPageEntries", () => {
     expect(ntt.earnings.description.methodology).toContain("Q2以降は直前四半期までの累計値との差");
   });
 
+  it("NTTの通常4期MAの追加出典は計算用の2023年度資料に限る", () => {
+    const sources = companyPageEntries.find(({ slug }) => slug === "ntt")!.earnings.movingAverageSources;
+    expect(sources).toHaveLength(4);
+    expect(sources?.every((source) => source.label.startsWith("2023年度"))).toBe(true);
+    expect(sources?.[1].url).toContain("39shihanki_2q.pdf");
+  });
+
   it("楽天 entry は楽天のデータ一式を参照する", () => {
     const rakuten = companyPageEntries[1]!;
     expect(rakuten.company).toBe(rakutenCompany);
@@ -92,7 +99,7 @@ describe("companyPageEntries", () => {
     expect(kddi.earnings.quarterlyMovingAverageSeries[0]!.points).toHaveLength(10);
     expect(kddi.earnings.fcfMovingAveragePoints).toHaveLength(10);
     expect(kddi.earnings.segmentComposition.periods).toHaveLength(2);
-    expect(kddi.earnings.description.periodRange).toContain("2025年3月期Q1〜2027年3月期Q2");
+    expect(kddi.earnings.description.periodRange).toContain("2024年度Q1〜2026年度Q2");
     expect(kddi.earnings.description.periodRange).not.toContain("公表済み");
     expect(kddi.earnings.description.methodology).toContain("Q1が累計値");
     expect(kddi.earnings.description.methodology).toContain("訂正");
@@ -111,7 +118,7 @@ describe("companyPageEntries", () => {
     expect(softbank.earnings.quarterlyMovingAverageSeries[0]!.points).toHaveLength(10);
     expect(softbank.earnings.fcfMovingAveragePoints).toHaveLength(10);
     expect(softbank.earnings.segmentComposition.periods).toHaveLength(2);
-    expect(softbank.earnings.description.periodRange).toContain("2025年3月期Q1〜2027年3月期Q2");
+    expect(softbank.earnings.description.periodRange).toContain("2024年度Q1〜2026年度Q2");
     expect(softbank.earnings.description.periodRange).not.toContain("公表済み");
     expect(softbank.earnings.description.methodology).toContain("Q1が累計値");
   });

@@ -1,3 +1,4 @@
+import { fy2024To2026Q2Chart as chart } from "@/lib/data/quarterly";
 import { buildQuarterlyCompanySeries } from "@/lib/data/build-quarterly-company-series";
 import type { SourceRef } from "@/lib/data/schema";
 
@@ -85,16 +86,6 @@ const labels: Readonly<Record<ExpenseKey, string>> = {
   sga: "販売費及び一般管理費",
 };
 
-const chart = {
-  yearGroups: [
-    { label: "2025", suffix: "年3月期", startIndex: 0, endIndex: 4 },
-    { label: "2026", suffix: "年3月期", startIndex: 4, endIndex: 8 },
-    { label: "2027", suffix: "年3月期", startIndex: 8, endIndex: 10 },
-  ],
-  rangeLabel: "2025年3月期Q1〜2027年3月期Q2",
-  latestNote: "2027年3月期はQ2まで公表済み",
-} as const;
-
 const kddiExpenseSeries = buildQuarterlyCompanySeries({
   prefix: "kddi-expense-",
   periods,
@@ -103,7 +94,7 @@ const kddiExpenseSeries = buildQuarterlyCompanySeries({
   chart,
   note: "Q1は累計値、Q2以降は当該累計値から直前四半期までの累計値を差し引いて算出。費用は負値で表示します。",
   sources: sourceRefs,
-  labelFor: ({ fiscalYear, quarter }) => `${fiscalYear + 1}年3月期 Q${quarter}`,
+  labelFor: ({ fiscalYear, quarter }) => `${fiscalYear}年度 Q${quarter}`,
 });
 
 export const kddiExpenseQuarterlySeries = kddiExpenseSeries.series;

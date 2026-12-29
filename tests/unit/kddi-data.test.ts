@@ -44,12 +44,12 @@ describe("kddiCompany / kddiPeriod", () => {
     expect(kddiCompany.updatedAt).toBe("2026-12-13");
   });
 
-  it("期間ラベルは公式表記の3月期で、年度表記を含まない", () => {
+  it("期間ラベルは決算期の期首年度と四半期で表示する", () => {
     expect(kddiPeriod.id).toBe("fy2026-q2");
     expect(kddiPeriod.fiscalYear).toBe(2026);
     expect(kddiPeriod.quarter).toBe(2);
-    expect(kddiPeriod.label).toBe("2027年3月期 第2四半期（中間期）");
-    expect(kddiPeriod.label).not.toContain("年度");
+    expect(kddiPeriod.label).toBe("2026年度 第2四半期（中間期）");
+    expect(kddiPeriod.label).not.toContain("年3月期");
     expect(kddiPeriod.isCumulative).toBe(true);
   });
 });
@@ -220,7 +220,7 @@ describe("kddiCumulativeRecords", () => {
 });
 
 describe("kddiQuarterlySeries", () => {
-  it("3指標×10期を3月期ラベルで表示する", () => {
+  it("3指標×10期を年度ラベルで表示する", () => {
     expect(kddiQuarterlySeries.map((s) => s.label)).toEqual([
       "売上高",
       "営業利益",
@@ -228,10 +228,10 @@ describe("kddiQuarterlySeries", () => {
     ]);
     for (const series of kddiQuarterlySeries) {
       expect(series.points).toHaveLength(10);
-      expect(series.points[0]!.label).toBe("2025年3月期Q1");
-      expect(series.points[9]!.label).toBe("2027年3月期Q2");
-      expect(series.chart.rangeLabel).toBe("2025年3月期Q1〜2027年3月期Q2");
-      expect(series.latestNote).toBe("2027年3月期はQ2まで公表済み");
+      expect(series.points[0]!.label).toBe("2024年度Q1");
+      expect(series.points[9]!.label).toBe("2026年度Q2");
+      expect(series.chart.rangeLabel).toBe("2024年度Q1〜2026年度Q2");
+      expect(series.latestNote).toBe("2026年度はQ2まで公表済み");
     }
   });
 
@@ -389,7 +389,7 @@ describe("kddiPresentationComparison", () => {
     ]);
     for (const viewpoint of kddiPresentationComparison) {
       expect(viewpoint.current.termLabel).toBe("当期");
-      expect(viewpoint.current.periodLabel).toContain("2027年3月期");
+      expect(viewpoint.current.periodLabel).toContain("2026年度");
       expect(viewpoint.current.source.url).toContain("kddi.com");
       expect(viewpoint.current.source.retrievedAt).toBe("2026-12-13");
       expect(viewpoint.current.blocks.length).toBeGreaterThanOrEqual(2);

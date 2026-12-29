@@ -43,7 +43,7 @@ describe("ソフトバンク事業別利益（売上高10%以上）", () => {
     ]);
   });
 
-  it("表示は2025年3月期Q1〜2027年3月期Q2の10点で、累計差分の単独値を持つ", () => {
+  it("表示は2024年度Q1〜2026年度Q2の10点で、累計差分の単独値を持つ", () => {
     const consumer = softbankSegmentQuarterlySeries[0]!;
     expect(consumer.points).toHaveLength(10);
     expect(consumer.points[0]?.periodId).toBe("fy2024-q1");

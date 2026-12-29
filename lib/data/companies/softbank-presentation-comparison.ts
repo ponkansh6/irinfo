@@ -48,19 +48,19 @@ const stanceOnResultsBlocks = [
 ];
 
 const topicsLead =
-  "好調な業績を背景に2027年3月期の連結業績予想が上方修正され、エンタープライズの売上内訳区分も見直された。";
+  "好調な業績を背景に2026年度の連結業績予想が上方修正され、エンタープライズの売上内訳区分も見直された。";
 
 const topicsBlocks = [
   {
     label: "通期予想の上方修正",
     paragraphs: [
-      "2027年3月期の連結業績予想は売上高7,900,000百万円、営業利益1,160,000百万円、親会社の所有者に帰属する当期利益610,000百万円へ上方修正された。",
+      "2026年度の連結業績予想は売上高7,900,000百万円、営業利益1,160,000百万円、親会社の所有者に帰属する当期利益610,000百万円へ上方修正された。",
     ],
   },
   {
     label: "エンタープライズ内訳の変更",
     paragraphs: [
-      "2027年3月期第1四半期からエンタープライズ事業の売上高内訳の管理区分が「モバイル・固定・ソリューション等」から「通信・ソリューション・クラウド・AI」に変更された。報告セグメント5区分自体は変わっていない。",
+      "2026年度第1四半期からエンタープライズ事業の売上高内訳の管理区分が「モバイル・固定・ソリューション等」から「通信・ソリューション・クラウド・AI」に変更された。報告セグメント5区分自体は変わっていない。",
     ],
   },
   {
@@ -79,7 +79,7 @@ export const softbankPresentationComparison: PresentationComparison<"2026-12-14"
       current: {
         term: "current",
         termLabel: "当期",
-        periodLabel: "2027年3月期 第2四半期（中間期）",
+        periodLabel: "2026年度 第2四半期（中間期）",
         statement: stanceOnResultsLead + stanceOnResultsBlocks.flatMap((block) => block.paragraphs).join(""),
         lead: [text(stanceOnResultsLead)],
         blocks: stanceOnResultsBlocks.map((block) => ({
@@ -96,7 +96,7 @@ export const softbankPresentationComparison: PresentationComparison<"2026-12-14"
       current: {
         term: "current",
         termLabel: "当期",
-        periodLabel: "2027年3月期 第2四半期（中間期）",
+        periodLabel: "2026年度 第2四半期（中間期）",
         statement: topicsLead + topicsBlocks.flatMap((block) => block.paragraphs).join(""),
         lead: [text(topicsLead)],
         blocks: topicsBlocks.map((block) => ({
