@@ -40,3 +40,25 @@ it("欠損・ゼロ・円単位を区別して表示する", () => {
   render(<YearChange percent={0} />);
   expect(screen.getByText("± 0.0%")).toBeInTheDocument();
 });
+
+
+it("サマリーは営業利益と調整後営業利益が両方あっても帰属利益を落とさない", () => {
+  const base = companyPageEntries[0].summary;
+  const metric = (key: string, label: string, value: number) => ({
+    key, label, value, previousValue: value, yoyPercent: 0,
+    unit: "百万円" as const, sourceUrl: "https://example.com/report.pdf", retrievedAt: "2026-12-30",
+  });
+  render(<EarningsSnapshot chartKeys={[]} summary={{
+    ...base,
+    metrics: [
+      metric("operatingRevenue", "売上収益", 100),
+      metric("operatingIncome", "営業利益", 10),
+      metric("adjustedOperatingIncome", "調整後営業利益", 12),
+      metric("netIncomeAttributableToOwners", "親会社帰属利益", 8),
+    ],
+  }} />);
+  expect(screen.getByText("売上収益")).toBeInTheDocument();
+  expect(screen.getByText("営業利益")).toBeInTheDocument();
+  expect(screen.queryByText("調整後営業利益")).toBeNull();
+  expect(screen.getByText("親会社帰属利益")).toBeInTheDocument();
+});

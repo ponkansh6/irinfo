@@ -12,7 +12,7 @@ const options = {
   periods,
   labels: { adjustedOperatingIncome: "調整後営業利益" },
   chart: fy2024To2026Q2Chart,
-  note: "会社公表の調整後営業利益は売上収益から売上原価と販売費及び一般管理費を控除した指標で、共通の営業利益には使用しません。十億円単位の公表値を百万円に換算しています。",
+  note: "日立は売上収益から売上原価と販売費及び一般管理費を引いた額を調整後営業利益として公表しています。その他の収益・費用は、この後に反映されます。他社の営業利益とは定義が異なります。十億円単位の公表値を百万円に換算しています。",
   sources: hitachiEbitdaHistory.sources,
   labelFor: ({ fiscalYear, quarter }: (typeof periods)[number]) => `${fiscalYear}年度 Q${quarter}`,
 };

@@ -145,6 +145,8 @@ export type QuarterlyMovingAveragePoint<PId extends string = QuarterPeriodId> = 
   quarter: 1 | 2 | 3 | 4;
   value: number | null;
   unit: "百万円";
+  /** 事業範囲などが切り替わる系列で、有効なMAの集計範囲を示す。 */
+  scopeLabel?: string;
 };
 
 export type QuarterlyMovingAverageSeries<PId extends string = QuarterPeriodId> = {
@@ -159,6 +161,8 @@ export type QuarterlyChartMovingAverageSeries<PId extends string = string> = {
   label: string;
   unit: "百万円";
   points: readonly QuarterlyMovingAveragePoint<PId>[];
+  /** 範囲切替がある場合に、4期MA表示のときだけ図の近くへ出す説明。 */
+  scopeNote?: string;
 };
 
 /** Minimal shape accepted by the quarterly chart, including series with missing quarters. */

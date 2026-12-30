@@ -28,6 +28,18 @@ describe("availableAnnualMetrics", () => {
     expect(metrics[2].series.points[0].value).toBe(-4);
   });
 
+  it("調整後営業利益は売上の次に入り、全欠測なら出さず0は残す", () => {
+    expect(availableAnnualMetrics(
+      { operatingRevenue: annual(1), netIncomeAttributableToOwners: annual(2) },
+      undefined,
+      annual(0),
+    ).map(({ key }) => key)).toEqual([
+      "operatingRevenue", "adjustedOperatingIncome", "netIncomeAttributableToOwners",
+    ]);
+    expect(availableAnnualMetrics({ operatingRevenue: annual(1) }, undefined, annual(null))
+      .map(({ key }) => key)).toEqual(["operatingRevenue"]);
+  });
+
   it("人件費だけでも選択でき、全欠測のときは候補を出さない", () => {
     expect(availableAnnualMetrics({}, annual(-1)).map(({ key }) => key)).toEqual(["personnel"]);
     expect(availableAnnualMetrics({ operatingIncome: annual(null) })).toEqual([]);

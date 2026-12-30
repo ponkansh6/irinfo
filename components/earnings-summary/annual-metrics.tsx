@@ -24,7 +24,13 @@ export function AnnualMetrics({ metrics, fiscalStart, revenueLabel }: Props) {
   if (!current) return null;
 
   const { key, series } = current;
-  const label = key === "operatingRevenue" ? revenueLabel : annualMetricLabels[key];
+  const labelFor = (metricKey: AnnualMetric["key"]) =>
+    metricKey === "operatingRevenue"
+      ? revenueLabel
+      : metricKey === "adjustedOperatingIncome"
+        ? "調整後営業利益"
+        : annualMetricLabels[metricKey];
+  const label = labelFor(key);
   const points = series.points.map(({ periodId, value }) => ({
     label: `${fiscalStartYear(periodId, fiscalStart)}${fiscalStart === 1 ? "年12月期" : "年度"}`,
     value: key === "personnel" ? expenseDisplayValue(value) : value,
@@ -47,7 +53,7 @@ export function AnnualMetrics({ metrics, fiscalStart, revenueLabel }: Props) {
             >
               {metrics.map((item) => (
                 <option key={item.key} value={item.key}>
-                  {annualMetricLabels[item.key]}
+                  {item.key === "operatingRevenue" ? annualMetricLabels[item.key] : labelFor(item.key)}
                 </option>
               ))}
             </select>

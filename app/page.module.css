@@ -128,6 +128,18 @@
   color: var(--color-muted);
 }
 
+/* 日立の調整後営業利益は列見出しと名称が異なるため、金額の直上に正式名を示す */
+.metrics .adjustedProfit dt {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  color: var(--color-muted);
+  font-size: .75rem;
+  font-weight: 600;
+  white-space: normal;
+}
+
 .srOnly, .metrics dt {
   position: absolute;
   width: 1px;

@@ -1,6 +1,7 @@
 import { formatMetricValue, YearChange } from "@/components/earnings-summary/metric-value";
 import { PageFrame } from "@/components/page-frame";
 import { companyPageEntries } from "@/lib/data/companies/company-registry";
+import { selectHomeOperatingProfit } from "@/lib/data/home-operating-profit";
 import { RevenueTrend } from "./revenue-trend";
 import styles from "./page.module.css";
 
@@ -46,10 +47,13 @@ export default function Home() {
                   </div>
                   <dl className={styles.metrics} id={`metrics-${company.slug}`}>
                     {columns.map(({ key, label }) => {
-                      const metric = summary.metrics.find((m) => m.key === key);
+                      const metric = key === "operatingIncome"
+                        ? selectHomeOperatingProfit(company.slug, summary.metrics)
+                        : summary.metrics.find((m) => m.key === key);
+                      const isAdjusted = metric?.key === "adjustedOperatingIncome";
                       return (
-                        <div key={key}>
-                          <dt>{key === "operatingRevenue" ? metric?.label ?? label : label}</dt>
+                        <div key={key} className={isAdjusted ? styles.adjustedProfit : undefined}>
+                          <dt>{key === "operatingRevenue" || isAdjusted ? metric?.label ?? label : label}</dt>
                           <dd>{metric ? formatMetricValue(metric) : "—"}</dd>
                           <dd>
                             <span className={styles.srOnly}>前年同期比 </span>

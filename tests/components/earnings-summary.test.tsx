@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { EarningsSummaryView } from "@/components/earnings-summary/earnings-summary";
+import { ProfitWaterfallChart } from "@/components/earnings-summary/profit-waterfall-chart";
+import type { EarningsSummary } from "@/lib/data/schema";
 import { nttEarningsSummary, nttKessanSource } from "@/lib/data/companies/ntt";
 import { companyPageEntries } from "@/lib/data/companies/company-registry";
 import { QUARTER_LABELS } from "../fixtures/quarterly";
@@ -387,5 +389,98 @@ describe("事業概要注釈（グループ）", () => {
     expect(methodology.open).toBe(false);
     // 10%未満（その他・全社及び消去）の概要は残らない
     expect(screen.queryByText(/主な構成企業.*その他/)).toBeNull();
+  });
+});
+
+
+describe("日立の利益要因", () => {
+  const hitachiSummary = companyPageEntries.find((e) => e.slug === "hitachi")!.summary;
+
+  it("2図が調整後営業利益643,260で接続し、図は5要因・表は全9項目を示す", () => {
+    const { container } = render(<ProfitWaterfallChart summary={hitachiSummary} />);
+    const operating = container.querySelector("#profit-waterfall-operating-chart")! as HTMLElement;
+    const attributable = container.querySelector("#profit-waterfall-attributable-chart")! as HTMLElement;
+    expect(operating.querySelector("h3")?.textContent).toBe("当期の収益から調整後営業利益まで");
+    expect(attributable.querySelector("h3")?.textContent).toBe("当期の調整後営業利益から帰属利益まで");
+    expect(container.textContent).not.toContain("データが揃っていません");
+    expect(container.textContent).not.toContain("内訳がないため");
+    expect(container.textContent).not.toContain("四捨五入により");
+
+    const operatingRows = [...operating.querySelectorAll<HTMLTableRowElement>("tbody tr")];
+    expect(operatingRows.map((row) => [row.cells[0]?.textContent, row.cells[1]?.textContent, row.cells[2]?.textContent])).toEqual([
+      ["合計", "売上収益", "5,614,028百万円"],
+      ["収益→調整後営業利益", "売上原価", "-3,923,051百万円"],
+      ["収益→調整後営業利益", "販売費及び一般管理費", "-1,047,717百万円"],
+      ["合計", "調整後営業利益", "643,260百万円"],
+    ]);
+    const attributableRows = [...attributable.querySelectorAll<HTMLTableRowElement>("tbody tr")];
+    expect(attributableRows.map((row) => row.cells[1]?.textContent)).toEqual([
+      "調整後営業利益", "その他の収益", "その他の費用", "金融収益", "金融費用",
+      "持分法による投資損益", "受取利息", "支払利息", "法人所得税費用", "非支配持分への利益配分", "親会社帰属利益",
+    ]);
+    expect(attributableRows[0]?.cells[2]?.textContent).toBe("643,260百万円");
+    expect(attributableRows.at(-1)?.cells[2]?.textContent).toBe("416,621百万円");
+    expect(attributableRows.slice(1, -1).every((row) => row.cells[0]?.textContent === "調整後営業利益→帰属利益")).toBe(true);
+    expect(attributable.querySelector("table caption")?.textContent).toContain("調整後営業利益から帰属利益まで");
+    expect(attributable.querySelector("svg desc")?.textContent).toContain("調整後営業利益");
+
+    // 図（モバイル一覧）は5要因に集約し、合計棒込み7本
+    const mobileLabels = [...attributable.querySelectorAll("ol li")].map((li) => li.textContent);
+    expect(mobileLabels).toHaveLength(7);
+    expect(mobileLabels[1]).toContain("その他の損益");
+    expect(mobileLabels[1]).toContain("-18,807");
+    expect(mobileLabels[2]).toContain("金融収支（利息込み）");
+    expect(mobileLabels[2]).toContain("+2,848");
+    expect(mobileLabels[3]).toContain("持分法損益");
+    expect(mobileLabels[3]).toContain("+2,633");
+    expect(mobileLabels[4]).toContain("法人所得税費用");
+    expect(mobileLabels[4]).toContain("-184,635");
+    expect(mobileLabels[5]).toContain("非支配持分");
+    expect(mobileLabels[5]).toContain("-28,678");
+    expect(attributable.querySelector("figcaption")?.textContent).toMatch(/図では.*まとめ.*表.*全9項目/);
+  });
+
+  const synthetic = (basisKey?: "operatingIncome" | "adjustedOperatingIncome", adjusted: number | null = 120): EarningsSummary => ({
+    period: hitachiSummary.period,
+    metrics: [
+      { key: "operatingRevenue", label: "売上収益", value: 200, unit: "百万円", sourceUrl: "https://example.com/a.pdf", retrievedAt: "2026-12-30" },
+      { key: "operatingIncome", label: "営業利益", value: 100, unit: "百万円", sourceUrl: "https://example.com/a.pdf", retrievedAt: "2026-12-30" },
+      { key: "adjustedOperatingIncome", label: "調整後営業利益", value: adjusted, unit: "百万円", sourceUrl: "https://example.com/a.pdf", retrievedAt: "2026-12-30" },
+      { key: "netIncomeAttributableToOwners", label: "親会社帰属利益", value: 90, unit: "百万円", sourceUrl: "https://example.com/a.pdf", retrievedAt: "2026-12-30" },
+    ],
+    profitBreakdown: {
+      ...(basisKey ? { basisKey } : {}),
+      unit: "百万円", sourceUrl: "https://example.com/a.pdf", retrievedAt: "2026-12-30",
+      operating: [{ label: "売上原価", value: basisKey === "adjustedOperatingIncome" ? -80 : -100 }],
+      attributable: [{ label: "法人所得税費用", value: basisKey === "adjustedOperatingIncome" ? -30 : -10 }],
+    },
+    sources: hitachiSummary.sources,
+  });
+
+  it("basisKeyで中間指標を選び、未指定は営業利益を使う", () => {
+    const { container, rerender } = render(<ProfitWaterfallChart summary={synthetic("adjustedOperatingIncome")} />);
+    expect(container.querySelector("#profit-waterfall-operating-chart")?.textContent).toContain("120百万円");
+    expect(container.querySelector("h3")?.textContent).toBe("当期の収益から調整後営業利益まで");
+    rerender(<ProfitWaterfallChart summary={synthetic()} />);
+    expect(container.querySelector("#profit-waterfall-operating-chart")?.textContent).toContain("100百万円");
+    expect(container.querySelector("h3")?.textContent).toBe("当期の収益から営業利益まで");
+  });
+
+  it("指定した基準値が欠測なら別指標へ切り替えず指標名を示す", () => {
+    const { container } = render(<ProfitWaterfallChart summary={synthetic("adjustedOperatingIncome", null)} />);
+    expect(container.textContent).toContain("調整後営業利益");
+    expect(container.textContent).toContain("データが揃っていません");
+    expect(container.querySelector("table")).toBeNull();
+  });
+
+  it("内訳合計と区間差の差が1百万円なら丸め注記、単位不一致なら差額表示にする", () => {
+    const base = synthetic("adjustedOperatingIncome");
+    const rounded = { ...base, profitBreakdown: { ...base.profitBreakdown!, operating: [{ label: "売上原価", value: -81 }] } };
+    const { container, rerender } = render(<ProfitWaterfallChart summary={rounded} />);
+    expect(container.textContent).toContain("四捨五入により区間差額と1百万円差");
+    const mismatched = { ...base, profitBreakdown: { ...base.profitBreakdown!, unit: "億円" as const } };
+    rerender(<ProfitWaterfallChart summary={mismatched} />);
+    expect(container.textContent).toContain("内訳がないため、区間差額をまとめて表示しています");
+    expect(container.textContent).toContain("売上収益から調整後営業利益への増減");
   });
 });

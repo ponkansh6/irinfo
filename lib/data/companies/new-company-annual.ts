@@ -48,7 +48,7 @@ const hitachiRows: readonly [number, number, number, number][] = [
   [2025, 9783370, 615724, 246847 + 144801], [2026, 10586781, 802368, 351790 + 146039],
 ];
 const hitachiInputs: AnnualFinancialInput[] = hitachiRows.map(([year, revenue, attributableProfit, capex]) => ({ periodId: String(year), revenue, income: null, attributableProfit, capex }));
-const hitachiNote = "IFRS連結。会社は営業利益に代えて調整後営業利益を表示しているため共通営業利益は欠測。";
+const hitachiNote = "IFRS連結。日立は売上収益から売上原価と販売費及び一般管理費を引いた額を調整後営業利益として公表しています。";
 const hitachiDetails = hitachiReports.map(([label, url]) => ({ label, url, retrievedAt: "2026-12-30", periods: label, tableName: "連結損益計算書・連結キャッシュ・フロー計算書" }));
 export const hitachiAnnualFinancials: CompanyAnnualFinancials = {
   slug: "hitachi", revenueLabel: "売上収益", incomeLabel: "営業利益", note: hitachiNote, retrievedAt: "2026-12-30", sourceName: "決算短信", reports: hitachiReports, reportDetails: hitachiDetails,

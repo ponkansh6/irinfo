@@ -6,6 +6,7 @@ const preferredKeys = [
   "operatingRevenue",
   "revenue",
   "operatingIncome",
+  "adjustedOperatingIncome",
   "netIncomeAttributableToOwners",
 ];
 
@@ -19,7 +20,11 @@ export function EarningsSnapshot({ summary, chartKeys }: {
       const bi = preferredKeys.indexOf(b.key);
       return (ai < 0 ? preferredKeys.length : ai) - (bi < 0 ? preferredKeys.length : bi);
     })
-    .filter((metric) => metric.value != null)
+    .filter((metric) => metric.value != null && Number.isFinite(metric.value))
+    // 営業利益と調整後営業利益が両方ある場合も利益枠は1つに絞り、帰属利益を落とさない
+    .filter((metric, _index, all) =>
+      metric.key !== "adjustedOperatingIncome" ||
+      !all.some((candidate) => candidate.key === "operatingIncome"))
     .slice(0, 3);
 
   return (

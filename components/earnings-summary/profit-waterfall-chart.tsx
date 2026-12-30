@@ -21,7 +21,7 @@ type WaterfallStep = {
   start: number;
   end: number;
   total: boolean;
-  group: "合計" | "収益→営業利益" | "営業利益→帰属利益";
+  group: string;
 };
 
 const VIEW_WIDTH = 720;
@@ -74,22 +74,40 @@ function buildBridgeSteps(
   });
 }
 
+/** group が指定された原項目を、初出順を保って表示用グループへ集約する。 */
+function aggregateItems(
+  items: Array<{ label: string; value: number; group?: string }> | undefined,
+): Array<{ label: string; value: number }> | undefined {
+  if (!items?.some((item) => item.group)) return items;
+  const groups = new Map<string, number>();
+  for (const item of items) {
+    const label = item.group ?? item.label;
+    groups.set(label, (groups.get(label) ?? 0) + item.value);
+  }
+  return [...groups].map(([label, value]) => ({ label, value }));
+}
+
 function ProfitWaterfallFigure({
   summary,
   stage,
 }: ProfitWaterfallChartProps & { stage: ProfitStage }) {
   const id = useId();
+  // 中間利益は profitBreakdown.basisKey で1回だけ解決し、欠測時に別指標へ切り替えない
+  const basisKey = summary.profitBreakdown?.basisKey ?? "operatingIncome";
+  const basisMetric = findMetric(summary, basisKey);
+  const basisLabel = basisMetric?.label
+    ?? (basisKey === "adjustedOperatingIncome" ? "調整後営業利益" : "営業利益");
   const startMetric = findMetric(
     summary,
-    stage === "operating" ? "operatingRevenue" : "operatingIncome",
+    stage === "operating" ? "operatingRevenue" : basisKey,
   );
   const endMetric = findMetric(
     summary,
-    stage === "operating" ? "operatingIncome" : "netIncomeAttributableToOwners",
+    stage === "operating" ? basisKey : "netIncomeAttributableToOwners",
   );
   const title = stage === "operating"
-    ? "当期の収益から営業利益まで"
-    : "当期の営業利益から帰属利益まで";
+    ? `当期の収益から${basisLabel}まで`
+    : `当期の${basisLabel}から帰属利益まで`;
 
   if (
     !startMetric || !endMetric ||
@@ -100,7 +118,7 @@ function ProfitWaterfallFigure({
     return (
       <figure id={stage === "operating" ? "profit-waterfall-operating-chart" : "profit-waterfall-attributable-chart"} className={styles.figure}>
         <h3 className={styles.title}>{title}</h3>
-        <p className={styles.empty}>必要な当期の財務データが揃っていません。</p>
+        <p className={styles.empty}>{basisLabel}を含む必要な当期の財務データが揃っていません。</p>
       </figure>
     );
   }
@@ -120,34 +138,37 @@ function ProfitWaterfallFigure({
     Math.abs(itemsSum - difference) <= 1;
   const items = itemsWithinRounding ? candidateItems : undefined;
   const hasRoundingDifference = itemsWithinRounding && itemsSum !== difference;
+  const chartItems = aggregateItems(items);
+  const isAggregated = Boolean(items && chartItems && chartItems.length !== items.length);
   const caption = !items
     ? "内訳がないため、区間差額をまとめて表示しています。"
     : hasRoundingDifference
       ? "内訳の合計は四捨五入により区間差額と1百万円差があります。"
-      : stage === "attributable" && items.some((item) => item.label === "持分関連")
-        ? "「持分関連」は持分法損益と非支配持分への利益配分の合計です。"
-        : null;
-  const group = stage === "operating" ? "収益→営業利益" : "営業利益→帰属利益";
+      : isAggregated
+        ? `図では${chartItems!.map((item) => item.label).join("、")}にまとめ、表には全${items.length}項目を表示しています。`
+        : stage === "attributable" && items.some((item) => item.label === "持分関連")
+          ? "「持分関連」は持分法損益と非支配持分への利益配分の合計です。"
+          : null;
+  const group = stage === "operating" ? `収益→${basisLabel}` : `${basisLabel}→帰属利益`;
+  const totalStep = (key: string, metric: FinancialMetric): WaterfallStep => ({
+    key,
+    label: metric.label,
+    value: metric.value!,
+    start: 0,
+    end: metric.value!,
+    total: true,
+    group: "合計",
+  });
   const steps: WaterfallStep[] = [
-    {
-      key: "start-total",
-      label: startMetric.label,
-      value: startMetric.value,
-      start: 0,
-      end: startMetric.value,
-      total: true,
-      group: "合計",
-    },
+    totalStep("start-total", startMetric),
+    ...buildBridgeSteps(chartItems, startMetric, endMetric, group),
+    totalStep("end-total", endMetric),
+  ];
+  // 表は集約せず原項目をそのまま示す
+  const tableSteps: WaterfallStep[] = [
+    totalStep("start-total", startMetric),
     ...buildBridgeSteps(items, startMetric, endMetric, group),
-    {
-      key: "end-total",
-      label: endMetric.label,
-      value: endMetric.value,
-      start: 0,
-      end: endMetric.value,
-      total: true,
-      group: "合計",
-    },
+    totalStep("end-total", endMetric),
   ];
   const { lowerBound, upperBound, ticks } = getQuarterlyAxisScale([
     0,
@@ -156,8 +177,8 @@ function ProfitWaterfallFigure({
   const y = (value: number) => yOf(value, lowerBound, upperBound);
   const zeroY = y(0);
   const unitName = unit;
-  const description = `${summary.period.label}の${title}を表示します。${items
-    ? `中間の変動は${items.map((item) => item.label).join("、")}です。`
+  const description = `${summary.period.label}の${title}を表示します。${chartItems
+    ? `中間の変動は${chartItems.map((item) => item.label).join("、")}です。${isAggregated ? `表には全${items!.length}項目を表示しています。` : ""}`
     : "中間の変動は区間差額で表示しています。"}始点と終点はゼロ基準の合計棒です。単位は${unitName}です。`;
   const mobileScale = upperBound - lowerBound;
   const mobilePosition = (value: number) => ((value - lowerBound) / mobileScale) * 100;
@@ -298,7 +319,7 @@ function ProfitWaterfallFigure({
             <tr><th scope="col">棒の種類</th><th scope="col">指標</th><th scope="col">金額</th></tr>
           </thead>
           <tbody>
-            {steps.map((step) => (
+            {tableSteps.map((step) => (
               <tr key={step.key}>
                 <th scope="row">{step.total ? "合計" : step.group}</th>
                 <td>{step.label}</td>

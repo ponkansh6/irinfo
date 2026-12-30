@@ -12,17 +12,26 @@ export function personnelAnnual(expenses: readonly QuarterlyChartSeries[] = []) 
   return expenses.find((series) => series.key.endsWith("-personnel"))?.annual;
 }
 
+/** 企業ページ表示用。比較の共通キー（annualMetricKeys）には含めない。 */
 export type AnnualMetric = {
-  key: AnnualMetricKey;
+  key: AnnualMetricKey | "adjustedOperatingIncome";
   series: AnnualSeries;
 };
 
 export function availableAnnualMetrics(
   financials: Partial<AnnualFinancialSeries>,
   personnel?: AnnualSeries,
+  adjustedOperating?: AnnualSeries,
 ): AnnualMetric[] {
-  return annualMetricKeys.flatMap((key) => {
+  const metrics: AnnualMetric[] = annualMetricKeys.flatMap((key) => {
     const series = key === "personnel" ? personnel : financials[key];
-    return series?.points.some((point) => point.value !== null) ? [{ key, series }] : [];
+    return series?.points.some((point) => point.value !== null && Number.isFinite(point.value))
+      ? [{ key, series }]
+      : [];
   });
+  if (adjustedOperating?.points.some((point) => point.value !== null && Number.isFinite(point.value))) {
+    const revenueIndex = metrics.findIndex(({ key }) => key === "operatingRevenue");
+    metrics.splice(revenueIndex + 1, 0, { key: "adjustedOperatingIncome", series: adjustedOperating });
+  }
+  return metrics;
 }

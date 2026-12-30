@@ -44,3 +44,19 @@ it("各社の累計額・前年同期比と、実際の直近8四半期の売上
   }
   expect(within(ntt).getByRole("img")).toHaveAccessibleName(/2026年度Q2 37,496.4億円/);
 });
+
+
+it("日立の一覧は調整後営業利益の名称・累計額・前年同期比を表示し、NECは営業利益を表示する", () => {
+  render(<Home />);
+  const list = screen.getByRole("region", { name: "企業一覧" });
+  const hitachi = within(list).getByRole("link", { name: /日立製作所/ });
+  expect(hitachi).toHaveAttribute("href", "/companies/hitachi");
+  expect(hitachi).toHaveTextContent("調整後営業利益");
+  expect(hitachi).toHaveTextContent("6,432.6億円");
+  expect(hitachi).toHaveTextContent("↑ 26.6%");
+  expect(hitachi.getAttribute("aria-describedby")).toBe("metrics-hitachi");
+  const nec = within(list).getByRole("link", { name: /日本電気/ });
+  expect(nec).toHaveTextContent("営業利益");
+  expect(nec).toHaveTextContent("1,461.5億円");
+  expect(nec).not.toHaveTextContent("調整後営業利益");
+});

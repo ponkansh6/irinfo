@@ -265,3 +265,23 @@
 .ifrsNote p {
   overflow-wrap: anywhere;
 }
+
+
+.scopeNote {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.scopeSeparator {
+  stroke: var(--color-accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 3;
+}
+
+.scopeLabel {
+  fill: var(--color-muted);
+  font-size: 11px;
+  font-weight: 600;
+}

@@ -69,3 +69,97 @@ it.each([
   expect(screen.getAllByText("事業内容・主な構成企業")).toHaveLength(overviews as number);
   expect(container.querySelector("#segment-composition-heading")?.closest("section")?.textContent).toMatch(/その他|ユビキタス|消去/);
 });
+
+
+it("日立のサマリーと四半期グラフは売上収益・調整後営業利益・親会社帰属利益の順に並ぶ", async () => {
+  const { container } = render(await CompanyPage({ params: Promise.resolve({ slug: "hitachi" }) }));
+  const snapshot = screen.getByRole("region", { name: "業績サマリー" });
+  expect([...snapshot.querySelectorAll("dt")].map((dt) => dt.textContent?.trim()))
+    .toEqual(["売上収益", "調整後営業利益", "親会社帰属利益"]);
+  expect(within(snapshot).getByRole("link", { name: /調整後営業利益/ }))
+    .toHaveAttribute("href", "#adjustedOperatingIncome-chart");
+  expect(container.querySelectorAll("#adjustedOperatingIncome-chart")).toHaveLength(1);
+  const figureIds = [...container.querySelectorAll("figure[id]")].map((figure) => figure.id);
+  expect(figureIds.slice(0, 3)).toEqual([
+    "operatingRevenue-chart",
+    "adjustedOperatingIncome-chart",
+    "netIncomeAttributableToOwners-chart",
+  ]);
+  const adjusted = container.querySelector("#adjustedOperatingIncome-chart")! as HTMLElement;
+  expect(adjusted.textContent).toContain("348,900");
+  fireEvent.click(within(adjusted).getByRole("tab", { name: "4期MA" }));
+  expect(adjusted.textContent).toContain("333,550");
+  fireEvent.click(within(adjusted).getByRole("tab", { name: /単独|四半期/ }));
+  expect(adjusted.textContent).toContain("348,900");
+  expect(adjusted.querySelectorAll("tbody tr")).toHaveLength(10);
+});
+
+
+it("日立の年間指標で調整後営業利益を選ぶと12期の実額・定義・出典に切り替わる", async () => {
+  const { container } = render(await CompanyPage({ params: Promise.resolve({ slug: "hitachi" }) }));
+  const section = container.querySelector("#annual-metrics-heading")?.closest("section")! as HTMLElement;
+  const select = within(section).getByRole("combobox", { name: "指標" });
+  const options = [...select.querySelectorAll("option")].map((option) => [option.value, option.textContent]);
+  expect(options.slice(0, 2)).toEqual([
+    ["operatingRevenue", "売上高・営業収益"],
+    ["adjustedOperatingIncome", "調整後営業利益"],
+  ]);
+  expect(options.map(([value]) => value)).not.toContain("operatingIncome");
+  fireEvent.change(select, { target: { value: "adjustedOperatingIncome" } });
+  expect(within(section).getByRole("heading", { level: 3 })).toHaveTextContent("調整後営業利益");
+  expect(section.querySelector("svg title")?.textContent).toContain("調整後営業利益の年間推移");
+  const rows = [...section.querySelectorAll<HTMLTableRowElement>("tbody tr")];
+  expect(rows).toHaveLength(12);
+  expect(rows[0]?.textContent).toContain("2014年度");
+  expect(rows[0]?.textContent).toContain("641,325百万円");
+  expect(rows.at(-1)?.textContent).toContain("2025年度");
+  expect(rows.at(-1)?.textContent).toContain("1,199,275百万円");
+  expect(section.textContent).toContain("売上収益から売上原価と販売費及び一般管理費を控除した指標");
+  expect(section.textContent).toContain("決算短信");
+  // 別指標へ移って戻しても同じ系列になる
+  fireEvent.change(select, { target: { value: "netIncomeAttributableToOwners" } });
+  expect(within(section).getByRole("heading", { level: 3 })).toHaveTextContent("親会社帰属利益");
+  fireEvent.change(select, { target: { value: "adjustedOperatingIncome" } });
+  expect(section.querySelector("tbody tr")?.textContent).toContain("641,325百万円");
+});
+
+
+it("日立の対象2事業は4期MAで移管前後の区切りと範囲を示し、単独では消える", async () => {
+  const { container } = render(await CompanyPage({ params: Promise.resolve({ slug: "hitachi" }) }));
+  for (const [key, values] of [
+    ["digital", ["95,425", "100,300", "103,550", "119,225"]],
+    ["connective", ["85,525", "89,500", "89,950", "85,025"]],
+  ] as const) {
+    const chart = container.querySelector(`#hitachi-segment-${key}-chart`)! as HTMLElement;
+    expect(chart.textContent).not.toContain("単独表示と集計範囲が異なります");
+    fireEvent.click(within(chart).getByRole("tab", { name: "4期MA" }));
+    expect(chart.textContent).toContain("2025年度Q3までは移管前、Q4からは移管後の事業範囲で計算しています");
+    expect(chart.textContent).toContain("2025年度Q1〜Q3は単独表示と集計範囲が異なります");
+    expect(chart.textContent).toContain("同じ基準の過去4四半期が揃っていない");
+    expect(chart.querySelector("[data-scope-separator]" )).not.toBeNull();
+    expect(chart.querySelector("svg desc")?.textContent).toContain("移管前");
+    expect(chart.querySelector("svg desc")?.textContent).toContain("移管後");
+    const rows = [...chart.querySelectorAll<HTMLTableRowElement>("tbody tr")];
+    expect(rows.map((row) => row.textContent).join(" ")).toContain("2025年度 Q1（移管前）");
+    expect(rows.map((row) => row.textContent).join(" ")).toContain("2025年度 Q4（移管後）");
+    for (const value of values) expect(chart.textContent).toContain(value);
+    fireEvent.click(within(chart).getByRole("tab", { name: "四半期" }));
+    expect(chart.textContent).not.toContain("単独表示と集計範囲が異なります");
+    expect(chart.querySelector("[data-scope-separator]" )).toBeNull();
+  }
+  // 対象外のエナジーには範囲注記を出さない
+  const energy = container.querySelector("#hitachi-segment-energy-chart")! as HTMLElement;
+  fireEvent.click(within(energy).getByRole("tab", { name: "4期MA" }));
+  expect(energy.textContent).not.toContain("移管前");
+});
+
+
+it("日立ページは調整後営業利益とAdjusted EBITAの定義を数値の近くに示し、内部呼称を出さない", async () => {
+  const { container } = render(await CompanyPage({ params: Promise.resolve({ slug: "hitachi" }) }));
+  expect(container.textContent).toContain("日立は売上収益から売上原価と販売費及び一般管理費を引いた額を調整後営業利益として公表しています");
+  expect(container.textContent).toContain("その他の収益・費用は、この後に反映されます");
+  expect(container.textContent).toContain("Adjusted EBITAは、調整後営業利益に企業買収で生じた無形資産等の償却費を足し戻した指標です");
+  expect(container.textContent).not.toContain("共通営業利益");
+  expect(container.textContent).not.toContain("共通の営業利益");
+  expect(container.textContent).not.toContain("境界をまたぐ4期MAは表示しません。日立");
+});

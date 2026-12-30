@@ -48,7 +48,7 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
   }
 
   const { annualFinancials, expenseQuarterlySeries } = entry.earnings;
-  const annualMetrics = availableAnnualMetrics(annualFinancials, personnelAnnual(expenseQuarterlySeries));
+  const annualMetrics = availableAnnualMetrics(annualFinancials, personnelAnnual(expenseQuarterlySeries), entry.earnings.adjustedOperatingAnnual);
   const sectionNavItems = [
     { id: "earnings-snapshot-heading", label: "業績概要" },
     { id: "earnings-summary-heading", label: "業績グラフ" },

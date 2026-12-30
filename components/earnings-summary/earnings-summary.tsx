@@ -98,16 +98,18 @@ export function EarningsSummaryView({
   segmentComposition,
   description,
 }: EarningsSummaryViewProps) {
-  const segmentCharts = segmentQuarterlySeries.filter(hasValidQuarterlyPoints).map((item) => (
-    <QuarterlyChart
-      key={item.key}
-      series={item}
-      movingAveragePoints={
-        segmentQuarterlyMovingAverageSeries.find(({ key }) => key === item.key)?.points
-      }
-      includeMethodology={!segmentQuarterlyContext}
-    />
-  ));
+  const segmentCharts = segmentQuarterlySeries.filter(hasValidQuarterlyPoints).map((item) => {
+    const average = segmentQuarterlyMovingAverageSeries.find(({ key }) => key === item.key);
+    return (
+      <QuarterlyChart
+        key={item.key}
+        series={item}
+        movingAveragePoints={average?.points}
+        movingAverageScopeNote={average?.scopeNote}
+        includeMethodology={!segmentQuarterlyContext}
+      />
+    );
+  });
   const expenseCharts = expenseQuarterlySeries.filter(hasValidQuarterlyPoints).map((item) => {
     const average = expenseQuarterlyMovingAverageSeries.find(({ key }) => key === item.key)?.points;
     return (
@@ -159,7 +161,13 @@ export function EarningsSummaryView({
         </p>
       </details>
       <div className={styles.chartList}>
-        {quarterlySeries.map((item) => (
+        {quarterlySeries.flatMap((item) => [
+          // 調整後営業利益は帰属利益の直前に一度だけ描画し、売上→調整後→帰属の順にする
+          ...(item.key === "netIncomeAttributableToOwners" && adjustedOperating
+            ? adjustedOperating.series.map((adjusted) => (
+                <QuarterlyChart key={adjusted.key} series={adjusted} movingAveragePoints={adjustedOperating.movingAverageSeries.find(({ key }) => key === adjusted.key)?.points} />
+              ))
+            : []),
           <QuarterlyChart
             key={item.key}
             series={item}
@@ -167,9 +175,9 @@ export function EarningsSummaryView({
               quarterlyMovingAverageSeries.find(({ key }) => key === item.key)?.points
             }
             nonGaap={item.key === "operatingIncome" ? nonGaapOperatingIncome : undefined}
-          />
-        ))}
-        {adjustedOperating?.series.map((item) => (
+          />,
+        ])}
+        {!quarterlySeries.some((item) => item.key === "netIncomeAttributableToOwners") && adjustedOperating?.series.map((item) => (
           <QuarterlyChart key={item.key} series={item} movingAveragePoints={adjustedOperating.movingAverageSeries.find(({ key }) => key === item.key)?.points} />
         ))}
         {ebitda?.series.map((item) => (

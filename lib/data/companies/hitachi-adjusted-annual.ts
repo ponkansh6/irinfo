@@ -1,6 +1,6 @@
 import type { AnnualSeries } from "@/lib/data/quarterly";
 
-// 日立の会社公表「調整後営業利益」の通期値（比較専用）。共通営業利益には使用しない。
+// 日立の会社公表「調整後営業利益」の通期値（比較と企業ページの年間指標で共用）。共通営業利益には使用しない。
 // 各決算短信「連結損益計算書」（単位：百万円）の調整後営業利益行。取得日2026-12-30。
 const reports: [string, string][] = [
   ["2015・2016年3月期", "https://www.hitachi.com/content/dam/hitachi/global/ja_jp/press/articles/2016/05/0513/2015_An_00j_all.pdf"],

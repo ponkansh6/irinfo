@@ -50,21 +50,24 @@ export const segmentSchema = provenanceSchema.extend({
   unit: amountUnitSchema,
 });
 
-export const profitBreakdownSchema = provenanceSchema.extend({
-  unit: amountUnitSchema,
-  operating: z.array(
-    z.object({
-      label: z.string().min(1),
-      value: z.number().finite(),
-    }),
-  ).min(1),
-  attributable: z.array(
-    z.object({
-      label: z.string().min(1),
-      value: z.number().finite(),
-    }),
-  ).min(1),
+const profitBreakdownItemSchema = z.strictObject({
+  label: z.string().min(1),
+  value: z.number().finite(),
+  /** 図で集約表示する場合の表示用グループ名。表では原項目をそのまま示す。 */
+  group: z.string().min(1).optional(),
 });
+
+export const profitBreakdownSchema = z.strictObject({
+  sourceUrl: httpUrlSchema,
+  retrievedAt: isoDateSchema,
+  /** 中間利益の基準指標。未指定は operatingIncome と解釈する。 */
+  basisKey: z.enum(["operatingIncome", "adjustedOperatingIncome"]).optional(),
+  unit: amountUnitSchema,
+  operating: z.array(profitBreakdownItemSchema).min(1),
+  attributable: z.array(profitBreakdownItemSchema).min(1),
+});
+
+export type ProfitBreakdown = z.infer<typeof profitBreakdownSchema>;
 
 export const earningsSummarySchema = z
   .object({

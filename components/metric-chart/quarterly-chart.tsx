@@ -23,6 +23,7 @@ export { formatCompactTick, formatTick, getQuarterlyAxisScale } from "./quarterl
 type QuarterlyChartProps = {
   series: QuarterlyChartSeries<string>;
   movingAveragePoints?: readonly QuarterlyMovingAveragePoint<string>[];
+  movingAverageScopeNote?: string;
   includeMethodology?: boolean;
   nonGaap?: NonGaapOperatingIncome;
 };
@@ -40,6 +41,7 @@ const QUARTER_LABELS = ["Q1", "Q2", "Q3", "Q4"] as const;
 export function QuarterlyChart({
   series,
   movingAveragePoints,
+  movingAverageScopeNote,
   includeMethodology = true,
   nonGaap,
 }: QuarterlyChartProps) {
@@ -88,8 +90,9 @@ export function QuarterlyChart({
     ...(isNonGaap && nonGaap ? [`${nonGaap.label}営業利益`] : []),
     ...displayPoints.map(
       (point) =>
-        `${point.label}: ${point.value === null ? (isNonGaap ? "開示なし" : "データなし") : formatValue(point.value)}`,
+        `${point.label}${isMovingAverage && "scopeLabel" in point && point.scopeLabel ? `（${point.scopeLabel}）` : ""}: ${point.value === null ? (isNonGaap ? "開示なし" : "データなし") : formatValue(point.value)}`,
     ),
+    ...(isMovingAverage && movingAverageScopeNote ? [movingAverageScopeNote] : []),
     `単位: ${series.unit}`,
     isNonGaap && nonGaap
       ? `算出方法: ${nonGaap.note}`
@@ -162,6 +165,9 @@ export function QuarterlyChart({
             <a key={source.url} href={source.url}>{source.label}</a>
           ))}
         </details>
+      ) : null}
+      {isMovingAverage && movingAverageScopeNote ? (
+        <p className={styles.scopeNote}>{movingAverageScopeNote}</p>
       ) : null}
       <p id={`quarterly-chart-${series.key}-scroll-hint`} className={styles.scrollHint}>
         グラフは横にスクロールできます
@@ -263,6 +269,24 @@ export function QuarterlyChart({
               />
             );
           })}
+          {isMovingAverage ? displayPoints.flatMap((point, index) => {
+            const next = displayPoints[index + 1];
+            const scope = ("scopeLabel" in point ? point.scopeLabel : undefined) as string | undefined;
+            const nextScope = (next && "scopeLabel" in next ? next.scopeLabel : undefined) as string | undefined;
+            if (!scope || !nextScope || scope === nextScope) return [];
+            const pointIndex = pointIndexByPeriod.get(point.periodId) ?? index;
+            const groupIndex = yearGroups.findIndex(
+              (group) => pointIndex >= group.startIndex && pointIndex < group.endIndex,
+            );
+            const x = PLOT_LEFT + slotWidth * (pointIndex + 1) + GROUP_GAP * groupIndex;
+            return [(
+              <g key={`scope-${point.periodId}`} data-scope-separator="true">
+                <line className={styles.scopeSeparator} x1={x} x2={x} y1={PLOT_TOP - 8} y2={PLOT_BOTTOM + 4} />
+                <text className={styles.scopeLabel} x={x - 4} y={PLOT_TOP - 14} textAnchor="end">{scope}</text>
+                <text className={styles.scopeLabel} x={x + 4} y={PLOT_TOP - 14} textAnchor="start">{nextScope}</text>
+              </g>
+            )];
+          }) : null}
           {displayPoints.map((point, index) => {
             const pointIndex = isMovingAverage
               ? pointIndexByPeriod.get(point.periodId) ?? index
@@ -343,7 +367,7 @@ export function QuarterlyChart({
           <tbody>
             {displayPoints.map((point) => (
               <tr key={point.periodId}>
-                <th scope="row">{point.label}</th>
+                <th scope="row">{point.label}{isMovingAverage && "scopeLabel" in point && point.scopeLabel ? `（${point.scopeLabel}）` : ""}</th>
                 <td>{point.value === null ? (isNonGaap ? "開示なし" : "—") : formatValue(point.value)}</td>
               </tr>
             ))}
@@ -355,7 +379,7 @@ export function QuarterlyChart({
                 {isNonGaap && nonGaap
                   ? `・${nonGaap.note}`
                   : isMovingAverage
-                    ? "・直近4四半期の単独実績の平均"
+                    ? `・直近4四半期の単独実績の平均${movingAverageScopeNote ? `・${movingAverageScopeNote}` : ""}`
                     : includeMethodology
                       ? `・${series.note}`
                       : null}

@@ -27,7 +27,7 @@ function source(label: string, url: string): SourceRef {
 }
 
 const hitachiSources = [
-  source("日立 2025年度決算補足資料（セグメント別2024年度実績、十億円）", "https://www.hitachi.com/content/dam/hitachi/global/ja_jp/press/files/2026/04/0427/2025_Ansup.xlsx"),
+  source("日立 2025年度決算補足資料（セグメント別2024年度・2025年度実績、P4・P6,7、十億円）", "https://www.hitachi.com/content/dam/hitachi/global/ja_jp/press/files/2026/04/0427/2025_Ansup.xlsx"),
   source("日立 2026年度第2四半期決算補足資料（セグメント別実績、十億円）", "https://www.hitachi.com/content/dam/hitachi/global/ja_jp/press/files/2026/10/1028/2026_2Qsup.xlsx"),
 ];
 const necSources = [
@@ -66,10 +66,21 @@ const hitachi = build("hitachi", {
     other: "その他 Adjusted EBITA",
     corporate: "全社及び消去 Adjusted EBITA",
   },
-  note: "会社公表のAdjusted EBITA。補足資料の十億円単位を百万円へ換算しています。全社及び消去を含みます。デジタルシステム＆サービス・コネクティブインダストリーズ・全社及び消去は2026年度期首の事業移管で範囲が変わり、2024年度は移管前の範囲のため、境界をまたぐ4期MAは表示しません。",
+  note: "会社公表のAdjusted EBITA。補足資料の十億円単位を百万円へ換算しています。全社及び消去を含みます。デジタルシステム＆サービスとコネクティブインダストリーズは2026年度期首の事業移管で範囲が変わります。単独表示の2025年度は移管後の範囲へ組替済みで、4期MAは2025年度Q3まで移管前の旧区分、Q4からは移管後の範囲で計算します。全社及び消去は境界をまたぐ4期MAを表示しません。",
   sources: hitachiSources,
   // 事業範囲の境界: fy2024-q4とfy2025-q1の間（対象系列のみ）
   boundaryAfter: { digital: "fy2024-q4", connective: "fy2024-q4", corporate: "fy2024-q4" },
+  // 2025年度決算補足資料 P4（digital）・P6,7（connective）の移管前FY2025 Q1〜Q3単独値（十億円→百万円）
+  legacy: {
+    values: {
+      "fy2025-q1": { digital: 66_400, connective: 68_300 },
+      "fy2025-q2": { digital: 109_900, connective: 99_900 },
+      "fy2025-q3": { digital: 108_700, connective: 101_800 },
+    },
+    beforeLabel: "移管前",
+    afterLabel: "移管後",
+    note: "2025年度Q3までは移管前、Q4からは移管後の事業範囲で計算しています。2025年度Q1〜Q3は単独表示と集計範囲が異なります。先頭の欠測は、同じ基準の過去4四半期が揃っていないためです。",
+  },
 });
 
 // NEC FY2024・FY2025は新セグメント組替後の調整後営業利益、FY2026はNon-GAAP営業利益（新範囲）。
@@ -136,6 +147,13 @@ function build(
     sources: readonly SourceRef[];
     /** 系列キーごとに、定義・事業範囲が変わる境界の直前periodId。境界をまたぐ4期MAは欠測。 */
     boundaryAfter: Readonly<Record<string, string>>;
+    /** 境界をまたぐ窓だけを旧区分の実績で計算するための代替値（periodId→事業キー→金額）。 */
+    legacy?: {
+      values: Readonly<Record<string, PeriodValues>>;
+      beforeLabel: string;
+      afterLabel: string;
+      note: string;
+    };
   },
 ): Result {
   const keys = Object.keys(options.labels);
@@ -153,19 +171,49 @@ function build(
     const boundaryIndex = options.boundaryAfter[key]
       ? periods.findIndex(({ periodId }) => periodId === options.boundaryAfter[key])
       : -1;
+    const legacy = options.legacy;
+    const hasLegacy = Boolean(legacy && Object.values(legacy.values).some((row) => key in row));
+    const lastLegacyIndex = hasLegacy
+      ? Math.max(...periods.flatMap((period, index) => (key in (legacy!.values[period.periodId] ?? {}) ? [index] : [])))
+      : -1;
     return {
       key: `${company}-segment-${key}`,
       label: options.labels[key]!,
       unit: "百万円",
+      ...(hasLegacy ? { scopeNote: legacy!.note } : {}),
       points: periods.map((period, index) => {
-        const window = options.rows.slice(index - 3, index + 1);
+        if (index < 3) return { ...period, value: null };
         const crossesBoundary = boundaryIndex >= 0 && index - 3 <= boundaryIndex && index > boundaryIndex;
-        const value = window.length === 4 && !crossesBoundary
-          ? window.reduce((sum, row) => sum + row[key]!, 0) / 4
-          : null;
-        return { ...period, value };
+        let value: number | null = null;
+        if (!crossesBoundary) {
+          const window = options.rows.slice(index - 3, index + 1).map((row) => row[key]);
+          value = window.every((item) => item !== undefined && Number.isFinite(item))
+            ? window.reduce((sum, item) => sum + item!, 0) / 4
+            : null;
+        } else if (hasLegacy) {
+          // 境界以前は既存行、以後は旧区分表の全該当期を使う。新旧を期別に混ぜない。
+          const window = periods.slice(index - 3, index + 1).map((windowPeriod, offset) => {
+            const windowIndex = index - 3 + offset;
+            return windowIndex <= boundaryIndex
+              ? options.rows[windowIndex]![key]
+              : legacy!.values[windowPeriod.periodId]?.[key];
+          });
+          value = window.every((item) => item !== undefined && Number.isFinite(item))
+            ? window.reduce((sum, item) => sum + item!, 0) / 4
+            : null;
+        }
+        return {
+          ...period,
+          value,
+          ...(hasLegacy && value !== null
+            ? { scopeLabel: index <= lastLegacyIndex ? legacy!.beforeLabel : legacy!.afterLabel }
+            : {}),
+        };
       }),
     };
   });
   return { series, movingAverageSeries };
 }
+
+
+export { build as buildNewCompanySegmentQuarterly };

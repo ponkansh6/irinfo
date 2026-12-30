@@ -28,10 +28,35 @@ export const newCompanySummaries: readonly { company: Company; summary: Earnings
   const sourceUrl = summary.sources[0].url;
   if (company.slug === "hitachi") return {
     company,
-    summary: { ...summary, metrics: [...summary.metrics, {
-      key: "adjustedOperatingIncome", label: "調整後営業利益", value: 643260, previousValue: 508043, yoyPercent: 26.6,
-      unit: "百万円", sourceUrl, retrievedAt,
-    }] },
+    summary: {
+      ...summary,
+      metrics: [...summary.metrics, {
+        key: "adjustedOperatingIncome", label: "調整後営業利益", value: 643260, previousValue: 508043, yoyPercent: 26.6,
+        unit: "百万円" as const, sourceUrl, retrievedAt,
+      }],
+      // 2027年3月期 第2四半期決算短信「要約中間連結損益計算書」（百万円）の当期列。
+      profitBreakdown: {
+        basisKey: "adjustedOperatingIncome" as const,
+        unit: "百万円" as const,
+        sourceUrl,
+        retrievedAt,
+        operating: [
+          { label: "売上原価", value: -3923051 },
+          { label: "販売費及び一般管理費", value: -1047717 },
+        ],
+        attributable: [
+          { label: "その他の収益", value: 2630, group: "その他の損益" },
+          { label: "その他の費用", value: -21437, group: "その他の損益" },
+          { label: "金融収益", value: 22940, group: "金融収支（利息込み）" },
+          { label: "金融費用", value: -22536, group: "金融収支（利息込み）" },
+          { label: "持分法による投資損益", value: 2633, group: "持分法損益" },
+          { label: "受取利息", value: 16132, group: "金融収支（利息込み）" },
+          { label: "支払利息", value: -13688, group: "金融収支（利息込み）" },
+          { label: "法人所得税費用", value: -184635, group: "法人所得税費用" },
+          { label: "非支配持分への利益配分", value: -28678, group: "非支配持分" },
+        ],
+      },
+    },
   };
   const operating = company.slug === "nec"
     ? [{ label: "売上原価", value: -1165116 }, { label: "販売費及び一般管理費", value: -424224 }, { label: "その他の損益", value: -18363 }]
