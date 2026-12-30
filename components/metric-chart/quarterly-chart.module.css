@@ -259,4 +259,9 @@
   display: inline-block;
   margin-inline-end: var(--space-3);
   text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+.ifrsNote p {
+  overflow-wrap: anywhere;
 }

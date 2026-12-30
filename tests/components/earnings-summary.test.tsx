@@ -358,3 +358,34 @@ describe("全欠測系列と系列別出典", () => {
     expect(screen.getByRole("link", { name: /第2系列資料/ })).toHaveAttribute("href", "https://example.com/second");
   });
 });
+
+describe("事業概要注釈（グループ）", () => {
+  it("算出方法を閉じたまま各グラフの概要を個別に開け、隣事業の企業名が混ざらない", () => {
+    const hitachi = companyPageEntries.find((e) => e.slug === "hitachi")!;
+    render(
+      <EarningsSummaryView
+        summary={hitachi.summary}
+        quarterlySeries={hitachi.earnings.quarterlySeries}
+        fcfSeries={hitachi.earnings.fcfSeries}
+        segmentQuarterlySeries={hitachi.earnings.segmentQuarterlySeries}
+        segmentQuarterlyMovingAverageSeries={hitachi.earnings.segmentQuarterlyMovingAverageSeries}
+        segmentQuarterlyContext={hitachi.earnings.segmentQuarterlyContext}
+        segmentComposition={hitachi.earnings.segmentComposition}
+        description={hitachi.earnings.description}
+      />,
+    );
+    const methodology = screen.getByText("算出方法と補足").closest("details")!;
+    expect(methodology.open).toBe(false);
+    const summaries = screen.getAllByText("事業内容・主な構成企業");
+    expect(summaries).toHaveLength(4);
+    fireEvent.click(summaries[2]!); // モビリティ
+    const opened = summaries[2]!.closest("details")!;
+    expect(opened.open).toBe(true);
+    expect(within(opened).getByText(/Hitachi Rail/)).toBeInTheDocument();
+    expect(within(opened).queryByText(/日立ハイテク/)).toBeNull();
+    expect(summaries[0]!.closest("details")!.open).toBe(false);
+    expect(methodology.open).toBe(false);
+    // 10%未満（その他・全社及び消去）の概要は残らない
+    expect(screen.queryByText(/主な構成企業.*その他/)).toBeNull();
+  });
+});

@@ -234,10 +234,10 @@ export default function AnnualPanel({ datasets }: { datasets: Record<AnnualCompa
                     key={r.id}
                     type="button"
                     onClick={() => setSelectedSlugs(selectedSlugs.filter((slug) => slug !== r.slug))}
-                    aria-label={`${r.name}${data.label}を外す`}
+                    aria-label={`${r.name}${r.metricLabel ?? data.label}を外す`}
                   >
                     <Swatch row={r} />
-                    <span>{j + 1}. {r.name}</span>
+                    <span>{j + 1}. {r.name}{r.metricLabel ? <small>（{r.metricLabel}）</small> : null}</span>
                     <span aria-hidden="true">×</span>
                   </button>
                 ))}
@@ -253,6 +253,11 @@ export default function AnnualPanel({ datasets }: { datasets: Record<AnnualCompa
               baseYear={data.baseYear}
               metric={metric}
             />
+            {metric === "operatingIncome" && displayed.some((r) => r.slug === "hitachi") && (
+              <p className={s.excludedNote} role="note" aria-label="日立の指標注記">
+                <span aria-hidden="true">※ </span>日立製作所は会社公表の調整後営業利益を使用しています。他社の営業利益とは定義が異なります。
+              </p>
+            )}
             {excludedNote}
             <div className={s.bar}>
               <strong>{actual ? "参照年度の実績" : "基準期との比較"}</strong>
@@ -286,7 +291,7 @@ export default function AnnualPanel({ datasets }: { datasets: Record<AnnualCompa
                     return (
                       <tr key={r.id}>
                         <th scope="row" style={{ color: r.color }}>
-                          <Swatch row={r} /> {r.name}
+                          <Swatch row={r} /> {r.name}{r.metricLabel ? `（${r.metricLabel}）` : ""}
                         </th>
                         <td data-label="決算期">{p?.label?.endsWith("年3月期") ? `${p.year}年度` : p?.label ?? "—"}</td>
                         <td data-label={column}>
@@ -320,7 +325,7 @@ export default function AnnualPanel({ datasets }: { datasets: Record<AnnualCompa
                       <th scope="col">年度</th>
                       {displayed.map((r) => (
                         <th key={r.id} scope="col" style={{ color: r.color }}>
-                          {compact ? shortName(r.name) : r.name}
+                          {compact ? shortName(r.name) : r.name}{r.metricLabel ? `（${r.metricLabel}）` : ""}
                           <small> · {endMonth(r.points.at(-1)?.label)}</small>
                         </th>
                       ))}
@@ -349,7 +354,7 @@ export default function AnnualPanel({ datasets }: { datasets: Record<AnnualCompa
               <summary>各社の定義と出典</summary>
               {displayed.map((r) => (
                 <div key={r.id}>
-                  <p><strong>{r.name}</strong> — {r.note}</p>
+                  <p><strong>{r.name}{r.metricLabel ? `（${r.metricLabel}）` : ""}</strong> — {r.note}</p>
                   {r.reports.map(([label, url]) => (
                     <p key={r.id + url}><a href={url}>{r.name} {label}</a></p>
                   ))}
@@ -367,7 +372,9 @@ export default function AnnualPanel({ datasets }: { datasets: Record<AnnualCompa
           {metric === "personnel"
             ? "人件費は正の金額で表示し、上ほど金額が大きくなります。"
             : metric === "operatingIncome"
-              ? "営業利益は連結営業利益の実績で、営業損失はマイナスで表示します。"
+              ? displayed.some((r) => r.slug === "hitachi")
+                ? "営業利益は各社の連結営業利益の実績（日立製作所はグラフ下の注記参照）で、営業損失はマイナスで表示します。"
+                : "営業利益は連結営業利益の実績で、営業損失はマイナスで表示します。"
               : metric === "netIncomeAttributableToOwners"
                 ? "親会社帰属利益は親会社の所有者／株主に帰属する当期利益の実績で、帰属損失はマイナスで表示します。"
               : metric === "operatingExpenses"

@@ -269,3 +269,29 @@ it("adds ROIC, net profit margin, and net debt/EBITDA with hand-checked bases", 
     }
   }
 });
+
+it("日立の調整後営業利益を営業利益比較に1行だけ出す", () => {
+  const rows = comparison();
+  const hitachi = rows.filter((row) => row.id === "hitachi:operatingIncome");
+  expect(hitachi).toHaveLength(1);
+  const row = hitachi[0];
+  expect(row.label).toBe("調整後営業利益");
+  expect(row.base).toBe(188925);
+  expect(row.points[0]?.index).toBe(100);
+  expect(row.points.at(-1)?.value).toBe(333550);
+  expect(row.anchor).toBe("adjustedOperatingIncome-chart");
+  expect(row.sources.some((source) => source.url.includes("hitachi"))).toBe(true);
+  const without = comparison(companyPageEntries.filter((entry) => entry.slug !== "hitachi"));
+  expect(without.some((r) => r.id === "hitachi:operatingIncome")).toBe(false);
+  // 調整後値は共通営業利益依存の営業費用差額・ROICに漏れない。
+  for (const id of ["hitachi:operatingExpenses", "hitachi:roic"]) {
+    const leaked = rows.find((r) => r.id === id);
+    expect(leaked?.points.every((point) => point?.value == null) ?? true, id).toBe(true);
+    expect(leaked?.base ?? null, id).toBeNull();
+  }
+  // 他社の営業利益の基準値は日立追加で変わらない。
+  for (const slug of ["ntt", "rakuten", "kddi", "softbank", "nec", "fujitsu"]) {
+    expect(rows.find((r) => r.id === `${slug}:operatingIncome`)?.base, slug)
+      .toBe(without.find((r) => r.id === `${slug}:operatingIncome`)?.base);
+  }
+});

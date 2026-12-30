@@ -116,6 +116,29 @@ export function QuarterlyChart({
           />
         ) : null}
       </div>
+      {series.segmentOverview ? (
+        <details className={styles.ifrsNote}>
+          <summary>事業内容・主な構成企業</summary>
+          <p>事業内容　{series.segmentOverview.business}</p>
+          {series.segmentOverview.members.kind === "unconfirmed" ? (
+            <p>{series.segmentOverview.members.note}</p>
+          ) : (
+            <p>
+              {series.segmentOverview.members.kind === "divisions" ? "主な事業部門" : "主な構成企業"}　
+              {series.segmentOverview.members.items
+                .map((item) => (item.role ? `${item.name}（${item.role}）` : item.name))
+                .join("、")}
+            </p>
+          )}
+          {series.segmentOverview.scopeNote ? <p>{series.segmentOverview.scopeNote}</p> : null}
+          <p>{series.segmentOverview.periodLabel}時点</p>
+          {series.segmentOverview.sources.map((source) => (
+            <a key={source.url} href={source.url} target="_blank" rel="noopener noreferrer">
+              {source.label}
+            </a>
+          ))}
+        </details>
+      ) : null}
       {series.key === "ebitda" && (
         <details className={styles.ifrsNote}>
           <summary>EBITDAの定義</summary>

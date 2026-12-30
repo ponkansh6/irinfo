@@ -9,6 +9,9 @@ it("調整後営業利益を独立した公表系列として表示する", () =
   const adjusted = companyPageEntries.find((entry) => entry.slug === "hitachi")!.earnings.adjustedOperating?.series[0];
   expect(adjusted?.label).toBe("調整後営業利益");
   expect(adjusted?.points.find((point) => point.periodId === "fy2026-q2")?.value).toBe(348900);
+  expect(adjusted?.points).toHaveLength(10);
+  expect(adjusted?.points[0]?.periodId).toBe("fy2024-q1");
+  expect(adjusted?.points.at(-1)?.periodId).toBe("fy2026-q2");
 });
 
 it("日立の売上と帰属利益は累計で保持し、調整後営業利益を通常の営業利益に入れない", () => {

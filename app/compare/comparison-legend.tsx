@@ -4,6 +4,7 @@ import { Swatch } from "./chart";
 type LegendRow = {
   id: string;
   name: string;
+  metricLabel?: string;
   color: string;
   dash: string;
   marker: string;
@@ -18,7 +19,7 @@ export default function ComparisonLegend({ rows }: { rows: readonly LegendRow[] 
       {rows.map((r) => (
         <li key={r.id}>
           <Swatch row={r} />
-          <span>{shortName(r.name)}</span>
+          <span>{shortName(r.name)}{r.metricLabel ? `（${r.metricLabel}）` : ""}</span>
         </li>
       ))}
     </ul>

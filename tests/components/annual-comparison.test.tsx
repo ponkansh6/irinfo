@@ -442,14 +442,14 @@ it("長期の注釈は図の下", () => {
     expect(Boolean(img.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
     expect(Boolean(note.compareDocumentPosition(within(panel).getByLabelText("参照年度")) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
     const legend = within(panel).getByRole("list", { name: "グラフの凡例" });
-    expect(within(legend).getAllByRole("listitem").map((li) => li.textContent?.trim())).toEqual(["NTT", "KDDI", "ソフトバンク", "日本電気", "富士通"]);
+    expect(within(legend).getAllByRole("listitem").map((li) => li.textContent?.trim())).toEqual(["NTT", "KDDI", "ソフトバンク", "日立製作所（調整後営業利益）", "日本電気", "富士通"]);
     expect(within(legend).queryByRole("button")).toBeNull();
     fireEvent.click(within(region).getByRole("tab", { name: "実数比較" }));
     const note2 = within(panel).getByRole("note", { name: "比較対象の注記" });
     expect(note2).toHaveTextContent(/営業赤字があるため指数比較の対象外です/);
     expect(note2).not.toHaveTextContent(/実数比較で確認できます/);
     const legend4 = within(panel).getByRole("list", { name: "グラフの凡例" });
-    expect(within(legend4).getAllByRole("listitem").map((li) => li.textContent?.trim())).toEqual(["NTT", "楽天グループ", "KDDI", "ソフトバンク", "日本電気", "富士通"]);
+    expect(within(legend4).getAllByRole("listitem").map((li) => li.textContent?.trim())).toEqual(["NTT", "楽天グループ", "KDDI", "ソフトバンク", "日立製作所（調整後営業利益）", "日本電気", "富士通"]);
     fireEvent.click(within(region).getByRole("button", { name: "営業利益" }));
     fireEvent.click(within(within(region).getByRole("dialog", { name: "指標を選ぶ" })).getByRole("button", { name: /^親会社帰属利益/ }));
     const note3 = within(panel).getByRole("note", { name: "比較対象の注記" });
@@ -464,7 +464,7 @@ it("長期で対象外企業だけ選択時は空状態の下に理由を残す"
   render(<Compare />);
   fireEvent.click(screen.getByRole("radio", { name: "長期比較" }));
   fireEvent.click(annualMetric("営業利益"));
-  fireEvent.click(within(annualRegion()).getByText(/企業を選ぶ（6社）/));
+  fireEvent.click(within(annualRegion()).getByText(/企業を選ぶ（7社）/));
   fireEvent.click(within(annualRegion()).getByRole("button", { name: "全削除" }));
   fireEvent.change(within(annualRegion()).getByLabelText("企業名・証券コード"), { target: { value: "4755" } });
   fireEvent.click(within(annualRegion()).getByRole("checkbox", { name: /楽天/ }));
@@ -570,4 +570,30 @@ it("長期比較は同じ数値の目盛りとグリッドをデータ点と一�
     vi.useRealTimers();
     vi.unstubAllGlobals();
   }
+});
+
+it("長期でも日立の調整後営業利益を定義差注記付きで出し、外すと注記も消える", () => {
+  render(<Compare />);
+  fireEvent.click(screen.getByRole("radio", { name: "長期比較" }));
+  fireEvent.click(annualMetric("営業利益"));
+  const panel = within(annualRegion()).getByRole("tabpanel");
+  expect(within(panel).getByRole("note", { name: "日立の指標注記" })).toHaveTextContent(
+    "日立製作所は会社公表の調整後営業利益を使用しています。他社の営業利益とは定義が異なります。",
+  );
+  // 参照年度表・全期間表・定義と出典にも指標名が出る。
+  expect(within(panel).getAllByRole("rowheader", { name: /日立製作所（調整後営業利益）/ }).length).toBeGreaterThanOrEqual(1);
+  expect(within(panel).getAllByRole("columnheader", { name: /日立製作所（調整後営業利益）/ }).length).toBeGreaterThanOrEqual(1);
+  expect(within(panel).getAllByText(/株式会社日立製作所（調整後営業利益）/).length).toBeGreaterThan(0);
+  fireEvent.click(within(annualRegion()).getByText(/企業を選ぶ（\d+社）/));
+  fireEvent.click(within(annualRegion()).getByRole("checkbox", { name: /日立製作所/ }));
+  expect(within(panel).queryByRole("note", { name: "日立の指標注記" })).toBeNull();
+  expect(within(annualRegion()).queryByText(/日立製作所は会社公表の調整後営業利益を使用し/)).toBeNull();
+  fireEvent.click(within(annualRegion()).getByRole("checkbox", { name: /日立製作所/ }));
+  expect(within(panel).getByRole("note", { name: "日立の指標注記" })).toBeInTheDocument();
+  fireEvent.click(within(annualRegion()).getByRole("tab", { name: "指数比較" }));
+  expect(within(panel).getByRole("note", { name: "日立の指標注記" })).toBeInTheDocument();
+  fireEvent.change(within(panel).getByLabelText("参照年度"), { target: { value: "2015" } });
+  expect(within(panel).getAllByRole("rowheader", { name: /日立製作所（調整後営業利益）/ }).length).toBeGreaterThanOrEqual(1);
+  fireEvent.click(annualMetric("売上高・営業収益"));
+  expect(within(panel).queryByRole("note", { name: "日立の指標注記" })).toBeNull();
 });

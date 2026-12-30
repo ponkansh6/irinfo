@@ -563,7 +563,7 @@ it("スマホで0社でも指標変更と企業再選択ができる", () => {
     expect(within(region).getByText("比較する企業を選んでください。")).toBeInTheDocument();
     fireEvent.click(within(region).getByRole("button", { name: "企業を選ぶ（0社）" }));
     fireEvent.click(within(region).getByRole("button", { name: "全追加" }));
-    fireEvent.click(within(region).getByRole("button", { name: "完了（6社）" }));
+    fireEvent.click(within(region).getByRole("button", { name: "完了（7社）" }));
     expect(within(region).getByRole("img")).toHaveAccessibleName(/NTT株式会社営業利益/);
   } finally {
     vi.unstubAllGlobals();
@@ -651,4 +651,31 @@ it("比較の説明を初期状態で閉じ、企業・指標とグラフを操�
   expect(explanation).not.toBeVisible();
   expect(actual).toHaveAttribute("aria-selected", "true");
   expect(screen.getByRole("img")).toBeVisible();
+});
+
+it("日立の調整後営業利益を営業利益比較に定義差注記付きで出し、外すと注記も消える", () => {
+  render(<Compare />);
+  openCompanies();
+  fireEvent.click(maMetric("営業利益"));
+  fireEvent.click(within(maRegion()).getByRole("button", { name: "全追加" }));
+  const panel = within(maRegion()).getByRole("tabpanel");
+  expect(within(panel).getByRole("note", { name: "日立の指標注記" })).toHaveTextContent(
+    "日立製作所は会社公表の調整後営業利益を使用しています。他社の営業利益とは定義が異なります。",
+  );
+  expect(within(panel).getAllByRole("rowheader", { name: /日立製作所.*調整後営業利益/ }).length).toBeGreaterThanOrEqual(1);
+  fireEvent.click(within(panel).getByText("出典"));
+  expect(within(panel).getAllByRole("link", { name: /日立.*決算補足資料/ }).length).toBeGreaterThan(0);
+  expect(within(panel).getByRole("link", { name: /日立製作所.*調整後営業利益/ })).toHaveAttribute(
+    "href", "/companies/hitachi#adjustedOperatingIncome-chart",
+  );
+  fireEvent.click(within(maRegion()).getByRole("checkbox", { name: /日立製作所/ }));
+  expect(within(panel).queryByRole("note", { name: "日立の指標注記" })).toBeNull();
+  fireEvent.click(within(maRegion()).getByRole("checkbox", { name: /日立製作所/ }));
+  expect(within(panel).getByRole("note", { name: "日立の指標注記" })).toBeInTheDocument();
+  fireEvent.click(within(maRegion()).getByRole("tab", { name: "指数比較" }));
+  expect(within(panel).getByRole("note", { name: "日立の指標注記" })).toBeInTheDocument();
+  fireEvent.change(within(panel).getByLabelText("参照期"), { target: { value: "0" } });
+  expect(within(panel).getAllByText("188,925").length).toBeGreaterThan(0);
+  fireEvent.click(maMetric("売上高・営業収益"));
+  expect(within(panel).queryByRole("note", { name: "日立の指標注記" })).toBeNull();
 });

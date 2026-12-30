@@ -242,6 +242,7 @@ export function EarningsSummaryView({
             ...(adjustedOperating?.series.flatMap((series) => series.sources ?? []) ?? []),
             ...(ebitda?.series.flatMap((series) => series.sources ?? []) ?? []),
             ...segmentQuarterlySeries.flatMap((series) => series.sources ?? []),
+            ...segmentQuarterlySeries.flatMap((series) => series.segmentOverview?.sources ?? []),
             ...expenseQuarterlySeries.flatMap((series) => series.sources ?? []),
             ...earningsAdjustmentSources,
             ...capitalSources,

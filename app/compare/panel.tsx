@@ -194,6 +194,11 @@ export default function Panel({ rows }: { rows: Row[] }) {
       ))}
     </div>
   );
+  const hitachiNote = metricKey === "operatingIncome" && selected.some((r) => r.slug === "hitachi") && (
+    <p className={s.excludedNote} role="note" aria-label="日立の指標注記">
+      <span aria-hidden="true">※ </span>日立製作所は会社公表の調整後営業利益を使用しています。他社の営業利益とは定義が異なります。
+    </p>
+  );
   const excludedNote = actualOnly.length > 0 && (
     <p className={s.excludedNote} role="note" aria-label="比較対象の注記">
       <span aria-hidden="true">※ </span>
@@ -250,7 +255,7 @@ export default function Panel({ rows }: { rows: Row[] }) {
                     <Swatch row={r} />
                     <span>
                       {j + 1}. {r.name}
-                      <small>{r.label}</small>
+                      <small>{r.metricLabel ? `（${r.label}）` : r.label}</small>
                     </span>
                     <span aria-hidden="true">×</span>
                   </button>
@@ -265,6 +270,7 @@ export default function Panel({ rows }: { rows: Row[] }) {
               current={i}
               select={select}
             />
+            {hitachiNote}
             {excludedNote}
             <div className={s.bar}>
               <strong>基準期との比較</strong>

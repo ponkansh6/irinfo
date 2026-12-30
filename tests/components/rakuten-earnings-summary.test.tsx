@@ -34,7 +34,7 @@ describe("EarningsSummaryView（楽天）", () => {
       "売上収益",
       "営業利益",
       "親会社の所有者に帰属する四半期利益",
-      "セグメント別Non-GAAP営業利益",
+      "セグメント別Non-GAAP営業利益（セグメント売上収益合計の10%以上）",
       "インターネットサービス Non-GAAP営業利益",
       "フィンテック Non-GAAP営業利益",
       "モバイル Non-GAAP営業利益",
@@ -102,7 +102,7 @@ describe("EarningsSummaryView（楽天）", () => {
     const { container } = renderRakuten();
     const segmentHeading = screen.getByRole("heading", {
       level: 3,
-      name: "セグメント別Non-GAAP営業利益",
+      name: "セグメント別Non-GAAP営業利益（セグメント売上収益合計の10%以上）",
     });
     const segmentSection = segmentHeading.closest("section");
     expect(segmentSection).not.toBeNull();
@@ -141,13 +141,14 @@ describe("EarningsSummaryView（楽天）", () => {
     const { container } = renderCompany(ntt);
     const segmentHeading = screen.getByRole("heading", {
       level: 3,
-      name: "セグメント別営業利益",
+      name: "セグメント別営業利益（売上高10%以上）",
     });
     const segmentSection = segmentHeading.closest("section");
     expect(segmentSection).not.toBeNull();
 
-    expect(within(segmentSection as HTMLElement).queryByText(/公表済み/)).toBeNull();
-    expect(within(segmentSection as HTMLElement).queryByText("算出方法と補足")).toBeNull();
+    expect(within(segmentSection as HTMLElement).getByText("算出方法と補足")).toBeInTheDocument();
+    expect(segmentSection?.textContent).toContain("2026年度第2四半期累計");
+    expect(segmentSection?.textContent).toContain("連結営業収益の10%以上");
     const globalDetails = container.querySelector("details");
     expect(globalDetails?.querySelector("summary")).toHaveTextContent("対象期間と算出方法");
     expect(globalDetails).toHaveTextContent("Q1が累計値");
@@ -197,12 +198,12 @@ describe("EarningsSummaryView（楽天）", () => {
     expect(container.textContent).not.toContain("外部顧客合計");
   });
 
-  it("出典は楽天の短信と公式データシート12件に dedup され、取得日が表示される", () => {
+  it("出典は楽天の短信と公式データシートと事業概要出典13件に dedup され、取得日が表示される", () => {
     const { container } = renderRakuten();
     const sourceLists = screen.getAllByRole("list", { name: "出典" });
     expect(sourceLists).toHaveLength(1);
     const links = within(sourceLists[0]!).getAllByRole("link");
-    expect(links).toHaveLength(12);
+    expect(links).toHaveLength(13);
     for (const link of links) {
       expect(link.getAttribute("href")).toContain("corp.rakuten.co.jp");
     }

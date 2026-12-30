@@ -305,10 +305,14 @@ it("keeps real operatingIncome comparison excluding Rakuten with reason", () => 
 });
 
 it("全年度が欠測の企業は他社の指数基準年度を失わせない", () => {
-  const result = annualComparison("operatingIncome");
-  expect(result.baseYear).toBe(2015);
-  expect(result.rows.find((row) => row.slug === "ntt")?.points.find((point) => point.year === 2015)?.index).toBe(100);
-  expect(result.rows.some((row) => row.slug === "hitachi")).toBe(false);
+  const entries = syntheticEntries(2020, 4, {
+    a: { revenue: [100, 100], income: [50, 60], capex: [1, 1] },
+    n: { revenue: [100, 100], income: [null, null], capex: [1, 1] },
+  });
+  const result = annualComparison("operatingIncome", entries);
+  expect(result.baseYear).toBe(2019);
+  expect(result.rows.find((row) => row.slug === "a")?.points.find((point) => point.year === 2019)?.index).toBe(100);
+  expect(result.rows.some((row) => row.slug === "n")).toBe(false);
 });
 
 it("handles loss before base, recovery, all-excluded, all-null, and no-base cases", () => {

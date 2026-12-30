@@ -199,8 +199,21 @@ export type AnnualSeries = {
 
 export type AnnualPersonnel = AnnualSeries;
 
+export type SegmentOverview = {
+  periodId: string;
+  periodLabel: string;
+  business: string;
+  members:
+    | { kind: "companies"; items: readonly { name: string; role?: string }[] }
+    | { kind: "divisions"; items: readonly { name: string; role?: string }[] }
+    | { kind: "unconfirmed"; note: string };
+  scopeNote?: string;
+  sources: readonly [SourceRef, ...SourceRef[]];
+};
+
 export type QuarterlyChartSeries<PId extends string = string> = {
   annual?: AnnualPersonnel;
+  segmentOverview?: SegmentOverview;
   key: string;
   label: string;
   unit: "百万円";

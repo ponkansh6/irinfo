@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it } from "vitest";
 import CompanyPage, { generateStaticParams } from "@/app/companies/[slug]/page";
 
@@ -39,4 +39,33 @@ it.each([
   expect(hrefs.every((href) => href.includes(host))).toBe(true);
   // 人件費の四半期グラフは作らない（年額のみ）
   expect(screen.queryByRole("heading", { level: 3, name: "人件費" })).toBeNull();
+});
+
+it("日立は調整後営業利益グラフと10%以上の事業別利益だけを表示し、構成表は全区分を残す", async () => {
+  const { container } = render(await CompanyPage({ params: Promise.resolve({ slug: "hitachi" }) }));
+  const adjusted = container.querySelector("#adjustedOperatingIncome-chart")!;
+  expect(adjusted).toBeInTheDocument();
+  expect(adjusted.textContent).toContain("348,900");
+  fireEvent.click(within(adjusted as HTMLElement).getByRole("tab", { name: "4期MA" }));
+  expect(adjusted.textContent).toContain("333,550");
+  for (const key of ["digital", "energy", "mobility", "connective"]) {
+    expect(container.querySelector(`#hitachi-segment-${key}-chart`)).toBeInTheDocument();
+  }
+  expect(container.querySelector("#hitachi-segment-other-chart")).toBeNull();
+  expect(container.querySelector("#hitachi-segment-corporate-chart")).toBeNull();
+  expect(container.textContent).toContain("その他");
+  expect(container.textContent).toContain("全社及び消去");
+  expect(screen.getAllByText("事業内容・主な構成企業")).toHaveLength(4);
+  expect(screen.getByRole("heading", { level: 3, name: /セグメント別Adjusted EBITA（売上高10%以上）/ })).toBeInTheDocument();
+});
+
+it.each([
+  ["nec", ["itServices", "socialInfrastructure"], ["other", "adjustments"], 2],
+  ["fujitsu", ["services", "hardware"], ["ubiquitous", "corporate"], 2],
+])("%sは10%未満の事業グラフを出さず構成表に残す", async (slug, shown, hidden, overviews) => {
+  const { container } = render(await CompanyPage({ params: Promise.resolve({ slug }) }));
+  for (const key of shown as string[]) expect(container.querySelector(`#${slug}-segment-${key}-chart`)).toBeInTheDocument();
+  for (const key of hidden as string[]) expect(container.querySelector(`#${slug}-segment-${key}-chart`)).toBeNull();
+  expect(screen.getAllByText("事業内容・主な構成企業")).toHaveLength(overviews as number);
+  expect(container.querySelector("#segment-composition-heading")?.closest("section")?.textContent).toMatch(/その他|ユビキタス|消去/);
 });

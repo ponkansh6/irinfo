@@ -2,7 +2,8 @@ import { fujitsuFcf, hitachiFcf, kddiFcf, necFcf, nttFcf, rakutenFcf, softbankFc
 import { necExpenseQuarterlySeries, necExpenseQuarterlyMovingAverageSeries } from "./nec-expense-quarterly";
 import { fujitsuExpense, hitachiExpense } from "./new-company-expense-quarterly";
 import { fujitsuEarningsAdjustment, hitachiEarningsAdjustment, necEarningsAdjustment } from "./new-company-earnings-adjustment";
-import { hitachiAdjustedOperating } from "./hitachi-adjusted-operating";
+import { hitachiAdjustedOperating, hitachiAdjustedOperatingComparison } from "./hitachi-adjusted-operating";
+import { hitachiAdjustedOperatingAnnual } from "./hitachi-adjusted-annual";
 import { newCompanySummaries } from "./new-company-summaries";
 import { newCompanySegmentQuarterlySeries } from "./new-company-segment-quarterly";
 import { newCompanyPresentations } from "./new-company-presentation";
@@ -28,6 +29,7 @@ import type {
   QuarterlyMovingAverageSeries,
   QuarterlyChartMovingAverageSeries,
   QuarterlyChartSeries,
+  AnnualSeries,
   FcfMovingAveragePoint,
   NonGaapOperatingIncome,
 } from "@/lib/data/quarterly";
@@ -48,6 +50,8 @@ import {
   nttQuarterlyMovingAverageSources,
 } from "./ntt-quarterly";
 import { nttSegmentCompositionView } from "./ntt-segments";
+import { selectMajorSegmentSeries } from "@/lib/data/segment-quarterly-selection";
+import { segmentOverviews } from "./segment-overviews";
 import {
   nttSegmentQuarterlySeries,
   nttSegmentQuarterlyMovingAverageSeries,
@@ -187,6 +191,11 @@ export type CompanyPageEntry = {
   comparisonHistory?: () => {
     metrics: readonly QuarterlyMovingAverageSeries<string>[];
     cash: readonly FcfMovingAveragePoint<string>[];
+    adjustedOperatingIncome?: {
+      label: string;
+      movingAverage: QuarterlyChartMovingAverageSeries<string>;
+      sources: readonly SourceRef[];
+    };
   };
   slug: string;
   company: typeof nttCompany;
@@ -198,6 +207,7 @@ export type CompanyPageEntry = {
     annualFinancials: CompanyAnnualFinancials;
     quarterlySeries: readonly QuarterlySeries<string>[];
     adjustedOperating?: { series: readonly QuarterlyChartSeries<string>[]; movingAverageSeries: readonly QuarterlyChartMovingAverageSeries<string>[] };
+    adjustedOperatingAnnual?: AnnualSeries;
     ebitda: (typeof ebitdaSeries)[keyof typeof ebitdaSeries];
     nonGaapOperatingIncome?: NonGaapOperatingIncome;
     fcfSeries: FcfSeries<string>;
@@ -265,6 +275,51 @@ const newCompanyPersonnel = (slug: "hitachi" | "nec" | "fujitsu", chart: Quarter
   annual: personnelHistory[slug],
 });
 
+
+// 事業別利益は最新構成期の売上高10%以上の区分だけを表示する（構成比・表は全区分を保持）。
+const majorSegments = <
+  S extends { key: string; points: readonly { periodId: string; value: number | null }[] },
+  M extends { key: string; points: readonly { periodId: string; value: number | null }[] },
+>(
+  slug: string,
+  composition: SegmentCompositionView<string>,
+  keyMap: Readonly<Record<string, string>>,
+  standalone: readonly S[],
+  movingAverage: readonly M[],
+) =>
+  selectMajorSegmentSeries({
+    slug,
+    composition: {
+      periodId: composition.periods[1].periodId,
+      segments: composition.periods[1].segments,
+      totals: { revenue: composition.periods[1].totals.revenue },
+    },
+    keyMap,
+    standalone,
+    movingAverage,
+  });
+// 事業概要注釈は表示対象の単独系列コピーにだけ付け、対象期が最新構成期と一致しない原稿は失敗させる。
+const withSegmentOverviews = <S extends { key: string }>(
+  composition: SegmentCompositionView<string>,
+  standalone: readonly S[],
+): readonly (S & { segmentOverview: NonNullable<QuarterlyChartSeries<string>["segmentOverview"]> })[] => {
+  const current = composition.periods[1];
+  return standalone.map((series) => {
+    const overview = segmentOverviews[series.key];
+    if (!overview) throw new Error(`事業概要原稿がありません: ${series.key}`);
+    if (overview.periodId !== current.periodId || overview.periodLabel !== current.periodLabel) {
+      throw new Error(`事業概要の対象期が最新構成期と一致しません: ${series.key} ${overview.periodId} != ${current.periodId}`);
+    }
+    return { ...series, segmentOverview: overview };
+  });
+};
+const nttMajorSegments = majorSegments("ntt", nttSegmentCompositionView,
+  { ict: "totalIct", global: "globalSolutions", regional: "regionalCommunications", other: "other" },
+  nttSegmentQuarterlySeries, nttSegmentQuarterlyMovingAverageSeries);
+const rakutenMajorSegments = majorSegments("rakuten", rakutenSegmentCompositionView,
+  { internetService: "internetService", fintech: "fintech", mobile: "mobile" },
+  rakutenSegmentQuarterlySeries, rakutenSegmentQuarterlyMovingAverageSeries);
+
 export const companyPageEntries: readonly CompanyPageEntry[] = [
   {
     slug: nttCompany.slug,
@@ -282,8 +337,8 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       fcfSeries: getFreeCashFlowSeries(),
       companyFcf: nttFcf,
       quarterlyMovingAverageSeries: nttQuarterlyMovingAverageSeries,
-      segmentQuarterlySeries: nttSegmentQuarterlySeries,
-      segmentQuarterlyMovingAverageSeries: nttSegmentQuarterlyMovingAverageSeries,
+      segmentQuarterlySeries: withSegmentOverviews(nttSegmentCompositionView, nttMajorSegments.standalone),
+      segmentQuarterlyMovingAverageSeries: nttMajorSegments.movingAverage,
       expenseQuarterlySeries: withPersonnel(nttCostQuarterlySeries, personnelHistory.ntt),
       expenseQuarterlyMovingAverageSeries: nttCostQuarterlyMovingAverageSeries,
       earningsAdjustmentQuarterlySeries: [...nttEarningsAdjustmentQuarterlyData.quarterlySeries, ...nttAdjustedInterestSeries],
@@ -306,7 +361,9 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
         heading: "営業費用",
       },
       segmentQuarterlyContext: {
-        heading: "セグメント別営業利益",
+        heading: "セグメント別営業利益（売上高10%以上）",
+        methodology:
+          "対象は最新構成期（2026年度第2四半期累計）で連結営業収益の10%以上を占めるセグメントです。セグメント利益は営業利益で、Q1は累計値、Q2以降は累計値の差分から単独四半期値を算出しています。10%未満のその他は構成比にのみ表示します。",
       },
       fcfMovingAveragePoints: getFreeCashFlowMovingAverageSeries(),
       movingAverageSources: nttQuarterlyMovingAverageSources,
@@ -333,8 +390,8 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       fcfSeries: getRakutenFreeCashFlowSeries(),
       companyFcf: rakutenFcf,
       quarterlyMovingAverageSeries: rakutenQuarterlyMovingAverageSeries,
-      segmentQuarterlySeries: rakutenSegmentQuarterlySeries,
-      segmentQuarterlyMovingAverageSeries: rakutenSegmentQuarterlyMovingAverageSeries,
+      segmentQuarterlySeries: withSegmentOverviews(rakutenSegmentCompositionView, rakutenMajorSegments.standalone),
+      segmentQuarterlyMovingAverageSeries: rakutenMajorSegments.movingAverage,
       expenseQuarterlySeries: withPersonnel(rakutenExpenseQuarterlySeries, personnelHistory.rakuten),
       expenseQuarterlyMovingAverageSeries: rakutenExpenseQuarterlyMovingAverageSeries,
       earningsAdjustmentQuarterlySeries: [...rakutenEarningsAdjustmentQuarterlyData.quarterlySeries, ...rakutenAdjustedInterestSeries],
@@ -358,11 +415,11 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
         methodology: "費用は正の値で表示します。欠損を含む4期MAは表示しません。",
       },
       segmentQuarterlyContext: {
-        heading: "セグメント別Non-GAAP営業利益",
+        heading: "セグメント別Non-GAAP営業利益（セグメント売上収益合計の10%以上）",
         warning:
           "FY25はAI費用配賦を遡及修正しています。FY26のポイント事業の一部移管はFY25に反映されていないため、年度をまたぐ比較に注意してください。",
         methodology:
-          "公式データシートに記載された四半期単独値を使用しています。非IFRS指標のセグメント損益で、累計差分は行っていません。FY26Q3のインターネットサービスは丸めにより決算短信と1百万円差があり、データシート値を採用しています。",
+          "対象は最新構成期（2026年12月期第3四半期累計）で、内部取引等を含むセグメント売上収益合計の10%以上を占めるセグメントです（外部顧客売上高に対する比率ではありません）。公式データシートに記載された四半期単独値を使用しています。非IFRS指標のセグメント損益で、累計差分は行っていません。FY26Q3のインターネットサービスは丸めにより決算短信と1百万円差があり、データシート値を採用しています。",
       },
       fcfMovingAveragePoints: getRakutenFreeCashFlowMovingAverageSeries(),
       movingAverageSources: rakutenQuarterlyMovingAverageSources,
@@ -390,7 +447,7 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       fcfSeries: getKddiFreeCashFlowSeries(),
       companyFcf: kddiFcf,
       quarterlyMovingAverageSeries: kddiQuarterlyMovingAverageSeries,
-      segmentQuarterlySeries: kddiSegmentQuarterlySeries,
+      segmentQuarterlySeries: withSegmentOverviews(kddiSegmentCompositionView, kddiSegmentQuarterlySeries),
       segmentQuarterlyMovingAverageSeries: kddiSegmentQuarterlyMovingAverageSeries,
       expenseQuarterlySeries: [...kddiExpenseQuarterlySeries, kddiPersonnel],
       expenseQuarterlyMovingAverageSeries: kddiExpenseQuarterlyMovingAverageSeries,
@@ -450,7 +507,7 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       fcfSeries: getSoftbankFreeCashFlowSeries(),
       companyFcf: softbankFcf,
       quarterlyMovingAverageSeries: softbankQuarterlyMovingAverageSeries,
-      segmentQuarterlySeries: softbankSegmentQuarterlySeries,
+      segmentQuarterlySeries: withSegmentOverviews(softbankSegmentCompositionView, softbankSegmentQuarterlySeries),
       segmentQuarterlyMovingAverageSeries: softbankSegmentQuarterlyMovingAverageSeries,
       expenseQuarterlySeries: withPersonnel([...softbankExpenseQuarterlySeries, ...sbPersonnel.series], personnelHistory.softbank),
       expenseQuarterlyMovingAverageSeries: [...softbankExpenseQuarterlyMovingAverageSeries, ...sbPersonnel.movingAverageSeries],
@@ -500,6 +557,13 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
         ? { quarterly: nec.necQuarterlySeries, average: nec.necQuarterlyMovingAverageSeries, comparison: nec.necComparisonMovingAverageSeries, fcf: nec.necFcfSeries, fcfAverage: nec.necFcfMovingAverage, comparisonFcf: nec.necComparisonFcfMovingAverage, records: nec.necCumulativeRecords, annual: necAnnualFinancials, ebitda: necEbitda }
         : { quarterly: fujitsu.fujitsuQuarterlySeries, average: fujitsu.fujitsuQuarterlyMovingAverageSeries, comparison: fujitsu.fujitsuComparisonMovingAverageSeries, fcf: fujitsu.fujitsuFcfSeries, fcfAverage: fujitsu.fujitsuFcfMovingAverage, comparisonFcf: fujitsu.fujitsuComparisonFcfMovingAverage, records: fujitsu.fujitsuCumulativeRecords, annual: fujitsuAnnualFinancials, ebitda: fujitsuEbitda };
     const historySources = [...new Map(data.records.filter((record) => record.periodId.startsWith("fy2023-")).map(({ source }) => [source.url, source])).values()];
+    const segmentKeyMap: Record<string, string> = slug === "hitachi"
+      ? { digital: "digital", energy: "energy", mobility: "mobility", industry: "connective", other: "other", corporate: "corporate" }
+      : slug === "nec"
+        ? { itServices: "itServices", socialInfrastructure: "socialInfrastructure", other: "other", corporate: "adjustments" }
+        : { services: "services", hardware: "hardware", ubiquitous: "ubiquitous", corporate: "corporate" };
+    const major = majorSegments(slug, newCompanySegmentViews[slug], segmentKeyMap,
+      newCompanySegmentQuarterlySeries[slug].series, newCompanySegmentQuarterlySeries[slug].movingAverageSeries);
     const companyFcf: CompanyFcf = slug === "hitachi" ? hitachiFcf : slug === "nec" ? necFcf : fujitsuFcf;
     const balanceRecords = slug === "hitachi" ? hitachiRatioBalances : slug === "nec" ? necRatioBalances : fujitsuRatioBalances;
     const balanceNote = slug === "hitachi" ? "連結財政状態計算書の短期借入金・償還期長期債務・長期債務の合計。その他の金融負債に含まれるリース負債は含みません。" : slug === "nec" ? "連結財政状態計算書の社債・借入金とリース負債の流動・非流動の合計。" : "連結財政状態計算書の借入金及びリース負債の流動・非流動の合計。2026年3月期末は企業結合の暫定会計確定を反映しています。";
@@ -509,14 +573,34 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
     return {
       slug, fiscalStart: 4, company, period: summary.period, summary,
       presentation: newCompanyPresentations[slug].presentation, comparison: newCompanyPresentations[slug].comparison,
-      comparisonHistory: () => ({ metrics: data.comparison, cash: data.comparisonFcf }),
-      earnings: { annualFinancials: data.annual, quarterlySeries: data.quarterly, adjustedOperating: slug === "hitachi" ? hitachiAdjustedOperating : undefined, ebitda: data.ebitda,
-        segmentQuarterlySeries: newCompanySegmentQuarterlySeries[slug].series,
-        segmentQuarterlyMovingAverageSeries: newCompanySegmentQuarterlySeries[slug].movingAverageSeries,
+      comparisonHistory: () => ({
+        metrics: data.comparison,
+        cash: data.comparisonFcf,
+        ...(slug === "hitachi"
+          ? {
+              adjustedOperatingIncome: {
+                label: hitachiAdjustedOperatingComparison.movingAverageSeries[0].label,
+                movingAverage: hitachiAdjustedOperatingComparison.movingAverageSeries[0],
+                sources: hitachiAdjustedOperatingComparison.series[0].sources ?? [],
+              },
+            }
+          : {}),
+      }),
+      earnings: { annualFinancials: data.annual, quarterlySeries: data.quarterly, adjustedOperating: slug === "hitachi" ? hitachiAdjustedOperating : undefined, adjustedOperatingAnnual: slug === "hitachi" ? hitachiAdjustedOperatingAnnual : undefined, ebitda: data.ebitda,
+        segmentQuarterlySeries: withSegmentOverviews(newCompanySegmentViews[slug], major.standalone),
+        segmentQuarterlyMovingAverageSeries: major.movingAverage,
         segmentQuarterlyContext: {
-          heading: "セグメント別の四半期利益",
+          heading: slug === "hitachi"
+            ? "セグメント別Adjusted EBITA（売上高10%以上）"
+            : slug === "nec"
+              ? "セグメント別調整後・Non-GAAP営業利益（売上高10%以上）"
+              : "セグメント別調整後営業利益（売上高10%以上）",
           warning: slug === "nec" ? "NECはFY24・FY25が調整後営業利益、FY26がNon-GAAP営業利益です。指標定義が異なるため、境界をまたぐ4期MAは表示しません。" : slug === "hitachi" ? "日立のデジタルシステム＆サービス等は2026年度期首の事業移管で範囲が変わるため、2024年度との境界をまたぐ4期MAは表示しません。" : undefined,
-          methodology: slug === "hitachi" ? "会社公表のAdjusted EBITAを2024年度Q1〜2026年度Q2で表示。" : slug === "nec" ? "FY24・FY25の調整後営業利益（新セグメント組替値）とFY26のNon-GAAP営業利益を資料記載値どおり表示。" : "継続事業の調整後営業利益を2024年度Q1〜2026年度Q2で表示。",
+          methodology: slug === "hitachi"
+            ? "対象は最新構成期（2026年度第2四半期累計）で連結売上収益の10%以上を占めるセグメントです。会社公表のAdjusted EBITAを2024年度Q1〜2026年度Q2で表示し、10%未満のその他・全社及び消去は構成比にのみ表示します。"
+            : slug === "nec"
+              ? "対象は最新構成期（2026年度第2四半期累計）で連結売上収益の10%以上を占めるセグメントです。FY24・FY25の調整後営業利益（新セグメント組替値）とFY26のNon-GAAP営業利益を資料記載値どおり表示し、10%未満のその他・調整額は構成比にのみ表示します。"
+              : "対象は最新構成期（2026年度第2四半期累計）で連結売上収益の10%以上を占めるセグメントです。継続事業の調整後営業利益を2024年度Q1〜2026年度Q2で表示し、10%未満のユビキタスソリューション・消去・全社は構成比にのみ表示します。",
         },
         expenseQuarterlySeries: slug === "nec"
           ? [...necExpenseQuarterlySeries, newCompanyPersonnel(slug, necExpenseQuarterlySeries[0].chart)]

@@ -22,6 +22,7 @@ export type AnnualRow = {
   id: string;
   slug: string;
   name: string;
+  metricLabel?: string;
   ticker?: string;
   note: string;
   reports: [string, string][];
@@ -38,6 +39,7 @@ export type AnnualComparisonDetail = AnnualComparison & {
 
 type AnnualSource = {
   entry: CompanyPageEntry;
+  metricLabel?: string;
   note: string;
   reports: [string, string][];
   reportDetails?: AnnualSeries["reportDetails"];
@@ -46,6 +48,10 @@ type AnnualSource = {
 
 function findAnnual(metric: AnnualMetricKey, entry: CompanyPageEntry): AnnualSeries | undefined {
   if (metric === "personnel") return personnelAnnual(entry.earnings.expenseQuarterlySeries);
+  // 日立の営業利益比較だけ会社公表の調整後営業利益の専用系列を使う（共通指標は欠測のまま）。
+  if (metric === "operatingIncome" && entry.earnings.adjustedOperatingAnnual) {
+    return entry.earnings.adjustedOperatingAnnual;
+  }
   return entry.earnings.annualFinancials[metric];
 }
 
@@ -138,6 +144,9 @@ export function annualComparison(
     }
     sources.push({
       entry,
+      ...(metric === "operatingIncome" && entry.earnings.adjustedOperatingAnnual
+        ? { metricLabel: "調整後営業利益" }
+        : {}),
       note: annual.note,
       reports: annual.reports,
       reportDetails: annual.reportDetails,
@@ -216,6 +225,7 @@ export function annualComparison(
       id: `${source.entry.slug}:${metric}:annual`,
       slug: source.entry.slug,
       name: source.entry.company.name,
+      ...(source.metricLabel ? { metricLabel: source.metricLabel } : {}),
       ticker: source.entry.company.ticker,
       note: source.note,
       reports: source.reports,

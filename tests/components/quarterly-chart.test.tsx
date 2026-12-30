@@ -11,6 +11,7 @@ import {
   nttQuarterlySeries,
 } from "@/lib/data/companies/ntt-quarterly";
 import { QUARTER_FIXTURES, QUARTER_LABELS } from "../fixtures/quarterly";
+import { companyPageEntries } from "@/lib/data/companies/company-registry";
 
 const revenue = nttQuarterlySeries[0]!;
 const scaledMovingAverage = nttQuarterlyMovingAverageSeries.find(
@@ -365,5 +366,40 @@ describe("QuarterlyChart", () => {
     expect(formatCompactTick(200_000)).toBe("2,000億");
     expect(formatCompactTick(600_000)).toBe("6,000億");
     expect(formatCompactTick(-5)).toBe("-0.05億");
+  });
+});
+
+describe("事業概要注釈", () => {
+  it("初期は閉じ、開くと事業内容・構成企業・対象期・出典が読め、4期MA切替でも開いたまま", () => {
+    const hitachi = companyPageEntries.find((entry) => entry.slug === "hitachi")!;
+    const series = hitachi.earnings.segmentQuarterlySeries!.find(
+      (item) => item.key === "hitachi-segment-connective",
+    )!;
+    const moving = hitachi.earnings.segmentQuarterlyMovingAverageSeries!.find(
+      (item) => item.key === series.key,
+    )!.points;
+    const { container } = render(
+      <QuarterlyChart series={series} movingAveragePoints={moving} includeMethodology={false} />,
+    );
+    const summary = screen.getByText("事業内容・主な構成企業");
+    const details = summary.closest("details")!;
+    expect(details.open).toBe(false);
+    fireEvent.click(summary);
+    expect(details.open).toBe(true);
+    expect(within(details).getByText(/半導体製造装置/)).toBeTruthy();
+    expect(within(details).getByText(/株式会社日立ハイテク/)).toBeTruthy();
+    expect(within(details).getByText(/2026年度 第2四半期（中間期累計）時点/)).toBeTruthy();
+    expect(within(details).getAllByRole("link").length).toBeGreaterThanOrEqual(1);
+    fireEvent.click(screen.getByRole("tab", { name: "4期MA" }));
+    expect(details.open).toBe(true);
+    expect(within(details).getByText(/株式会社日立ハイテク/)).toBeTruthy();
+    fireEvent.click(summary);
+    expect(details.open).toBe(false);
+    expect(container.querySelectorAll("details")).toHaveLength(1);
+  });
+
+  it("事業概要のない系列には注釈を出さない", () => {
+    render(<QuarterlyChart series={revenue} movingAveragePoints={scaledMovingAverage} />);
+    expect(screen.queryByText("事業内容・主な構成企業")).toBeNull();
   });
 });

@@ -39,6 +39,9 @@ export function comparison(entries = companyPageEntries) {
           slug,
           anchor,
           name: company.name,
+          ...(key === "operatingIncome" && label !== metrics[key]
+            ? { metricLabel: label }
+            : {}),
           ticker: company.ticker,
           key,
           metric: metrics[key],
@@ -47,7 +50,7 @@ export function comparison(entries = companyPageEntries) {
             points,
             fiscalStart,
             key === "operatingIncome" || key === "netIncomeAttributableToOwners" || key === "roic" || key === "netProfitMargin"
-              ? { excludeIfNegativeInPeriod: true, metricLabel: metrics[key] }
+              ? { excludeIfNegativeInPeriod: true, metricLabel: label }
               : undefined,
           ),
           sources: [
@@ -82,6 +85,20 @@ export function comparison(entries = companyPageEntries) {
       );
       const revenue = averages.find((s) => s.key === "operatingRevenue");
       const income = averages.find((s) => s.key === "operatingIncome");
+      // 日立は共通営業利益が欠測のため、会社公表の調整後営業利益を比較専用に行へ出す。
+      // 共通指標の探索（営業費用差額・ROIC等）には入力しない。
+      const adjusted = history?.adjustedOperatingIncome;
+      if (adjusted && !income) {
+        rows.push(
+          row(
+            "operatingIncome",
+            adjusted.label,
+            adjusted.movingAverage.points,
+            adjusted.sources,
+            "adjustedOperatingIncome-chart",
+          ),
+        );
+      }
       if (revenue && income) {
         const profits = new Map(income.points.map((p) => [p.periodId, p.value]));
         rows.push(
