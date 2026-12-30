@@ -219,6 +219,11 @@ export type FcfMovingAveragePoint<PId extends string = QuarterPeriodId> = {
   capitalExpenditures: number | null;
 };
 
+/** 全点欠測の系列は描画・目次の対象にしない（0は有効値）。 */
+export function hasValidQuarterlyPoints(series: { points: readonly { value: number | null }[] }): boolean {
+  return series.points.some(({ value }) => value !== null && Number.isFinite(value));
+}
+
 export type QuarterlyEarningsAdjustmentRecord<PId extends string = string> = {
   periodId: PId;
   cumulativeFinanceNet: number;

@@ -333,3 +333,28 @@ describe("費用の上向き表示", () => {
     expect(adjustment[0]?.points[0]?.value).toBe(-20);
   });
 });
+
+describe("全欠測系列と系列別出典", () => {
+  it("全点欠測の営業費用系列は描画せず、第2系列だけの出典も一覧に残す", () => {
+    const base = nttEntry.earnings.expenseQuarterlySeries![0]!;
+    const valid = { ...base, key: "valid-expense", label: "有効費用",
+      sources: [{ label: "第1系列資料", url: "https://example.com/first", retrievedAt: "2026-12-30", docType: "その他" as const }] };
+    const missing = { ...base, key: "missing-expense", label: "全欠測費用",
+      points: base.points.map((point) => ({ ...point, value: null })) };
+    const second = { ...base, key: "second-expense", label: "第2費用",
+      sources: [{ label: "第2系列資料", url: "https://example.com/second", retrievedAt: "2026-12-30", docType: "その他" as const }] };
+    render(
+      <EarningsSummaryView
+        summary={nttEarningsSummary}
+        quarterlySeries={nttEntry.earnings.quarterlySeries}
+        fcfSeries={nttEntry.earnings.fcfSeries}
+        segmentComposition={nttEntry.earnings.segmentComposition}
+        description={nttEntry.earnings.description}
+        expenseQuarterlySeries={[valid, missing, second]}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "有効費用" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "全欠測費用" })).toBeNull();
+    expect(screen.getByRole("link", { name: /第2系列資料/ })).toHaveAttribute("href", "https://example.com/second");
+  });
+});

@@ -4,7 +4,7 @@ import { annualPersonnelComparison } from "@/lib/data/annual-comparison";
 it("maps real personnel data into fiscal-start years with labels and values", () => {
   const result = annualPersonnelComparison();
   expect(result.years).toEqual([2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]);
-  expect(result.rows.map((r) => r.slug)).toEqual(["ntt", "rakuten", "kddi", "softbank"]);
+  expect(result.rows.map((r) => r.slug)).toEqual(["ntt", "rakuten", "kddi", "softbank", "hitachi", "nec", "fujitsu"]);
 
   const bySlug = new Map(result.rows.map((r) => [r.slug, r]));
   const ntt = bySlug.get("ntt")!;

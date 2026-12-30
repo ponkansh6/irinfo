@@ -5,37 +5,53 @@ import { newCompanySegmentQuarterlySeries } from "@/lib/data/companies/new-compa
 function seriesFor(company: "hitachi" | "nec" | "fujitsu", suffix: string) {
   return newCompanySegmentQuarterlySeries[company].series.find(({ key }) => key.endsWith(suffix))!;
 }
-
 function averageFor(company: "hitachi" | "nec" | "fujitsu", suffix: string) {
   return newCompanySegmentQuarterlySeries[company].movingAverageSeries.find(({ key }) => key.endsWith(suffix))!;
 }
+const at = (points: readonly { periodId: string; value: number | null }[], periodId: string) =>
+  points.find((point) => point.periodId === periodId)?.value;
 
-it("日立のAdjusted EBITA四半期系列を円単位と出典付きで表示範囲へ変換する", () => {
+it("日立のAdjusted EBITAはFY24へ延長し、範囲変更をまたぐMAは欠測にする", () => {
   const digital = seriesFor("hitachi", "digital");
-  expect(digital.points).toHaveLength(6);
-  expect(digital.points[0]).toMatchObject({ periodId: "fy2025-q1", value: 71_400, unit: "百万円" });
-  expect(digital.points[5]).toMatchObject({ periodId: "fy2026-q2", value: 125_900 });
-  expect(digital.sources?.[0].url).toContain("2026_2Qsup.xlsx");
-  expect(averageFor("hitachi", "digital").points[2].value).toBeNull();
-  expect(averageFor("hitachi", "digital").points[3].value).toBe(119_225);
+  expect(digital.points).toHaveLength(10);
+  expect(at(digital.points, "fy2024-q1")).toBe(78_700);
+  expect(at(digital.points, "fy2025-q1")).toBe(71_400);
+  expect(at(digital.points, "fy2026-q2")).toBe(125_900);
+  expect(digital.sources?.some(({ url }) => url.includes("2026_2Qsup.xlsx"))).toBe(true);
+  const average = averageFor("hitachi", "digital");
+  // FY24内（旧範囲）のMAは計算し、FY25（組替後範囲）との境界をまたぐ窓は欠測
+  expect(at(average.points, "fy2024-q4")).toBe((78_700 + 90_400 + 95_700 + 129_200) / 4);
+  expect(at(average.points, "fy2025-q1")).toBeNull();
+  expect(at(average.points, "fy2025-q3")).toBeNull();
+  expect(at(average.points, "fy2025-q4")).toBe(119_225);
+  // 範囲変更のないエナジーは境界をまたいでもMAを計算する
+  expect(at(averageFor("hitachi", "energy").points, "fy2025-q1")).toBe((44_200 + 67_900 + 75_900 + 78_400) / 4);
 });
 
-it("NECの指標定義変更をまたぐ4期MAは混在させずに欠測にする", () => {
+it("NECはFY24組替値を追加し、定義変更をまたぐ4期MAは欠測にする", () => {
   const itServices = seriesFor("nec", "itServices");
-  expect(itServices.points[1]).toMatchObject({ periodId: "fy2025-q2", value: 78_900 });
-  expect(itServices.points[3]).toMatchObject({ periodId: "fy2025-q4", value: 141_000 });
-  expect(itServices.points[4]).toMatchObject({ periodId: "fy2026-q1", value: 57_800 });
+  expect(itServices.points).toHaveLength(10);
+  expect(at(itServices.points, "fy2024-q1")).toBe(11_600);
+  // FY25-Q2単独78,900を再差分しない
+  expect(at(itServices.points, "fy2025-q2")).toBe(78_900);
+  expect(at(itServices.points, "fy2026-q1")).toBe(57_800);
   const average = averageFor("nec", "itServices");
-  expect(average.points[3].value).toBe(84_175);
-  expect(average.points[4].value).toBeNull();
+  expect(at(average.points, "fy2024-q4")).toBe((11_600 + 44_600 + 62_700 + 132_900) / 4);
+  expect(at(average.points, "fy2025-q4")).toBe(84_175);
+  expect(at(average.points, "fy2026-q1")).toBeNull();
+  expect(at(average.points, "fy2026-q2")).toBeNull();
   expect(itServices.note).toContain("会社の利益指標が変わった");
 });
 
-it("富士通の四半期別セグメント利益は決算概要の億円値を換算して接続する", () => {
+it("富士通はFY24単独値を追加し、最新6期の値を変えない", () => {
   const hardware = seriesFor("fujitsu", "hardware");
-  expect(hardware.points[5]).toMatchObject({ periodId: "fy2026-q2", value: 8_200 });
-  expect(hardware.sources?.[0].url).toContain("2026Q2-Financial-Summary-ja.pdf");
-  expect(averageFor("fujitsu", "hardware").points[3].value).toBe(16_700);
+  expect(hardware.points).toHaveLength(10);
+  expect(at(hardware.points, "fy2024-q1")).toBe(-3_600);
+  expect(at(hardware.points, "fy2025-q3")).toBe(24_500);
+  expect(at(hardware.points, "fy2026-q2")).toBe(8_200);
+  expect(hardware.sources?.some(({ url }) => url.includes("2026Q2-Financial-Summary-ja.pdf"))).toBe(true);
+  expect(at(averageFor("fujitsu", "hardware").points, "fy2025-q4")).toBe(16_700);
+  expect(at(averageFor("fujitsu", "services").points, "fy2024-q4")).toBe((34_900 + 53_700 + 72_800 + 128_400) / 4);
 });
 
 it("3社の詳細ページエントリにセグメント四半期系列を接続する", () => {
@@ -43,5 +59,6 @@ it("3社の詳細ページエントリにセグメント四半期系列を接続
     const entry = companyPageEntries.find((item) => item.slug === slug)!;
     expect(entry.earnings.segmentQuarterlySeries?.length).toBeGreaterThan(0);
     expect(entry.earnings.segmentQuarterlyMovingAverageSeries?.length).toBe(entry.earnings.segmentQuarterlySeries?.length);
+    expect(entry.earnings.segmentQuarterlySeries?.[0]?.chart.rangeLabel).toBe("2024年度Q1〜2026年度Q2");
   }
 });

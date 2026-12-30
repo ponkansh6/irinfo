@@ -1,5 +1,7 @@
 import { fujitsuFcf, hitachiFcf, kddiFcf, necFcf, nttFcf, rakutenFcf, softbankFcf, type CompanyFcf } from "./company-fcf";
 import { necExpenseQuarterlySeries, necExpenseQuarterlyMovingAverageSeries } from "./nec-expense-quarterly";
+import { fujitsuExpense, hitachiExpense } from "./new-company-expense-quarterly";
+import { fujitsuEarningsAdjustment, hitachiEarningsAdjustment, necEarningsAdjustment } from "./new-company-earnings-adjustment";
 import { hitachiAdjustedOperating } from "./hitachi-adjusted-operating";
 import { newCompanySummaries } from "./new-company-summaries";
 import { newCompanySegmentQuarterlySeries } from "./new-company-segment-quarterly";
@@ -252,6 +254,17 @@ const kddiPersonnel: QuarterlyChartSeries = {
   annual: personnelHistory.kddi,
 };
 
+const newCompanyPersonnel = (slug: "hitachi" | "nec" | "fujitsu", chart: QuarterlyChartSeries["chart"]): QuarterlyChartSeries => ({
+  key: `${slug}-expense-personnel`,
+  label: "人件費",
+  points: [],
+  unit: "百万円",
+  chart,
+  latestNote: "",
+  note: personnelHistory[slug].note,
+  annual: personnelHistory[slug],
+});
+
 export const companyPageEntries: readonly CompanyPageEntry[] = [
   {
     slug: nttCompany.slug,
@@ -502,11 +515,35 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
         segmentQuarterlyMovingAverageSeries: newCompanySegmentQuarterlySeries[slug].movingAverageSeries,
         segmentQuarterlyContext: {
           heading: "セグメント別の四半期利益",
-          warning: slug === "nec" ? "NECはFY25が調整後営業利益、FY26がNon-GAAP営業利益です。指標定義が異なるため4期MAはFY25 Q4までに限ります。" : undefined,
-          methodology: slug === "hitachi" ? "会社公表のAdjusted EBITAを表示。" : slug === "nec" ? "FY25の調整後営業利益とFY26のNon-GAAP営業利益を資料記載値どおり表示。" : "継続事業の調整後営業利益を表示。",
+          warning: slug === "nec" ? "NECはFY24・FY25が調整後営業利益、FY26がNon-GAAP営業利益です。指標定義が異なるため、境界をまたぐ4期MAは表示しません。" : slug === "hitachi" ? "日立のデジタルシステム＆サービス等は2026年度期首の事業移管で範囲が変わるため、2024年度との境界をまたぐ4期MAは表示しません。" : undefined,
+          methodology: slug === "hitachi" ? "会社公表のAdjusted EBITAを2024年度Q1〜2026年度Q2で表示。" : slug === "nec" ? "FY24・FY25の調整後営業利益（新セグメント組替値）とFY26のNon-GAAP営業利益を資料記載値どおり表示。" : "継続事業の調整後営業利益を2024年度Q1〜2026年度Q2で表示。",
         },
-        expenseQuarterlySeries: slug === "nec" ? necExpenseQuarterlySeries : undefined,
-        expenseQuarterlyMovingAverageSeries: slug === "nec" ? necExpenseQuarterlyMovingAverageSeries : undefined,
+        expenseQuarterlySeries: slug === "nec"
+          ? [...necExpenseQuarterlySeries, newCompanyPersonnel(slug, necExpenseQuarterlySeries[0].chart)]
+          : slug === "hitachi"
+            ? [...hitachiExpense.series, newCompanyPersonnel(slug, hitachiExpense.series[0].chart)]
+            : [...fujitsuExpense.series, newCompanyPersonnel(slug, fujitsuExpense.series[0].chart)],
+        expenseQuarterlyMovingAverageSeries: slug === "nec" ? necExpenseQuarterlyMovingAverageSeries : slug === "hitachi" ? hitachiExpense.movingAverageSeries : fujitsuExpense.movingAverageSeries,
+        expenseQuarterlyContext: {
+          heading: "営業費用",
+          methodology: slug === "hitachi"
+            ? "売上原価と販売費及び一般管理費は連結損益計算書の独立開示値で、費用として正の値で表示します。Q1は累計値、Q2以降は累計値の差分です。共通営業利益は開示されていないため表示しません。人件費は年額のみで年間指標に表示します。"
+            : slug === "fujitsu"
+              ? "継続事業の売上原価と販売費及び一般管理費を費用として正の値で表示します。Q1は累計値、Q2以降は累計値の差分です。2023年度Q1〜Q3は継続事業の内訳が開示されていないため、4期MAは2024年度Q4から表示します。人件費は年額のみで年間指標に表示します。"
+              : "売上原価（売上収益−売上総利益）と販売費及び一般管理費を費用として正の値で表示します。Q1は累計値、Q2以降は累計値の差分です。人件費は年額のみで年間指標に表示します。",
+        },
+        earningsAdjustmentQuarterlySeries: (slug === "hitachi" ? hitachiEarningsAdjustment : slug === "nec" ? necEarningsAdjustment : fujitsuEarningsAdjustment).quarterlySeries,
+        earningsAdjustmentQuarterlyMovingAverageSeries: (slug === "hitachi" ? hitachiEarningsAdjustment : slug === "nec" ? necEarningsAdjustment : fujitsuEarningsAdjustment).movingAverageSeries,
+        earningsAdjustmentSources: (slug === "hitachi" ? hitachiEarningsAdjustment : slug === "nec" ? necEarningsAdjustment : fujitsuEarningsAdjustment).sources,
+        earningsAdjustmentQuarterlyContext: {
+          heading: "純金融費用・法人税等の四半期推移",
+          warning: slug === "hitachi" ? "利息込みの純額です。持分法損益と非支配持分は含みません。" : "持分法損益と非支配持分は含みません。",
+          methodology: slug === "hitachi"
+            ? "純金融費用は金融費用と支払利息の合計から金融収益と受取利息の合計を引いた値で、費用超過を正、収益超過を負とし、法人税等は費用を正、戻入を負として表示します。日立は短信で利息を別掲するため、他社と揃えて利息込みで算出します。Q1は累計値、Q2以降は累計値の差分です。持分法損益と非支配持分は含みません。"
+            : slug === "fujitsu"
+              ? "継続事業の純金融費用（金融費用−金融収益）は費用超過を正、収益超過を負とし、法人税等は費用を正、戻入を負として表示します。Q1は累計値、Q2以降は累計値の差分です。2023年度Q1〜Q3は継続事業の内訳が開示されていないため、4期MAは2024年度Q4から表示します。持分法損益と非支配持分は含みません。"
+              : "純金融費用（金融費用−金融収益）は費用超過を正、収益超過を負とし、法人税等は費用を正、戻入を負として表示します。Q1は累計値、Q2以降は累計値の差分です。持分法損益と非支配持分は含みません。",
+        },
         fcfSeries: data.fcf, companyFcf, quarterlyMovingAverageSeries: data.average, fcfMovingAveragePoints: data.fcfAverage,
         capitalQuarterlySeries: capital?.series, capitalSources: capital?.sources,
         capitalContext: capital ? { heading: "投下資本の内訳", warning: "いずれも四半期末の連結残高です。", methodology: balanceNote } : undefined,

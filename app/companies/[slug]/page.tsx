@@ -8,6 +8,7 @@ import { EarningsSnapshot } from "@/components/earnings-summary/earnings-snapsho
 import { AnnualMetrics } from "@/components/earnings-summary/annual-metrics";
 import { availableAnnualMetrics, personnelAnnual } from "@/lib/data/annual-selector";
 import { companyPageEntries } from "@/lib/data/companies/company-registry";
+import { hasValidQuarterlyPoints } from "@/lib/data/quarterly";
 
 type CompanyPageProps = {
   params: Promise<{ slug: string }>;
@@ -51,20 +52,20 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
   const sectionNavItems = [
     { id: "earnings-snapshot-heading", label: "業績概要" },
     { id: "earnings-summary-heading", label: "業績グラフ" },
-    ...(entry.earnings.segmentQuarterlySeries?.length && entry.earnings.segmentQuarterlyContext
+    ...(entry.earnings.segmentQuarterlySeries?.some(hasValidQuarterlyPoints) && entry.earnings.segmentQuarterlyContext
       ? [{ id: "segment-quarterly-heading", label: "事業別利益" }]
       : []),
     ...(entry.earnings.segmentComposition.periods.length > 0
       ? [{ id: "segment-composition-heading", label: "構成比" }]
       : []),
-    ...(expenseQuarterlySeries?.some((item) => item.points.length)
+    ...(expenseQuarterlySeries?.some(hasValidQuarterlyPoints)
       ? [{ id: "expense-quarterly-heading", label: "営業費用" }]
       : []),
-    ...(entry.earnings.earningsAdjustmentQuarterlySeries?.length
+    ...(entry.earnings.earningsAdjustmentQuarterlySeries?.some(hasValidQuarterlyPoints)
       ? [{ id: "earnings-adjustment-quarterly-heading", label: "金融・税" }]
       : []),
     { id: "profit-waterfall-operating-chart", label: "利益要因" },
-    ...(entry.earnings.capitalQuarterlySeries?.length
+    ...(entry.earnings.capitalQuarterlySeries?.some(hasValidQuarterlyPoints)
       ? [{ id: "capital-quarterly-heading", label: "投下資本" }]
       : []),
     { id: "free-cash-flow-chart", label: "FCF" },

@@ -8,16 +8,18 @@ function annual(
   amounts: (number | null)[],
   note: string,
   reports: [string, string][],
+  options: { retrievedAt?: string; tableName?: string } = {},
 ): AnnualPersonnel {
+  const retrievedAt = options.retrievedAt ?? RETRIEVED_AT;
   const reportDetails: AnnualReportDetail[] = reports.map(([label, url]) => ({
     label,
     url,
-    retrievedAt: RETRIEVED_AT,
+    retrievedAt,
     periods: label,
-    tableName: "連結損益計算書",
+    tableName: options.tableName ?? "連結損益計算書",
   }));
   return {
-    note, reports, retrievedAt: RETRIEVED_AT, sourceName: "有価証券報告書", reportDetails,
+    note, reports, retrievedAt, sourceName: "有価証券報告書", reportDetails,
     points: amounts.map((amount, index) => {
       const year = (endMonth === 3 ? 2015 : 2014) + index;
       return { periodId: String(year), label: `${year}年${endMonth}月期`, value: amount === null ? null : -amount };
@@ -80,6 +82,50 @@ export const personnelHistory = {
       ["2024年3月期", "https://www.softbank.jp/corp/set/data/ir/documents/security_reports/pdf/sbkk_fy2023_security_reports.pdf"],
       ["2026年3月期", "https://www.softbank.jp/corp/set/data/ir/documents/security_reports/pdf/sbkk_fy2025_security_reports.pdf"],
     ],
+  ),
+
+  // 日立・NEC・富士通は2026-12-30取得。四半期開示はないため年額のみ。
+  hitachi: annual(
+    3,
+    [2514095, 2604950, 2363880, 2323429, 2336033, 2282736, 2425658, 2742701, 2937094, 2868049, 2996501, 3317587],
+    "連結損益計算書に含まれる従業員給付費用の合計（有価証券報告書注記「従業員給付」）。売上原価・販管費等の別は示されません。",
+    [
+      ["2015年3月期", "https://www.hitachi.co.jp/IR/library/stock/hit_sr_fy2014_4_ja.pdf"],
+      ["2016・2017年3月期", "https://www.hitachi.com/content/dam/hitachi/global/ja_jp/ir/media/library/stock/hit_sr_fy2016_4_ja.pdf"],
+      ["2018・2019年3月期", "https://www.hitachi.com/content/dam/hitachi/global/ja_jp/ir/media/library/stock/hit_sr_fy2018_4_ja.pdf"],
+      ["2020・2021年3月期", "https://www.hitachi.com/content/dam/hitachi/global/ja_jp/ir/media/library/stock/hit_sr_fy2020_4_ja.pdf"],
+      ["2022・2023年3月期", "https://www.hitachi.com/content/dam/hitachi/global/ja_jp/ir/media/library/stock/hit_sr_fy2022_4_ja.pdf"],
+      ["2024・2025年3月期", "https://www.hitachi.com/content/dam/hitachi/global/ja_jp/ir/media/library/stock/hit_sr_fy2024_2_ja.pdf"],
+      ["2026年3月期", "https://www.hitachi.com/content/dam/hitachi/global/ja_jp/ir/media/library/stock/hit_sr_fy2025_2_ja.pdf"],
+    ],
+    { retrievedAt: "2026-12-30", tableName: "連結財務諸表注記「従業員給付」(2)従業員給付費用" },
+  ),
+  nec: annual(
+    3,
+    [null, 868613, 856008, 901611, 890715, 891123, 885457, 944381, 1003109, 1038149, 1002392, 1021222],
+    "連結の売上原価と販売費及び一般管理費に含まれる人件費（有価証券報告書注記）。2015年3月期は日本基準で連結総額の開示がなく欠測。",
+    [
+      ["2016・2017年3月期", "https://group.nec/assets/global/ja/about/ir/library/securities/pdf/2016/2016179-04.pdf"],
+      ["2018・2019年3月期", "https://group.nec/assets/global/ja/about/ir/library/securities/pdf/2018/2018181-04.pdf"],
+      ["2020・2021年3月期", "https://group.nec/assets/global/ja/about/ir/library/securities/pdf/2020/2020183-04.pdf"],
+      ["2022・2023年3月期", "https://group.nec/assets/global/ja/about/ir/library/securities/pdf/2022/2022185-04.pdf"],
+      ["2024・2025年3月期", "https://group.nec/assets/global/ja/about/ir/library/securities/pdf/2024/2024187-04.pdf"],
+      ["2026年3月期", "https://group.nec/assets/global/ja/about/ir/library/securities/pdf/2025/2025188-04.pdf"],
+    ],
+    { retrievedAt: "2026-12-30", tableName: "連結財務諸表注記「人件費」／「費用の性質別内訳」" },
+  ),
+  fujitsu: annual(
+    3,
+    [1498197, 1484802, 1357275, 1315849, 1279266, 1215400, 1207821, 1268920, 1218035, 1328276, 1269739, 1250084],
+    "連結財務諸表注記「人件費」（給与賞与＋退職給付費用＋法定福利費他）。非継続事業分を含むか等の範囲は注記に明示がありません。",
+    [
+      ["2015・2016年3月期", "https://global.fujitsu/-/media/Project/Fujitsu/Fujitsu-HQ/ir/documents/secreport/116/116-Securities-Report-ja.pdf"],
+      ["2019・2020年3月期", "https://global.fujitsu/-/media/Project/Fujitsu/Fujitsu-HQ/ir/documents/secreport/120/120-Securities-Report-ja.pdf"],
+      ["2021・2022年3月期", "https://global.fujitsu/-/media/Project/Fujitsu/Fujitsu-HQ/ir/documents/secreport/122/122-Securities-Report-ja.pdf"],
+      ["2023・2024年3月期", "https://global.fujitsu/-/media/Project/Fujitsu/Fujitsu-HQ/ir/documents/secreport/124/124-Securities-Report-ja.pdf"],
+      ["2025・2026年3月期", "https://global.fujitsu/-/media/Project/Fujitsu/Fujitsu-HQ/ir/documents/secreport/126/126_Securities_Report.pdf"],
+    ],
+    { retrievedAt: "2026-12-30", tableName: "連結財務諸表注記28「人件費」" },
   ),
 };
 

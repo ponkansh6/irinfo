@@ -16,6 +16,7 @@ import type {
 } from "@/lib/data/quarterly";
 import type { SegmentCompositionView } from "@/lib/data/segment-composition";
 import { expenseDisplayPoints } from "@/lib/data/expense-display";
+import { hasValidQuarterlyPoints } from "@/lib/data/quarterly";
 import styles from "./earnings-summary.module.css";
 
 type ChartContext = {
@@ -97,7 +98,7 @@ export function EarningsSummaryView({
   segmentComposition,
   description,
 }: EarningsSummaryViewProps) {
-  const segmentCharts = segmentQuarterlySeries.map((item) => (
+  const segmentCharts = segmentQuarterlySeries.filter(hasValidQuarterlyPoints).map((item) => (
     <QuarterlyChart
       key={item.key}
       series={item}
@@ -107,7 +108,7 @@ export function EarningsSummaryView({
       includeMethodology={!segmentQuarterlyContext}
     />
   ));
-  const expenseCharts = expenseQuarterlySeries.filter((item) => item.points.length > 0).map((item) => {
+  const expenseCharts = expenseQuarterlySeries.filter(hasValidQuarterlyPoints).map((item) => {
     const average = expenseQuarterlyMovingAverageSeries.find(({ key }) => key === item.key)?.points;
     return (
       <QuarterlyChart
@@ -118,7 +119,7 @@ export function EarningsSummaryView({
       />
     );
   });
-  const earningsAdjustmentCharts = earningsAdjustmentQuarterlySeries.map((item) => {
+  const earningsAdjustmentCharts = earningsAdjustmentQuarterlySeries.filter(hasValidQuarterlyPoints).map((item) => {
     const average = earningsAdjustmentQuarterlyMovingAverageSeries.find(({ key }) => key === item.key)?.points;
     const isFinanceNet = item.key === "earnings-adjustment-finance-net";
     const isIncomeTax = item.key === "earnings-adjustment-income-tax";
@@ -178,7 +179,7 @@ export function EarningsSummaryView({
             movingAveragePoints={ebitda.movingAverageSeries.find(({ key }) => key === item.key)?.points}
           />
         ))}
-        {segmentQuarterlySeries.length > 0 ? (
+        {segmentCharts.length > 0 ? (
           segmentQuarterlyContext ? (
             <section
               aria-labelledby="segment-quarterly-heading"
@@ -215,14 +216,14 @@ export function EarningsSummaryView({
           </section>
         ) : null}
         <ProfitWaterfallChart summary={summary} />
-        {capitalQuarterlySeries.length > 0 ? (
+        {capitalQuarterlySeries.some(hasValidQuarterlyPoints) ? (
           <section aria-labelledby="capital-quarterly-heading" className={styles.segmentQuarterlyGroup}>
             <ChartGroupHeading
               id="capital-quarterly-heading"
               {...(capitalContext ?? { heading: "投下資本の内訳" })}
             />
             <div className={styles.segmentQuarterlyCharts}>
-              {capitalQuarterlySeries.map((item) => (
+              {capitalQuarterlySeries.filter(hasValidQuarterlyPoints).map((item) => (
                 <QuarterlyChart key={item.key} series={item} includeMethodology={false} />
               ))}
             </div>
@@ -240,8 +241,8 @@ export function EarningsSummaryView({
             ...quarterlySeries.flatMap((series) => series.sources),
             ...(adjustedOperating?.series.flatMap((series) => series.sources ?? []) ?? []),
             ...(ebitda?.series.flatMap((series) => series.sources ?? []) ?? []),
-            ...(segmentQuarterlySeries[0]?.sources ?? []),
-            ...(expenseQuarterlySeries[0]?.sources ?? []),
+            ...segmentQuarterlySeries.flatMap((series) => series.sources ?? []),
+            ...expenseQuarterlySeries.flatMap((series) => series.sources ?? []),
             ...earningsAdjustmentSources,
             ...capitalSources,
             ...fcfSeries.sources,

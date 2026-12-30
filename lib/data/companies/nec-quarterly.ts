@@ -4,14 +4,14 @@ import { buildStandardQuarterly } from "./standard-quarterly";
 // 連結決算短信の各年度累計額。2026年度は第2四半期まで。
 const rows: readonly [string, string, number, number, number][] = [
   ["fy2023-q1", "https://jpn.nec.com/press/202307/images/2801-01-01.pdf", 706542, -8125, -7388],
-  ["fy2023-q2", "https://jpn.nec.com/press/202410/images/2901-01-01.pdf", 1548801, 27995, 12914],
+  ["fy2023-q2", "https://jpn.nec.com/press/202310/images/3001-01-01.pdf", 1548801, 27995, 12914],
   ["fy2023-q3", "https://jpn.nec.com/press/202401/images/3001-01-01.pdf", 2393276, 69815, 34040],
   ["fy2023-q4", "https://jpn.nec.com/press/202404/images/2601-01-01.pdf", 3477262, 188012, 149521],
   ["fy2024-q1", "https://jpn.nec.com/press/202407/images/3001-01-01.pdf", 690296, 4540, -5836],
   ["fy2024-q2", "https://jpn.nec.com/press/202410/images/2901-01-01.pdf", 1486676, 44693, 13460],
   ["fy2024-q3", "https://group.nec/assets/global/ja/about/ir/library/pdf/202501/images/3001-01-01.pdf", 2321809, 126166, 71554],
   ["fy2024-q4", "https://group.nec/assets/global/ja/about/ir/library/pdf/202504/images/2801-01-01.pdf", 3423431, 256497, 175183],
-  ["fy2025-q1", "https://group.nec/assets/global/ja/about/ir/library/pdf/202607/2907-01-01.pdf", 715658, 35389, 19310],
+  ["fy2025-q1", "https://group.nec/assets/global/ja/about/ir/library/pdf/202507/images/2901-01-01.pdf", 715658, 35389, 19310],
   ["fy2025-q2", "https://group.nec/assets/global/ja/about/ir/library/pdf/202510/images/2901-01-01.pdf", 1569779, 118570, 72830],
   ["fy2025-q3", "https://group.nec/assets/global/ja/about/ir/library/pdf/202601/images/2901-01-01.pdf", 2422317, 185161, 142278],
   ["fy2025-q4", "https://group.nec/assets/global/ja/about/ir/library/pdf/260428/2804-01-01.pdf", 3582733, 359913, 270228],
