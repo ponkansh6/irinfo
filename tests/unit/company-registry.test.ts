@@ -22,8 +22,16 @@ import {
 import { softbankPresentationComparison } from "@/lib/data/companies/softbank-presentation-comparison";
 
 describe("companyPageEntries", () => {
-  it("ntt, rakuten, kddi, softbank の4件をこの順で持つ", () => {
-    expect(companyPageEntries.map((entry) => entry.slug)).toEqual(["ntt", "rakuten", "kddi", "softbank"]);
+  it("既存4社に日立、NEC、富士通をこの順で追加する", () => {
+    expect(companyPageEntries.map((entry) => entry.slug)).toEqual(["ntt", "rakuten", "kddi", "softbank", "hitachi", "nec", "fujitsu"]);
+  });
+
+  it("7社すべてで登録slug・会社slug・summary期間が一致する", () => {
+    for (const entry of companyPageEntries) {
+      expect(entry.company.slug).toBe(entry.slug);
+      expect(entry.period).toEqual(entry.summary.period);
+      expect(entry.summary.sources.length).toBeGreaterThan(0);
+    }
   });
 
   it("NTT entry は既存オブジェクトをそのまま参照する", () => {

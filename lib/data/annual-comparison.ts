@@ -76,20 +76,25 @@ function ratioSource(metric: RatioKey, entry: CompanyPageEntry): AnnualSource | 
   const investedCapital = (input: (typeof inputs)[number] | undefined) =>
     input && input.debt !== null && input.equity !== null ? input.debt + input.equity : null;
   const byYear = new Map<number, { label: string | null; value: number | null }>();
+  if (metric === "netProfitMargin") {
+    for (const point of financials.operatingRevenue.points) {
+      const endingYear = Number(point.periodId);
+      byYear.set(fiscalStartYear(point.periodId, entry.fiscalStart), {
+        label: point.label,
+        value: netProfitMargin({ attributableProfitSum: attributable.get(endingYear) ?? null, revenueSum: point.value }),
+      });
+    }
+  }
   inputs.forEach((input, index) => {
     const year = fiscalStartYear(String(input.endingYear), entry.fiscalStart);
     if (year < 2014) return;
+    if (metric === "netProfitMargin") return;
     let value: number | null = null;
     if (metric === "roic") {
       value = roic({
         operatingIncomeSum: income.get(input.endingYear) ?? null,
         openingInvestedCapital: investedCapital(inputs[index - 1]),
         closingInvestedCapital: investedCapital(input),
-      });
-    } else if (metric === "netProfitMargin") {
-      value = netProfitMargin({
-        attributableProfitSum: attributable.get(input.endingYear) ?? null,
-        revenueSum: revenue.get(input.endingYear) ?? null,
       });
     } else {
       value = netDebtToEbitda({ debt: input.debt, cash: input.cash, ebitdaSum: input.ebitda });
@@ -149,9 +154,10 @@ export function annualComparison(
   const years: number[] = [];
   for (let y = minYear; y <= maxYear; y++) years.push(y);
 
+  const sourcesWithValues = sources.filter((source) => [...source.byYear.values()].some((point) => point.value != null));
   let baseYear: number | null = null;
   for (const year of years) {
-    const ok = sources.every((s) => {
+    const ok = sourcesWithValues.length > 0 && sourcesWithValues.every((s) => {
       const p = s.byYear.get(year);
       if (p?.value == null) return false;
       const a = amountFor(metric, p.value);

@@ -58,7 +58,7 @@ export function comparison(entries = companyPageEntries) {
         };
       }
       const rowsPushLater: ReturnType<typeof row>[] = [];
-      if (slug === "ntt" || slug === "rakuten" || slug === "kddi" || slug === "softbank") {
+      if (slug === "ntt" || slug === "rakuten" || slug === "kddi" || slug === "softbank" || slug === "hitachi" || slug === "nec" || slug === "fujitsu") {
         const data = ebitdaComparison(slug);
         rowsPushLater.push(row("ebitda", e.ebitda.series[0].label, data.ebitda.points, data.ebitda.sources, "ebitda-chart"));
         rowsPushLater.push(row("ebitdaDepreciation", metrics.ebitdaDepreciation, data.depreciation.points, data.depreciation.sources, "earnings-summary-heading"));
@@ -113,9 +113,9 @@ export function comparison(entries = companyPageEntries) {
       );
       rows.push(...rowsPushLater);
       const balances = quarterlyRatioBalances[slug];
-      if (balances && revenue && income) {
+      if (balances && revenue) {
         const attributable = averages.find((s) => s.key === "netIncomeAttributableToOwners");
-        const ebitdaAverages = slug === "ntt" || slug === "rakuten" || slug === "kddi" || slug === "softbank"
+        const ebitdaAverages = slug === "ntt" || slug === "rakuten" || slug === "kddi" || slug === "softbank" || slug === "hitachi" || slug === "nec" || slug === "fujitsu"
           ? ebitdaComparison(slug).ebitda
           : null;
         const balanceByPeriod = new Map(balances.map((b) => [b.period, b]));

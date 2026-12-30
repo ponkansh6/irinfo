@@ -1,8 +1,9 @@
 import { ebitdaSeries } from "./ebitda";
 import { rakutenNonGaapOperatingIncome } from "./rakuten-nongaap-quarterly";
 import type { SourceRef } from "@/lib/data/schema";
+import { fujitsuEbitdaHistory, hitachiEbitdaHistory, necEbitdaHistory } from "./new-company-ebitda";
 
-type Slug = keyof typeof ebitdaSeries;
+type Slug = keyof typeof ebitdaSeries | "hitachi" | "nec" | "fujitsu";
 type Point = { periodId: string; value: number };
 const ref = (label: string, url: string): SourceRef => ({ label, url, retrievedAt: "2026-12-18", docType: "その他" });
 const periods = (values: readonly number[], start = 2023): Point[] => values.map((value, i) => ({ periodId: `fy${start + Math.floor(i / 4)}-q${i % 4 + 1}`, value }));
@@ -31,6 +32,14 @@ function averages(points: readonly Point[]) {
   return points.map((point, i) => ({ periodId: point.periodId, value: i < 3 ? null : points.slice(i - 3, i + 1).reduce((sum, p) => sum + p.value, 0) / 4 }));
 }
 export function ebitdaComparison(slug: Slug) {
+  if (slug === "hitachi" || slug === "nec" || slug === "fujitsu") {
+    const data = slug === "hitachi" ? hitachiEbitdaHistory : slug === "nec" ? necEbitdaHistory : fujitsuEbitdaHistory;
+    const start = slug === "fujitsu" ? 2024 : 2023;
+    return {
+      ebitda: { points: averages(periods(data.ebitda, start)), sources: data.sources },
+      depreciation: { points: averages(periods(data.depreciation, start)), sources: data.sources },
+    };
+  }
   const current = ebitdaSeries[slug].series[0];
   const ebitda = [...periods(history[slug]), ...current.points.map((p) => ({ periodId: p.periodId, value: p.value! }))];
   const nonGaap = [...rakutenPriorNonGaap, ...rakutenNonGaapOperatingIncome.points.map((p) => p.value!)];

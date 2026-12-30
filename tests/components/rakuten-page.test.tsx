@@ -6,7 +6,7 @@ import { rakutenPresentation } from "@/lib/data/companies/rakuten";
 
 describe("CompanyPage（楽天）", () => {
   it("静的パラメータに ntt と rakuten と kddi と softbank が含まれる", () => {
-    expect(generateStaticParams()).toEqual([{ slug: "ntt" }, { slug: "rakuten" }, { slug: "kddi" }, { slug: "softbank" }]);
+    expect(generateStaticParams()).toEqual([{ slug: "ntt" }, { slug: "rakuten" }, { slug: "kddi" }, { slug: "softbank" }, { slug: "hitachi" }, { slug: "nec" }, { slug: "fujitsu" }]);
   });
 
   it("楽天の決算概要と見解セクションを表示し、NTTの情報を含まない", async () => {

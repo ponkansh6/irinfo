@@ -13,10 +13,9 @@ it("toggles all visible companies", () => {
   const bulk = screen.getByRole("button", { name: "全削除" });
   fireEvent.click(bulk);
   expect(screen.queryByRole("img")).toBeNull();
-  expect(bulk).toHaveAccessibleName("全追加");
-  fireEvent.click(bulk);
+  fireEvent.click(screen.getByRole("button", { name: "全追加" }));
   expect(screen.getByRole("img").querySelectorAll("path[stroke]")).toHaveLength(
-    4,
+    7,
   );
   expect(
     screen.queryByText(/初期表示に戻す|現在の比較に追加する|全解除/),
@@ -217,7 +216,7 @@ it("limits bulk changes to search results and clears unavailable companies on fu
   expect(lines()).toHaveLength(3);
   fireEvent.change(search, { target: { value: "" } });
   fireEvent.click(screen.getByText("全追加"));
-  expect(lines()).toHaveLength(4);
+  expect(lines()).toHaveLength(7);
   fireEvent.click(maMetric("営業利益"));
   fireEvent.click(screen.getByText("全削除"));
   fireEvent.click(maMetric("売上高・営業収益"));
@@ -564,7 +563,7 @@ it("スマホで0社でも指標変更と企業再選択ができる", () => {
     expect(within(region).getByText("比較する企業を選んでください。")).toBeInTheDocument();
     fireEvent.click(within(region).getByRole("button", { name: "企業を選ぶ（0社）" }));
     fireEvent.click(within(region).getByRole("button", { name: "全追加" }));
-    fireEvent.click(within(region).getByRole("button", { name: "完了（4社）" }));
+    fireEvent.click(within(region).getByRole("button", { name: "完了（6社）" }));
     expect(within(region).getByRole("img")).toHaveAccessibleName(/NTT株式会社営業利益/);
   } finally {
     vi.unstubAllGlobals();

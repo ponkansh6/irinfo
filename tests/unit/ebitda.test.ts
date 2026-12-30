@@ -9,7 +9,7 @@ describe("各社のEBITDA", () => {
       kddi: [445208, 494026],
       softbank: [460600, 557000],
     } as const;
-    for (const entry of companyPageEntries) {
+    for (const entry of companyPageEntries.filter((entry) => entry.slug in expected)) {
       const { series, movingAverageSeries } = entry.earnings.ebitda;
       const points = series[0].points;
       const [first, last] = expected[entry.slug as keyof typeof expected];

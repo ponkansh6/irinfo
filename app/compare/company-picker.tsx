@@ -46,6 +46,7 @@ export default function CompanyPicker({
       .includes(query.trim().toLowerCase()),
   );
   const allChecked = choices.length > 0 && choices.every((c) => selectedSlugs.includes(c.slug));
+  const anyChecked = choices.some((c) => selectedSlugs.includes(c.slug));
   const label = `企業を選ぶ（${selectedCount}社）`;
   const options = (
     <div className={s.options}>
@@ -61,9 +62,10 @@ export default function CompanyPicker({
         <p>{unavailableNames.join("、")}はこの指標で比較できません。</p>
       )}
       {choices.length ? (
-        <button type="button" onClick={() => onToggleAll(choices.map((c) => c.slug), allChecked)}>
-          {allChecked ? "全削除" : "全追加"}
-        </button>
+        <>
+          {anyChecked && <button type="button" onClick={() => onToggleAll(choices.map((c) => c.slug), true)}>全削除</button>}
+          {!allChecked && <button type="button" onClick={() => onToggleAll(choices.map((c) => c.slug), false)}>全追加</button>}
+        </>
       ) : (
         <p>該当する企業がありません</p>
       )}

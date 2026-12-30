@@ -9,6 +9,16 @@ it("aligns fiscal quarters to January 2024", () => {
   expect(calendar("fy2024-q1", 4)).toBe(8097);
   expect(() => calendar("fy2024-q5", 4)).toThrow();
 });
+
+it("追加企業のEBITDAを基準期から比較し各社の出典へリンクする", () => {
+  const rows = comparison();
+  const hitachi = rows.find((row) => row.id === "hitachi:ebitda")!;
+  const nec = rows.find((row) => row.id === "nec:ebitda")!;
+  expect(hitachi.base).toBe((243500 + 343900 + 430900 + 292200) / 4);
+  expect(nec.base).toBe((1005858 - 814013 + 187700) / 4);
+  expect(hitachi.sources.some((source) => source.url.includes("hitachi"))).toBe(true);
+  expect(nec.sources.every((source) => !source.url.includes("rakuten"))).toBe(true);
+});
 it("uses trailing averages and only shared metrics", () => {
   const rows = comparison();
   const base = (id: string) => rows.find((r) => r.id === id)?.base;
@@ -63,7 +73,7 @@ it("does not expose cost of sales, SGA, or income tax in MA comparison", () => {
   };
   const extra = comparison([...companyPageEntries, fifth]);
   expect(extra.some((r) => (r.key as string) === "incomeTax")).toBe(false);
-  expect(extra.filter((r) => r.key === "operatingRevenue")).toHaveLength(5);
+  expect(extra.filter((r) => r.key === "operatingRevenue")).toHaveLength(companyPageEntries.length + 1);
   // 個社側の税・費用系列は残る。
   expect(sample.earnings.earningsAdjustmentQuarterlySeries?.some((s) => s.key === "earnings-adjustment-income-tax")).toBe(true);
 });
@@ -229,7 +239,7 @@ it("excludes attributable-profit MA index after a mid-period loss, with metric n
 it("adds ROIC, net profit margin, and net debt/EBITDA with hand-checked bases", () => {
   const rows = comparison();
   for (const key of ["roic", "netProfitMargin", "netDebtToEbitda"]) {
-    expect(rows.filter((r) => r.key === key)).toHaveLength(4);
+    expect(rows.filter((r) => r.key === key)).toHaveLength(companyPageEntries.length);
   }
   const row = (id: string) => rows.find((r) => r.id === id)!;
   // ネットデット/EBITDA基準期（2024年1〜3月）手計算:

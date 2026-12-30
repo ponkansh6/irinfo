@@ -203,10 +203,10 @@ it("picks base year when all non-zero, handles zero/missing around base, and no-
     mk("a", [-100, -200]),
     { ...mk("n", [null, null]), earnings: { ...mk("n", [null, null]).earnings } },
   ] as any);
-  expect(withAllNull.baseYear).toBeNull();
+  expect(withAllNull.baseYear).toBe(2019);
   expect(withAllNull.rows.map((r) => r.slug)).toEqual(["a"]);
   expect(withAllNull.rows[0].points.map((p) => p.value)).toEqual([-100, -200]);
-  expect(withAllNull.rows[0].points.every((p) => p.index === null)).toBe(true);
+  expect(withAllNull.rows[0].points.map((p) => p.index)).toEqual([100, 200]);
 });
 
 import { annualComparison } from "@/lib/data/annual-comparison";
@@ -302,6 +302,13 @@ it("keeps real operatingIncome comparison excluding Rakuten with reason", () => 
   expect(bySlug.get("rakuten")!.reason).toContain("営業赤字");
   expect(bySlug.get("ntt")!.points[1]?.index).toBe(100);
   expect(bySlug.get("softbank")!.points[0]?.value).toBeNull();
+});
+
+it("全年度が欠測の企業は他社の指数基準年度を失わせない", () => {
+  const result = annualComparison("operatingIncome");
+  expect(result.baseYear).toBe(2015);
+  expect(result.rows.find((row) => row.slug === "ntt")?.points.find((point) => point.year === 2015)?.index).toBe(100);
+  expect(result.rows.some((row) => row.slug === "hitachi")).toBe(false);
 });
 
 it("handles loss before base, recovery, all-excluded, all-null, and no-base cases", () => {

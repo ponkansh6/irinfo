@@ -42,6 +42,7 @@ function ChartGroupHeading({ id, heading, warning, methodology }: ChartContext &
 type EarningsSummaryViewProps = {
   summary: EarningsSummary;
   quarterlySeries: readonly QuarterlySeries<string>[];
+  adjustedOperating?: { series: readonly QuarterlyChartSeries<string>[]; movingAverageSeries: readonly QuarterlyChartMovingAverageSeries<string>[] };
   ebitda?: { series: readonly QuarterlyChartSeries<string>[]; movingAverageSeries: readonly QuarterlyChartMovingAverageSeries<string>[] };
   fcfSeries: FcfSeries<string>;
   quarterlyMovingAverageSeries?: readonly QuarterlyMovingAverageSeries<string>[];
@@ -72,6 +73,7 @@ type EarningsSummaryViewProps = {
 export function EarningsSummaryView({
   summary,
   quarterlySeries,
+  adjustedOperating,
   ebitda,
   fcfSeries,
   quarterlyMovingAverageSeries = [],
@@ -166,6 +168,9 @@ export function EarningsSummaryView({
             nonGaap={item.key === "operatingIncome" ? nonGaapOperatingIncome : undefined}
           />
         ))}
+        {adjustedOperating?.series.map((item) => (
+          <QuarterlyChart key={item.key} series={item} movingAveragePoints={adjustedOperating.movingAverageSeries.find(({ key }) => key === item.key)?.points} />
+        ))}
         {ebitda?.series.map((item) => (
           <QuarterlyChart
             key={item.key}
@@ -233,6 +238,7 @@ export function EarningsSummaryView({
         <SourceList
           sources={[
             ...quarterlySeries.flatMap((series) => series.sources),
+            ...(adjustedOperating?.series.flatMap((series) => series.sources ?? []) ?? []),
             ...(ebitda?.series.flatMap((series) => series.sources ?? []) ?? []),
             ...(segmentQuarterlySeries[0]?.sources ?? []),
             ...(expenseQuarterlySeries[0]?.sources ?? []),

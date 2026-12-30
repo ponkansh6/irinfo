@@ -49,7 +49,7 @@ export default function Panel({ rows }: { rows: Row[] }) {
   const [mode, setMode] = useState<Mode>("value");
   const actual = mode === "value";
   const valid = useMemo(
-    () => styleRows(rows.filter((r) => r.points[0]?.value != null)),
+    () => styleRows(rows.filter((r) => r.points.some((point) => point?.value != null))),
     [rows],
   );
   const metricOptions = metricOrder

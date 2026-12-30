@@ -3,6 +3,13 @@ import { expect, it } from "vitest";
 import Home from "@/app/page";
 import { companyPageEntries } from "@/lib/data/companies/company-registry";
 
+it.each([["日立製作所", "6501", "hitachi"], ["日本電気", "6701", "nec"], ["富士通", "6702", "fujitsu"]])("%sを企業一覧から開ける", (name, ticker, slug) => {
+  render(<Home />);
+  const link = screen.getByRole("link", { name: new RegExp(name) });
+  expect(link).toHaveAttribute("href", `/companies/${slug}`);
+  expect(link).toHaveTextContent(ticker);
+});
+
 it("企業ごとに社名・証券コード・決算期を含む行全体が詳細へのリンクになる", () => {
   render(<Home />);
   const rows = screen.getAllByRole("listitem");

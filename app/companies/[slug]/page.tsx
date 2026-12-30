@@ -83,11 +83,12 @@ export default async function CompanyPage({ params }: CompanyPageProps) {
       <SectionNav items={sectionNavItems} />
       <EarningsSnapshot
         summary={entry.summary}
-        chartKeys={entry.earnings.quarterlySeries.map(({ key }) => key)}
+        chartKeys={[...entry.earnings.quarterlySeries.map(({ key }) => key), ...(entry.earnings.adjustedOperating?.series.map(({ key }) => key) ?? [])]}
       />
       <EarningsSummaryView
         summary={entry.summary}
         quarterlySeries={entry.earnings.quarterlySeries}
+        adjustedOperating={entry.earnings.adjustedOperating}
         ebitda={entry.earnings.ebitda}
         fcfSeries={entry.earnings.fcfSeries}
         quarterlyMovingAverageSeries={entry.earnings.quarterlyMovingAverageSeries}

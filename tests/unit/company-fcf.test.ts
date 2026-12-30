@@ -1,9 +1,29 @@
 import { expect, it } from "vitest";
+import { hitachiFcf } from "@/lib/data/companies/company-fcf";
+
+it("NECと富士通の会社公表FCFを通常FCFと別に表示する", () => {
+  const nec = companyPageEntries.find((entry) => entry.slug === "nec")!.earnings.companyFcf;
+  const fujitsu = companyPageEntries.find((entry) => entry.slug === "fujitsu")!.earnings.companyFcf;
+  expect(nec.status).toBe("reported");
+  expect(fujitsu.status).toBe("reported");
+  if (nec.status === "reported" && fujitsu.status === "reported") {
+    expect(nec.points.find((p) => p.label === "2025年度")?.value).toBe(472_100);
+    expect(fujitsu.points.find((p) => p.label === "2025年度")?.value).toBe(289_900);
+    expect(fujitsu.points.find((p) => p.label === "2026年度Q2")?.value).toBe(-122_700);
+  }
+});
 import { companyPageEntries } from "@/lib/data/companies/company-registry";
 
 function disclosure(slug: string) {
   return companyPageEntries.find((entry) => entry.slug === slug)!.earnings.companyFcf;
 }
+
+it("日立の会社開示FCFは四半期単独の公表値を使用する", () => {
+  expect(hitachiFcf.status).toBe("reported");
+  if (hitachiFcf.status !== "reported") return;
+  expect(hitachiFcf.points.find((point) => point.label === "2026年度Q2")?.value).toBe(210_200);
+  expect(hitachiFcf.points.find((point) => point.label === "2025年度Q1")?.value).toBe(367_600);
+});
 
 it.each([
   ["ntt", "住信SBIネット銀行", "260508.pdf#page=34", 171_600, -403_900],

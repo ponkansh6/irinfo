@@ -5,6 +5,10 @@ import { nttCash } from "./ntt-cash";
 import { rakutenCapital } from "./rakuten-capital";
 import { rakutenCash } from "./rakuten-cash";
 import { softbankCapital } from "./softbank-capital";
+import { necRatioBalances } from "./nec-balances";
+import { hitachiRatioBalances } from "./hitachi-balances";
+import { fujitsuRatioBalances } from "./fujitsu-balances";
+import { fujitsuEbitdaHistory, hitachiEbitdaHistory, necEbitdaHistory } from "./new-company-ebitda";
 
 /**
  * Balance and annual EBITDA inputs for the site-calculated comparison ratios
@@ -38,11 +42,25 @@ export type AnnualRatioInput = {
   sources: readonly SourceRef[];
 };
 
+function newAnnualInputs(balances: readonly RatioBalance[], history: { ebitda: readonly number[]; sources: readonly SourceRef[] }, historyStart: number, annualEbitda: Readonly<Record<number, { value: number; source: SourceRef }>> = {}): AnnualRatioInput[] {
+  return balances.filter((balance) => balance.period.endsWith("-q4")).map((balance) => {
+    const fiscalYear = Number(balance.period.slice(2, 6));
+    const offset = (fiscalYear - historyStart) * 4;
+    const quarters = offset < 0 ? [] : history.ebitda.slice(offset, offset + 4);
+    return { endingYear: fiscalYear + 1, debt: balance.debt, equity: balance.equity, cash: balance.cash,
+      ebitda: annualEbitda[fiscalYear]?.value ?? (quarters.length === 4 ? quarters.reduce((sum, value) => sum + value, 0) : null),
+      sources: [...balance.sources, ...history.sources, ...(annualEbitda[fiscalYear] ? [annualEbitda[fiscalYear].source] : [])] };
+  });
+}
+
 export const ratioDefinitionNotes: Record<string, string> = {
   ntt: "有利子負債は2025年度Q2まで銀行連結前の連結借入債務、Q3以降は金融事業を除く会社公表値。現金はQ3以降、銀行分を差し引いた概算（銀行以外の金融事業分を含む）。自己資本とEBITDAは金融事業を含む連結値のため、範囲が完全には一致しません。",
   rakuten: "有利子負債は連結貸借対照表の「社債及び借入金」のみ（証券・カード・銀行事業の借入金を除く分離表示は2020年12月期以降）。現金は連結現金から金融5社の単体現預金を差し引いた参考値で、連結消去を反映せずマイナスになる期があります。自己資本とEBITDAは連結値です。",
   kddi: "有利子負債と現預金はauフィナンシャルホールディングスを除く値（現預金は開示ネットデットからの差引算出。除外ベースの開示は2023年3月期以降）。自己資本とEBITDAは金融事業を含む連結値（2025年度以降は調整後EBITDA）のため、範囲が完全には一致しません。",
   softbank: "有利子負債と現金はLINEヤフーグループ・PayPay等を除くデータシート値（十億円単位開示の百万円換算、除外ベースの負債は2021年3月期以降、現金は2024年3月期以降）。自己資本と調整後EBITDAは連結値のため、範囲が完全には一致しません。",
+  nec: "連結財政状態計算書の社債及び借入金とリース負債（流動・非流動）の合計、連結現金及び現金同等物、親会社所有者帰属持分を使用。EBITDAは売上総利益−販管費＋減価償却費及び償却費による参考値です。",
+  hitachi: "連結財政状態計算書の短期借入金・償還期長期債務・長期債務の合計を有利子負債とする参考値で、その他の金融負債に含まれるリース負債は含まない。現金、親会社株主持分、EBITDAは連結値。",
+  fujitsu: "連結の借入金及びリース負債（流動・非流動）の合計、現金及び現金同等物、親会社所有者帰属持分を使用。営業利益は継続事業、親会社帰属利益には非継続事業を含む。2023年度年次EBITDAは2024年3月期有価証券報告書の継続区分・消去全社の減価償却費及び償却費164,150百万円を営業利益に加えた参考値。2026年3月末の持分は企業結合の暫定会計確定を反映。",
 };
 
 const nttYuho39 = ref("NTT 第39期有価証券報告書（連結財政状態計算書）", "https://group.ntt/jp/ir/library/yuho/2023/pdf/39yuho.pdf", "その他");
@@ -72,6 +90,9 @@ const softbankCashExcluding = [
 ] as const;
 
 export const quarterlyRatioBalances: Record<string, readonly RatioBalance[]> = {
+  nec: necRatioBalances,
+  hitachi: hitachiRatioBalances,
+  fujitsu: fujitsuRatioBalances,
   ntt: [
     { period: "fy2022-q4", debt: 8_230_536, equity: 8_561_353, cash: 793_920, sources: [nttYuho39] },
     { period: "fy2023-q1", debt: 9_067_296, equity: 8_947_480, cash: null, sources: [ref("NTT 2023年度第1四半期決算短信", "https://equity.jiji.com/storage/tdnet/140120230808537701.pdf", "決算短信")] },
@@ -177,6 +198,11 @@ const softbankAnnualSources = [
  * residual and SoftBank excluded debt/cash are null before disclosure.
  */
 export const annualRatioInputs: Record<string, readonly AnnualRatioInput[]> = {
+  hitachi: newAnnualInputs(hitachiRatioBalances, hitachiEbitdaHistory, 2023),
+  nec: newAnnualInputs(necRatioBalances, necEbitdaHistory, 2023),
+  fujitsu: newAnnualInputs(fujitsuRatioBalances, fujitsuEbitdaHistory, 2024, {
+    2023: { value: 313_476, source: ref("富士通 2024年3月期 有価証券報告書（セグメント別減価償却費及び償却費）", "https://global.fujitsu/-/media/Project/Fujitsu/Fujitsu-HQ/ir/documents/secreport/125/financialsection2024-all.pdf#page=33") },
+  }),
   ntt: annualInputs([
     [2014, 4_178_468, 8_511_354, 984_463, null],
     [2015, 4_389_527, 8_681_860, 849_174, 3_063_400],

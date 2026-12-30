@@ -42,6 +42,16 @@ const SEGMENT_CLASS: Record<string, string> = {
   distribution: styles.segmentDistribution,
   mediaEc: styles.segmentMediaEc,
   finance: styles.segmentFinance,
+  digital: styles.segmentIct,
+  energy: styles.segmentGlobal,
+  mobility: styles.segmentMobile,
+  industry: styles.segmentRegional,
+  corporate: styles.segmentFinance,
+  itServices: styles.segmentIct,
+  socialInfrastructure: styles.segmentGlobal,
+  services: styles.segmentIct,
+  hardware: styles.segmentGlobal,
+  ubiquitous: styles.segmentMobile,
 };
 
 const LEGEND_SWATCH_CLASS: Record<string, string> = {
@@ -60,6 +70,16 @@ const LEGEND_SWATCH_CLASS: Record<string, string> = {
   distribution: styles.swatchDistribution,
   mediaEc: styles.swatchMediaEc,
   finance: styles.swatchFinance,
+  digital: styles.swatchIct,
+  energy: styles.swatchGlobal,
+  mobility: styles.swatchMobile,
+  industry: styles.swatchRegional,
+  corporate: styles.swatchFinance,
+  itServices: styles.swatchIct,
+  socialInfrastructure: styles.swatchGlobal,
+  services: styles.swatchIct,
+  hardware: styles.swatchGlobal,
+  ubiquitous: styles.swatchMobile,
 };
 
 function yOf(value: number, lowerBound: number, upperBound: number) {
@@ -259,9 +279,13 @@ export function SegmentBandChart({ composition }: SegmentBandChartProps) {
                       調整後営業利益 {signedAmount(period.totals.adjustedOperatingIncome, composition.unit)} ＋ 調整項目 {signedAmount(period.totals.adjustmentItems, composition.unit)} ＝ 営業利益 {signedAmount(period.totals.operatingIncome, composition.unit)}。
                     </p>
                   </>
-                ) : (
+                ) : period.totals.elimination !== undefined && period.totals.operatingIncome !== undefined ? (
                   <p className={styles.reconciliation}>
                     {profitTotalLabel} {signedAmount(period.totals.segmentProfit, composition.unit)} ＋ 消去・調整 {signedAmount(period.totals.elimination, composition.unit)} ＝ 連結営業利益 {signedAmount(period.totals.operatingIncome, composition.unit)}。
+                  </p>
+                ) : (
+                  <p className={styles.reconciliation}>
+                    {profitTotalLabel} {signedAmount(period.totals.segmentProfit, composition.unit)}。
                   </p>
                 )}
                 {period.note ? <p>{period.note}</p> : null}
@@ -331,10 +355,12 @@ export function SegmentBandChart({ composition }: SegmentBandChartProps) {
                       <>
                         {signedAmount(period.totals.segmentProfit, composition.unit)} ＋ {signedAmount(period.totals.elimination, composition.unit)} ＝ {signedAmount(period.totals.adjustedOperatingIncome, composition.unit)} / {signedAmount(period.totals.adjustedOperatingIncome, composition.unit)} ＋ {signedAmount(period.totals.adjustmentItems, composition.unit)} ＝ {signedAmount(period.totals.operatingIncome, composition.unit)}
                       </>
-                    ) : (
+                    ) : period.totals.elimination !== undefined && period.totals.operatingIncome !== undefined ? (
                       <>
                         {signedAmount(period.totals.segmentProfit, composition.unit)} ＋ {signedAmount(period.totals.elimination, composition.unit)} ＝ {signedAmount(period.totals.operatingIncome, composition.unit)}
                       </>
+                    ) : (
+                      <>{signedAmount(period.totals.segmentProfit, composition.unit)}</>
                     )}
                   </td>
                 </tr>,

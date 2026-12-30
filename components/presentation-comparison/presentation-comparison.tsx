@@ -12,6 +12,7 @@ import {
 } from "@/lib/data/presentation-comparison";
 import type { Presentation } from "@/lib/data/schema";
 import styles from "./presentation-comparison.module.css";
+import { newCompanyPresentationSchemas } from "@/lib/data/companies/new-company-presentation";
 
 type PresentationComparisonProps = {
   comparison: AnyPresentationComparison;
@@ -105,6 +106,9 @@ const comparisonUnionSchema = z.union([
   rakutenPresentationComparisonSchema,
   kddiPresentationComparisonSchema,
   softbankPresentationComparisonSchema,
+  newCompanyPresentationSchemas.hitachi,
+  newCompanyPresentationSchemas.nec,
+  newCompanyPresentationSchemas.fujitsu,
 ]);
 
 export function PresentationComparison({ comparison, presentation }: PresentationComparisonProps) {

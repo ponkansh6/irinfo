@@ -1,4 +1,18 @@
-import { kddiFcf, nttFcf, rakutenFcf, softbankFcf, type CompanyFcf } from "./company-fcf";
+import { fujitsuFcf, hitachiFcf, kddiFcf, necFcf, nttFcf, rakutenFcf, softbankFcf, type CompanyFcf } from "./company-fcf";
+import { necExpenseQuarterlySeries, necExpenseQuarterlyMovingAverageSeries } from "./nec-expense-quarterly";
+import { hitachiAdjustedOperating } from "./hitachi-adjusted-operating";
+import { newCompanySummaries } from "./new-company-summaries";
+import { newCompanySegmentQuarterlySeries } from "./new-company-segment-quarterly";
+import { newCompanyPresentations } from "./new-company-presentation";
+import { newCompanySegmentViews } from "./new-company-segments";
+import { hitachiAnnualFinancials, necAnnualFinancials, fujitsuAnnualFinancials } from "./new-company-annual";
+import { hitachiEbitda, necEbitda, fujitsuEbitda } from "./new-company-ebitda";
+import * as hitachi from "./hitachi-quarterly";
+import * as nec from "./nec-quarterly";
+import * as fujitsu from "./fujitsu-quarterly";
+import { hitachiRatioBalances } from "./hitachi-balances";
+import { necRatioBalances } from "./nec-balances";
+import { fujitsuRatioBalances } from "./fujitsu-balances";
 import { personnelHistory, softbankPersonnel, withPersonnel } from "./personnel";
 import { annualFinancialsBySlug, type CompanyAnnualFinancials } from "./annual-financials";
 import { ebitdaSeries } from "./ebitda";
@@ -181,6 +195,7 @@ export type CompanyPageEntry = {
   earnings: {
     annualFinancials: CompanyAnnualFinancials;
     quarterlySeries: readonly QuarterlySeries<string>[];
+    adjustedOperating?: { series: readonly QuarterlyChartSeries<string>[]; movingAverageSeries: readonly QuarterlyChartMovingAverageSeries<string>[] };
     ebitda: (typeof ebitdaSeries)[keyof typeof ebitdaSeries];
     nonGaapOperatingIncome?: NonGaapOperatingIncome;
     fcfSeries: FcfSeries<string>;
@@ -217,7 +232,7 @@ export type CompanyPageEntry = {
     fcfMovingAveragePoints: readonly FcfMovingAveragePoint<string>[];
     companyFcf: CompanyFcf;
     movingAverageSources: readonly SourceRef[];
-    segmentComposition: SegmentCompositionView<SegmentKey | RakutenSegmentKey | KddiSegmentKey | SoftbankSegmentKey>;
+    segmentComposition: SegmentCompositionView<string>;
     description: {
       periodRange: string;
       methodology: string;
@@ -464,4 +479,40 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
       },
     },
   },
+  ...(["hitachi", "nec", "fujitsu"] as const).map((slug): CompanyPageEntry => {
+    const { company, summary } = newCompanySummaries.find((item) => item.company.slug === slug)!;
+    const data = slug === "hitachi"
+      ? { quarterly: hitachi.hitachiQuarterlySeries, average: hitachi.hitachiQuarterlyMovingAverageSeries, comparison: hitachi.hitachiComparisonMovingAverageSeries, fcf: hitachi.hitachiFcfSeries, fcfAverage: hitachi.hitachiFcfMovingAverage, comparisonFcf: hitachi.hitachiComparisonFcfMovingAverage, records: hitachi.hitachiCumulativeRecords, annual: hitachiAnnualFinancials, ebitda: hitachiEbitda }
+      : slug === "nec"
+        ? { quarterly: nec.necQuarterlySeries, average: nec.necQuarterlyMovingAverageSeries, comparison: nec.necComparisonMovingAverageSeries, fcf: nec.necFcfSeries, fcfAverage: nec.necFcfMovingAverage, comparisonFcf: nec.necComparisonFcfMovingAverage, records: nec.necCumulativeRecords, annual: necAnnualFinancials, ebitda: necEbitda }
+        : { quarterly: fujitsu.fujitsuQuarterlySeries, average: fujitsu.fujitsuQuarterlyMovingAverageSeries, comparison: fujitsu.fujitsuComparisonMovingAverageSeries, fcf: fujitsu.fujitsuFcfSeries, fcfAverage: fujitsu.fujitsuFcfMovingAverage, comparisonFcf: fujitsu.fujitsuComparisonFcfMovingAverage, records: fujitsu.fujitsuCumulativeRecords, annual: fujitsuAnnualFinancials, ebitda: fujitsuEbitda };
+    const historySources = [...new Map(data.records.filter((record) => record.periodId.startsWith("fy2023-")).map(({ source }) => [source.url, source])).values()];
+    const companyFcf: CompanyFcf = slug === "hitachi" ? hitachiFcf : slug === "nec" ? necFcf : fujitsuFcf;
+    const balanceRecords = slug === "hitachi" ? hitachiRatioBalances : slug === "nec" ? necRatioBalances : fujitsuRatioBalances;
+    const balanceNote = slug === "hitachi" ? "連結財政状態計算書の短期借入金・償還期長期債務・長期債務の合計。その他の金融負債に含まれるリース負債は含みません。" : slug === "nec" ? "連結財政状態計算書の社債・借入金とリース負債の流動・非流動の合計。" : "連結財政状態計算書の借入金及びリース負債の流動・非流動の合計。2026年3月期末は企業結合の暫定会計確定を反映しています。";
+    const capital = balanceRecords.length ? buildCapitalChartSeries(balanceRecords.filter(({ period }) => period >= "fy2024-q1").map((record) => ({ period: record.period, debt: record.debt, equity: record.equity, source: record.sources[0].url })), {
+      company: company.name, periodSuffix: "年度", rangeLabel: "2024年度Q1〜2026年度Q2", latestNote: "2026年度はQ2まで公表済み", debtLabel: "有利子負債", debtNote: balanceNote, equityNote: "親会社所有者帰属持分の期末残高。", retrievedAt: "2026-12-30",
+    }) : undefined;
+    return {
+      slug, fiscalStart: 4, company, period: summary.period, summary,
+      presentation: newCompanyPresentations[slug].presentation, comparison: newCompanyPresentations[slug].comparison,
+      comparisonHistory: () => ({ metrics: data.comparison, cash: data.comparisonFcf }),
+      earnings: { annualFinancials: data.annual, quarterlySeries: data.quarterly, adjustedOperating: slug === "hitachi" ? hitachiAdjustedOperating : undefined, ebitda: data.ebitda,
+        segmentQuarterlySeries: newCompanySegmentQuarterlySeries[slug].series,
+        segmentQuarterlyMovingAverageSeries: newCompanySegmentQuarterlySeries[slug].movingAverageSeries,
+        segmentQuarterlyContext: {
+          heading: "セグメント別の四半期利益",
+          warning: slug === "nec" ? "NECはFY25が調整後営業利益、FY26がNon-GAAP営業利益です。指標定義が異なるため4期MAはFY25 Q4までに限ります。" : undefined,
+          methodology: slug === "hitachi" ? "会社公表のAdjusted EBITAを表示。" : slug === "nec" ? "FY25の調整後営業利益とFY26のNon-GAAP営業利益を資料記載値どおり表示。" : "継続事業の調整後営業利益を表示。",
+        },
+        expenseQuarterlySeries: slug === "nec" ? necExpenseQuarterlySeries : undefined,
+        expenseQuarterlyMovingAverageSeries: slug === "nec" ? necExpenseQuarterlyMovingAverageSeries : undefined,
+        fcfSeries: data.fcf, companyFcf, quarterlyMovingAverageSeries: data.average, fcfMovingAveragePoints: data.fcfAverage,
+        capitalQuarterlySeries: capital?.series, capitalSources: capital?.sources,
+        capitalContext: capital ? { heading: "投下資本の内訳", warning: "いずれも四半期末の連結残高です。", methodology: balanceNote } : undefined,
+        movingAverageSources: historySources, segmentComposition: newCompanySegmentViews[slug],
+        description: { periodRange: "対象期間は2024年度Q1〜2026年度Q2です。", methodology: slug === "fujitsu" ? "損益は累計値の差です。売上・営業利益は継続事業、親会社帰属利益とCFは非継続事業を含みます。2023年度の組替後の一部は億円単位の公表値です。" : slug === "hitachi" ? "損益は累計値の差です。会社が営業利益に代えて調整後営業利益を表示しているため、共通営業利益は表示していません。" : "損益は累計値の差です。EBITDAは会社定義に基づく算出値です。" },
+      },
+    };
+  }),
 ];
