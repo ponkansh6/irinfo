@@ -36,6 +36,8 @@ const necSources = [
   source("NEC 2025年度第3四半期決算概要（7ページ、億円）", "https://group.nec/assets/global/ja/about/ir/library/pdf/260129/260129-01.pdf#page=7"),
   source("NEC 2025年度通期決算概要（7ページ、億円）", "https://group.nec/assets/global/ja/about/ir/library/pdf/260428/260428-01.pdf#page=7"),
   source("NEC 2026年度第2四半期決算概要（6ページ、十億円）", "https://group.nec/assets/global/ja/about/ir/library/pdf/261028/261028-01.pdf#page=6"),
+  { label: "NEC セグメント変更のお知らせ（2025-07-18、別紙3・2023年度四半期別、5ページ、億円）", url: "https://jpn.nec.com/press/202507/images/1802-01-01.pdf#page=5", retrievedAt: "2027-01-01", docType: "決算説明資料" as const },
+  { label: "NEC セグメント変更のお知らせ（2026-07-10、別紙4・2025年度四半期別、5ページ、億円）", url: "https://jpn.nec.com/press/202607/images/1001-01-01.pdf#page=5", retrievedAt: "2027-01-01", docType: "決算説明資料" as const },
 ];
 const fujitsuSources = [
   source("富士通 2024年度決算概要（55ページ、事業別セグメント情報・四半期別、億円）", "https://global.fujitsu/-/media/Project/Fujitsu/Fujitsu-HQ/ir/documents/Financial_Results/2024/FY/2024FY-Financial-Summary-ja.pdf#page=55"),
@@ -56,6 +58,7 @@ const hitachiRows: readonly PeriodValues[] = [
   { digital: 85_500, energy: 129_000, mobility: 30_400, connective: 83_400, other: 4_500, corporate: -9_500 },
   { digital: 125_900, energy: 145_800, mobility: 25_400, connective: 94_900, other: 9_500, corporate: -25_500 },
 ];
+const hitachiMissingMaNote = "2024年度Q1〜Q3の4期MAは、2023年度の新区分・新定義（持分法損益を含まないAdjusted EBITA）の四半期値を会社資料で確認できていないため表示していません。";
 const hitachi = build("hitachi", {
   rows: hitachiRows,
   labels: {
@@ -79,8 +82,9 @@ const hitachi = build("hitachi", {
     },
     beforeLabel: "移管前",
     afterLabel: "移管後",
-    note: "2025年度Q3までは移管前、Q4からは移管後の事業範囲で計算しています。2025年度Q1〜Q3は単独表示と集計範囲が異なります。先頭の欠測は、同じ基準の過去4四半期が揃っていないためです。",
+    note: "2025年度Q3までは移管前、Q4からは移管後の事業範囲で計算しています。2025年度Q1〜Q3は単独表示と集計範囲が異なります。",
   },
+  movingAverageNote: hitachiMissingMaNote,
 });
 
 // NEC FY2024・FY2025は新セグメント組替後の調整後営業利益、FY2026はNon-GAAP営業利益（新範囲）。
@@ -105,9 +109,29 @@ const nec = build("nec", {
     other: "その他 セグメント利益",
     adjustments: "調整額",
   },
-  note: "FY24・FY25は調整後営業利益、FY26 Q1・Q2はNon-GAAP営業利益です。FY26から会社の利益指標が変わったため、定義変更をまたぐ4期MAは表示しません。表示値は決算資料の億円・十億円を百万円へ換算しています。公表単位の丸めにより区分合計と連結値に差が生じる場合があります。",
+  note: "FY24・FY25は調整後営業利益、FY26 Q1・Q2はNon-GAAP営業利益です。FY26から会社の利益指標が変わったため、セグメント範囲も変わりました。表示値は決算資料の億円・十億円を百万円へ換算しています。公表単位の丸めにより区分合計と連結値に差が生じる場合があります。",
   sources: necSources,
   boundaryAfter: { itServices: "fy2025-q4", socialInfrastructure: "fy2025-q4", other: "fy2025-q4", adjustments: "fy2025-q4" },
+  // 計算専用履歴: 2025年度セグメント・調整後営業利益のFY23 Q2〜Q4組替値（億円→百万円）
+  history: {
+    values: {
+      "fy2023-q2": { itServices: 37_200, socialInfrastructure: 9_000, other: 5_600, adjustments: -6_400 },
+      "fy2023-q3": { itServices: 44_300, socialInfrastructure: 4_700, other: 7_100, adjustments: -4_900 },
+      "fy2023-q4": { itServices: 96_500, socialInfrastructure: 27_200, other: 8_800, adjustments: -6_000 },
+    },
+  },
+  // 境界前の新基準代替値: 2026年度セグメント・Non-GAAP営業利益のFY25 Q2〜Q4組替値（億円→百万円）
+  alternative: {
+    values: {
+      "fy2025-q2": { itServices: 82_400, socialInfrastructure: 10_700, other: 100, adjustments: -5_700 },
+      "fy2025-q3": { itServices: 82_100, socialInfrastructure: 3_000, other: 800, adjustments: -3_600 },
+      "fy2025-q4": { itServices: 153_900, socialInfrastructure: 36_600, other: 3_400, adjustments: -6_700 },
+    },
+    substituteSide: "before",
+    beforeLabel: "調整後",
+    afterLabel: "Non-GAAP",
+    note: "2025年度Q4までは2025年度セグメント・調整後営業利益、2026年度Q1からは2026年度セグメント・Non-GAAP営業利益で計算しています。単独表示の2025年度は調整後営業利益のままです。",
+  },
 });
 
 // 富士通 FY2024は2024年度決算概要の億円単独値（現行6期と精度を揃える）。
@@ -134,9 +158,40 @@ const fujitsu = build("fujitsu", {
   note: "継続事業の調整後営業利益。会社資料の億円単位を百万円へ換算しています。億円単位の丸めにより合計と連結値に差が生じる場合があります。",
   sources: fujitsuSources,
   boundaryAfter: {},
+  history: {
+    values: {
+      "fy2023-q2": { services: 42_500, hardware: 14_800, ubiquitous: 4_400, corporate: -20_700 },
+      "fy2023-q3": { services: 52_800, hardware: 19_600, ubiquitous: 7_700, corporate: -15_500 },
+      "fy2023-q4": { services: 120_800, hardware: 46_500, ubiquitous: 7_400, corporate: -15_600 },
+    },
+  },
 });
 
 export const newCompanySegmentQuarterlySeries: Record<CompanySlug, Result> = { hitachi, nec, fujitsu };
+
+type Alternative = {
+  values: Readonly<Record<string, PeriodValues>>;
+  /** 代替値で置き換える側。after=境界後の旧区分（日立）、before=境界前の新基準（NEC）。 */
+  substituteSide: "after" | "before";
+  beforeLabel: string;
+  afterLabel: string;
+  note: string;
+};
+
+/** periodIdの連続四半期列（終点から遡る4期分、古い順）。 */
+function windowPeriodIds(endPeriodId: string): string[] {
+  const match = /^fy(\d+)-q([1-4])$/.exec(endPeriodId);
+  if (!match) return [];
+  let year = Number(match[1]);
+  let quarter = Number(match[2]);
+  const ids: string[] = [];
+  for (let i = 0; i < 4; i++) {
+    ids.unshift(`fy${year}-q${quarter}`);
+    quarter -= 1;
+    if (quarter === 0) { quarter = 4; year -= 1; }
+  }
+  return ids;
+}
 
 function build(
   company: CompanySlug,
@@ -147,13 +202,18 @@ function build(
     sources: readonly SourceRef[];
     /** 系列キーごとに、定義・事業範囲が変わる境界の直前periodId。境界をまたぐ4期MAは欠測。 */
     boundaryAfter: Readonly<Record<string, string>>;
-    /** 境界をまたぐ窓だけを旧区分の実績で計算するための代替値（periodId→事業キー→金額）。 */
+    /** 境界をまたぐ窓だけを代替基準の実績で計算するための代替値（periodId→事業キー→金額）。 */
     legacy?: {
       values: Readonly<Record<string, PeriodValues>>;
       beforeLabel: string;
       afterLabel: string;
       note: string;
     };
+    alternative?: Alternative;
+    /** 表示開始前の計算専用履歴（表示先頭と同じ基準）。単独表示には出さない。 */
+    history?: { values: Readonly<Record<string, PeriodValues>> };
+    /** 代替基準のない系列にも付ける4期MA注記（先頭欠測の理由など）。 */
+    movingAverageNote?: string;
   },
 ): Result {
   const keys = Object.keys(options.labels);
@@ -167,47 +227,54 @@ function build(
     sources: options.sources,
     points: periods.map((period, index) => ({ ...period, value: options.rows[index]![key]! })),
   }));
+  const alternative: Alternative | undefined = options.alternative
+    ?? (options.legacy ? { ...options.legacy, substituteSide: "after" as const } : undefined);
+  const rowByPeriod = new Map(periods.map((period, index) => [period.periodId, options.rows[index]!]));
   const movingAverageSeries: QuarterlyChartMovingAverageSeries[] = keys.map((key) => {
-    const boundaryIndex = options.boundaryAfter[key]
-      ? periods.findIndex(({ periodId }) => periodId === options.boundaryAfter[key])
-      : -1;
-    const legacy = options.legacy;
-    const hasLegacy = Boolean(legacy && Object.values(legacy.values).some((row) => key in row));
-    const lastLegacyIndex = hasLegacy
-      ? Math.max(...periods.flatMap((period, index) => (key in (legacy!.values[period.periodId] ?? {}) ? [index] : [])))
-      : -1;
+    const boundary = options.boundaryAfter[key];
+    const hasAlternative = Boolean(alternative && Object.values(alternative.values).some((row) => key in row));
+    const primaryValue = (periodId: string) =>
+      rowByPeriod.get(periodId)?.[key] ?? options.history?.values[periodId]?.[key];
+    const average = (values: readonly (number | undefined)[]) =>
+      values.length === 4 && values.every((item) => item !== undefined && Number.isFinite(item))
+        ? values.reduce<number>((sum, item) => sum + item!, 0) / 4
+        : null;
     return {
       key: `${company}-segment-${key}`,
       label: options.labels[key]!,
       unit: "百万円",
-      ...(hasLegacy ? { scopeNote: legacy!.note } : {}),
-      points: periods.map((period, index) => {
-        if (index < 3) return { ...period, value: null };
-        const crossesBoundary = boundaryIndex >= 0 && index - 3 <= boundaryIndex && index > boundaryIndex;
+      ...(hasAlternative || options.movingAverageNote ? { scopeNote: [hasAlternative ? alternative!.note : null, options.movingAverageNote ?? null].filter(Boolean).join("") } : {}),
+      points: periods.map((period) => {
+        const windowIds = windowPeriodIds(period.periodId);
+        const crossesBoundary = boundary !== undefined
+          && windowIds.some((id) => id <= boundary)
+          && windowIds.some((id) => id > boundary);
         let value: number | null = null;
+        let scopeLabel: string | undefined;
         if (!crossesBoundary) {
-          const window = options.rows.slice(index - 3, index + 1).map((row) => row[key]);
-          value = window.every((item) => item !== undefined && Number.isFinite(item))
-            ? window.reduce((sum, item) => sum + item!, 0) / 4
-            : null;
-        } else if (hasLegacy) {
-          // 境界以前は既存行、以後は旧区分表の全該当期を使う。新旧を期別に混ぜない。
-          const window = periods.slice(index - 3, index + 1).map((windowPeriod, offset) => {
-            const windowIndex = index - 3 + offset;
-            return windowIndex <= boundaryIndex
-              ? options.rows[windowIndex]![key]
-              : legacy!.values[windowPeriod.periodId]?.[key];
+          value = average(windowIds.map(primaryValue));
+          if (hasAlternative && value !== null) {
+            scopeLabel = boundary !== undefined && period.periodId > boundary
+              ? alternative!.afterLabel
+              : alternative!.beforeLabel;
+          }
+        } else if (hasAlternative) {
+          // 窓ごとに一つの基準で計算する。代替側の全期が揃わなければ欠測（期別フォールバックなし）。
+          const values = windowIds.map((id) => {
+            const substitute = alternative!.substituteSide === "after" ? id > boundary! : id <= boundary!;
+            return substitute ? alternative!.values[id]?.[key] : primaryValue(id);
           });
-          value = window.every((item) => item !== undefined && Number.isFinite(item))
-            ? window.reduce((sum, item) => sum + item!, 0) / 4
-            : null;
+          value = average(values);
+          if (value !== null) {
+            scopeLabel = alternative!.substituteSide === "after"
+              ? alternative!.beforeLabel
+              : alternative!.afterLabel;
+          }
         }
         return {
           ...period,
           value,
-          ...(hasLegacy && value !== null
-            ? { scopeLabel: index <= lastLegacyIndex ? legacy!.beforeLabel : legacy!.afterLabel }
-            : {}),
+          ...(scopeLabel ? { scopeLabel } : {}),
         };
       }),
     };

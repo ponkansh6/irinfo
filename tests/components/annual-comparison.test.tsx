@@ -609,9 +609,10 @@ it("前後の年度に移動して日立の費用と概算ROICの定義を確認
   expect(panel.getByLabelText("参照年度")).toHaveValue("2024");
   fireEvent.click(next);
   expect(panel.getByLabelText("参照年度")).toHaveValue("2025");
-  expect(panel.getByRole("note", { name: "日立の指標注記" })).toHaveTextContent("売上原価と販管費の合計");
+  expect(panel.getByRole("note", { name: "日立の指標注記" })).toHaveTextContent("日立製作所の営業費用は売上原価と販管費の合計です。");
   fireEvent.click(annualMetric("ROIC（概算）"));
-  expect(panel.getByRole("note", { name: "日立の指標注記" })).toHaveTextContent("調整後営業利益");
+  expect(panel.getByRole("note", { name: "日立の指標注記" })).toHaveTextContent("日立製作所のROICは、調整後営業利益を使った当サイトの概算で、会社公表ROICとは異なります。");
+  expect(panel.getAllByText(/調整後営業利益ベース/).length).toBeGreaterThan(0);
   fireEvent.click(annualMetric("人件費"));
   expect(panel.queryByRole("note", { name: "日立の指標注記" })).toBeNull();
 });

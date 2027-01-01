@@ -283,6 +283,12 @@ it("日立の調整後営業利益を営業利益比較に1行だけ出す", () 
   expect(row.sources.some((source) => source.url.includes("hitachi"))).toBe(true);
   const without = comparison(companyPageEntries.filter((entry) => entry.slug !== "hitachi"));
   expect(without.some((r) => r.id === "hitachi:operatingIncome")).toBe(false);
+  // ROICは調整後営業利益ベースの概算として別に接続する。
+  const roicRow = rows.find((r) => r.id === "hitachi:roic");
+  expect(roicRow?.points).toHaveLength(11);
+  expect(roicRow?.points.every((point) => typeof point?.value === "number")).toBe(true);
+  expect(roicRow?.base).toBe(roicRow?.points[0]?.value);
+  expect(roicRow?.points[0]?.index).toBe(100);
   // 他社の営業利益の基準値は日立追加で変わらない。
   for (const slug of ["ntt", "rakuten", "kddi", "softbank", "nec", "fujitsu"]) {
     expect(rows.find((r) => r.id === `${slug}:operatingIncome`)?.base, slug)

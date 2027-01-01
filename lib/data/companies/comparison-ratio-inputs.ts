@@ -9,6 +9,7 @@ import { necRatioBalances } from "./nec-balances";
 import { hitachiRatioBalances } from "./hitachi-balances";
 import { fujitsuRatioBalances } from "./fujitsu-balances";
 import { fujitsuEbitdaHistory, hitachiEbitdaHistory, necEbitdaHistory } from "./new-company-ebitda";
+import { fujitsuReports, hitachiReports, necReports } from "./new-company-annual";
 
 /**
  * Balance and annual EBITDA inputs for the site-calculated comparison ratios
@@ -58,9 +59,9 @@ export const ratioDefinitionNotes: Record<string, string> = {
   rakuten: "有利子負債は連結貸借対照表の「社債及び借入金」のみ（証券・カード・銀行事業の借入金を除く分離表示は2020年12月期以降）。現金は連結現金から金融5社の単体現預金を差し引いた参考値で、連結消去を反映せずマイナスになる期があります。自己資本とEBITDAは連結値です。",
   kddi: "有利子負債と現預金はauフィナンシャルホールディングスを除く値（現預金は開示ネットデットからの差引算出。除外ベースの開示は2023年3月期以降）。自己資本とEBITDAは金融事業を含む連結値（2025年度以降は調整後EBITDA）のため、範囲が完全には一致しません。",
   softbank: "有利子負債と現金はLINEヤフーグループ・PayPay等を除くデータシート値（十億円単位開示の百万円換算、除外ベースの負債は2021年3月期以降、現金は2024年3月期以降）。自己資本と調整後EBITDAは連結値のため、範囲が完全には一致しません。",
-  nec: "連結財政状態計算書の社債及び借入金とリース負債（流動・非流動）の合計、連結現金及び現金同等物、親会社所有者帰属持分を使用。EBITDAは売上総利益−販管費＋減価償却費及び償却費による参考値です。",
-  hitachi: "連結財政状態計算書の短期借入金・償還期長期債務・長期債務の合計を有利子負債とする参考値で、その他の金融負債に含まれるリース負債は含まない。現金、親会社株主持分、EBITDAは連結値。",
-  fujitsu: "連結の借入金及びリース負債（流動・非流動）の合計、現金及び現金同等物、親会社所有者帰属持分を使用。営業利益は継続事業、親会社帰属利益には非継続事業を含む。2023年度年次EBITDAは2024年3月期有価証券報告書の継続区分・消去全社の減価償却費及び償却費164,150百万円を営業利益に加えた参考値。2026年3月末の持分は企業結合の暫定会計確定を反映。",
+  nec: "連結財政状態計算書の社債及び借入金とリース負債（流動・非流動）の合計、連結現金及び現金同等物、親会社所有者帰属持分を使用。EBITDAは売上総利益−販管費＋減価償却費及び償却費による参考値です。年次は2015年度（IFRS組替値）からで、2018年度以前はリース負債の別掲がなく、2019年度のIFRS16適用前後でリース範囲が異なります。2014年度は日本基準で範囲が異なるため表示しません。",
+  hitachi: "連結財政状態計算書の短期借入金・償還期長期債務・長期債務の合計を有利子負債とする参考値で、その他の金融負債に含まれるリース負債は含まない。現金、親会社株主持分、EBITDAは連結値。年次EBITDAは会社公表値のある2018年度以降で、2014〜2017年度のネットデット/EBITDAは公表EBITDAを確認できていないため表示しません。",
+  fujitsu: "連結の借入金及びリース負債（流動・非流動）の合計、現金及び現金同等物、親会社所有者帰属持分を使用。営業利益は継続事業、親会社帰属利益には非継続事業を含む。2023年度年次EBITDAは継続事業の営業利益149,326百万円に継続事業の減価償却費及び償却費132,327百万円（2024年度有価証券報告書145頁）を加えた281,653百万円です。2022年度以前はデバイスソリューションを含む旧連結範囲で、2023年度以降の継続事業と断絶があります。2018年度以前はIFRS16適用前でリース範囲が異なります。2026年3月末の持分は企業結合の暫定会計確定を反映。",
 };
 
 const nttYuho39 = ref("NTT 第39期有価証券報告書（連結財政状態計算書）", "https://group.ntt/jp/ir/library/yuho/2023/pdf/39yuho.pdf", "その他");
@@ -197,12 +198,77 @@ const softbankAnnualSources = [
  * quarterly series. KDDI ex-auFH debt/cash and Rakuten separated debt/cash
  * residual and SoftBank excluded debt/cash are null before disclosure.
  */
+
+// 新3社の年次履歴（取得日2027-01-01）。残高は各期決算短信の連結財政状態計算書、
+// EBITDAは日立が会社公表値（統合報告書10か年財務データ）、NECが売上総利益−販管費＋
+// 減価償却費及び償却費、富士通が営業利益＋有価証券報告書セグメント注記の償却費。
+// 先頭タプルは期首残高（EBITDA未使用）。既存の四半期由来入力（2023年3月期以降）と
+// 重なる年度は既存値を優先する。
+const reportSources = (company: string, reports: readonly [string, string][]) =>
+  reports.map(([label, url]) => ({ label: `${company} 決算短信 ${label}（連結財政状態計算書）`, url, retrievedAt: "2027-01-01", docType: "決算短信" as const }));
+const hitachiAnnualSources = [
+  ...reportSources("日立", hitachiReports),
+  { label: "日立 統合報告書2025（10か年財務データ、会社公表EBITDA）", url: "https://www.hitachi.com/content/dam/hitachi/global/ja_jp/ir/media/library/integrated/2025/ar2025j_18.pdf", retrievedAt: "2027-01-01", docType: "その他" },
+] as const;
+const necAnnualSources = reportSources("NEC", necReports);
+const fujitsuAnnualSources = [
+  ...reportSources("富士通", fujitsuReports),
+  { label: "富士通 有価証券報告書（第116・117・119・121・123・125期、セグメント注記の減価償却費及び償却費）", url: "https://global.fujitsu/-/media/Project/Fujitsu/Fujitsu-HQ/ir/documents/secreport/125/125-Securities-Report-ja.pdf#page=145", retrievedAt: "2027-01-01", docType: "その他" },
+] as const;
+
+function mergeAnnualInputs(
+  historical: readonly AnnualRatioInput[],
+  current: readonly AnnualRatioInput[],
+): AnnualRatioInput[] {
+  const byYear = new Map(historical.map((input) => [input.endingYear, input]));
+  for (const input of current) {
+    const prior = byYear.get(input.endingYear);
+    // 四半期由来入力に年次EBITDAがない年度（2023年3月期）は履歴側の年次値で補う。
+    byYear.set(input.endingYear, prior && input.ebitda == null && prior.ebitda != null
+      ? { ...input, ebitda: prior.ebitda, sources: [...input.sources, ...prior.sources] }
+      : input);
+  }
+  return [...byYear.values()].sort((a, b) => a.endingYear - b.endingYear);
+}
+
 export const annualRatioInputs: Record<string, readonly AnnualRatioInput[]> = {
-  hitachi: newAnnualInputs(hitachiRatioBalances, hitachiEbitdaHistory, 2023),
-  nec: newAnnualInputs(necRatioBalances, necEbitdaHistory, 2023),
-  fujitsu: newAnnualInputs(fujitsuRatioBalances, fujitsuEbitdaHistory, 2024, {
-    2023: { value: 313_476, source: ref("富士通 2024年3月期 有価証券報告書（セグメント別減価償却費及び償却費）", "https://global.fujitsu/-/media/Project/Fujitsu/Fujitsu-HQ/ir/documents/secreport/125/financialsection2024-all.pdf#page=33") },
-  }),
+  hitachi: mergeAnnualInputs(annualInputs([
+    [2014, 3_033_985, 2_668_657, 560_657, null],
+    [2015, 3_557_356, 2_942_281, 701_703, null],
+    [2016, 3_604_455, 2_735_078, 699_315, null],
+    [2017, 1_176_603, 2_967_085, 765_242, null],
+    [2018, 1_050_294, 3_278_024, 697_964, null],
+    [2019, 1_004_771, 3_262_603, 807_593, 885_318],
+    [2020, 1_485_042, 3_159_986, 812_331, 619_001],
+    [2021, 2_397_356, 3_525_502, 1_015_886, 1_343_067],
+    [2022, 3_126_712, 4_341_836, 968_827, 1_392_840],
+    [2023, 2_213_348, 4_942_854, 833_283, 1_373_468],
+  ], hitachiAnnualSources), newAnnualInputs(hitachiRatioBalances, hitachiEbitdaHistory, 2023)),
+  nec: mergeAnnualInputs(annualInputs([
+    [2015, 513_924, 821_105, 181_132, null],
+    [2016, 473_889, 769_827, 192_323, 197_896],
+    [2017, 461_769, 854_264, 239_970, 137_584],
+    [2018, 516_070, 880_833, 346_025, 163_776],
+    [2019, 546_806, 858_939, 278_314, 186_653],
+    [2020, 675_419, 910_674, 359_252, 301_229],
+    [2021, 702_856, 1_308_151, 523_345, 295_807],
+    [2022, 597_376, 1_513_503, 430_778, 303_982],
+    [2023, 608_481, 1_623_817, 419_462, 347_846],
+  ], necAnnualSources), newAnnualInputs(necRatioBalances, necEbitdaHistory, 2023)),
+  fujitsu: mergeAnnualInputs(annualInputs([
+    [2014, 560_243, 566_515, 301_162, null],
+    [2015, 578_492, 790_089, 362_028, 364_258],
+    [2016, 532_549, 782_782, 380_810, 305_362],
+    [2017, 485_092, 881_292, 380_695, 306_062],
+    [2018, 401_889, 1_087_797, 452_557, 343_933],
+    [2019, 316_211, 1_132_055, 416_684, 275_909],
+    [2020, 405_569, 1_240_956, 451_857, 398_493],
+    [2021, 316_325, 1_450_139, 481_832, 440_048],
+    [2022, 285_319, 1_590_713, 484_020, 401_672],
+    [2023, 211_175, 1_586_835, 355_901, 514_326],
+  ], fujitsuAnnualSources), newAnnualInputs(fujitsuRatioBalances, fujitsuEbitdaHistory, 2024, {
+    2023: { value: 281_653, source: { label: "富士通 2024年度有価証券報告書（第125期、145頁セグメント情報・継続事業の減価償却費及び償却費132,327百万円）", url: "https://global.fujitsu/-/media/Project/Fujitsu/Fujitsu-HQ/ir/documents/secreport/125/125-Securities-Report-ja.pdf#page=145", retrievedAt: "2027-01-01", docType: "その他" } },
+  })),
   ntt: annualInputs([
     [2014, 4_178_468, 8_511_354, 984_463, null],
     [2015, 4_389_527, 8_681_860, 849_174, 3_063_400],

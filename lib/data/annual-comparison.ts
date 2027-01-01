@@ -122,7 +122,7 @@ function ratioSource(metric: RatioKey, entry: CompanyPageEntry): AnnualSource | 
   return {
     entry,
     ...(adjusted ? { metricLabel: adjustedRoicBasis } : {}),
-    note: (adjusted ? "分子には会社公表の調整後営業利益を使用します。" : "") + (ratioDefinitionNotes[entry.slug] ?? ""),
+    note: (adjusted ? "分子には会社公表の調整後営業利益を使用する当サイトの概算で、会社公表ROICとは異なります。" : "") + (ratioDefinitionNotes[entry.slug] ?? ""),
     reports,
     byYear,
   };

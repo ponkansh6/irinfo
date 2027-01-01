@@ -35,6 +35,16 @@ export function ebitdaComparison(slug: Slug) {
   if (slug === "hitachi" || slug === "nec" || slug === "fujitsu") {
     const data = slug === "hitachi" ? hitachiEbitdaHistory : slug === "nec" ? necEbitdaHistory : fujitsuEbitdaHistory;
     const start = slug === "fujitsu" ? 2024 : 2023;
+    if (slug === "fujitsu") {
+      // 基準期（fy2023-q4終点）だけ、継続事業の通期合計（営業利益149,326＋償却費132,327
+      // ＝281,653百万円、2024年度有価証券報告書145頁）を4で割った窓平均を使う。
+      // 四半期単独値ではなく、fy2024-q1〜q3終点は継続事業の四半期内訳が確認できていないため欠測。
+      const annualSource = { label: "富士通 2024年度有価証券報告書（第125期、145頁セグメント情報・継続事業）", url: "https://global.fujitsu/-/media/Project/Fujitsu/Fujitsu-HQ/ir/documents/secreport/125/125-Securities-Report-ja.pdf#page=145", retrievedAt: "2027-01-01", docType: "その他" as const };
+      return {
+        ebitda: { points: [{ periodId: "fy2023-q4", value: 281_653 / 4 }, ...averages(periods(data.ebitda, start))], sources: [...data.sources, annualSource] },
+        depreciation: { points: [{ periodId: "fy2023-q4", value: 132_327 / 4 }, ...averages(periods(data.depreciation, start))], sources: [...data.sources, annualSource] },
+      };
+    }
     return {
       ebitda: { points: averages(periods(data.ebitda, start)), sources: data.sources },
       depreciation: { points: averages(periods(data.depreciation, start)), sources: data.sources },

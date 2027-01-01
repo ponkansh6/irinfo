@@ -1,8 +1,9 @@
 import { hitachiAdjustedOperatingAnnual } from "./hitachi-adjusted-annual";
 import { buildAnnualFinancialSeries, type AnnualFinancialInput, type CompanyAnnualFinancials } from "./annual-financials";
 
-const necReports: [string, string][] = [
+export const necReports: [string, string][] = [
   ["2015年3月期", "https://jpn.nec.com/press/201604/images/2801-01-01.pdf"],
+  ["2015年3月期有価証券報告書（第177期、設備投資の連結CF総額。EDINET S100505Bの転記）", "https://irbank.net/E01765/S100505B/cf"],
   ["2016・2017年3月期", "https://jpn.nec.com/press/201704/images/2701-01-01.pdf"],
   ["2018年3月期", "https://jpn.nec.com/press/201804/images/2701-01-01.pdf"],
   ["2019・2020年3月期", "https://jpn.nec.com/press/202005/images/1201-01-01.pdf"],
@@ -11,7 +12,7 @@ const necReports: [string, string][] = [
   ["2025・2026年3月期", "https://group.nec/assets/global/ja/about/ir/library/pdf/260428/2804-01-01.pdf"],
 ];
 const necRows: readonly [number, number, number, number, number | null][] = [
-  [2015, 2935517, 128084, 57302, null],
+  [2015, 2935517, 128084, 57302, 42461 + 8974],
   [2016, 2824833, 91418, 75923, 32522 + 8316],
   [2017, 2665035, 41838, 27310, 37201 + 7888],
   [2018, 2844447, 63850, 45870, 43253 + 10134],
@@ -26,14 +27,14 @@ const necRows: readonly [number, number, number, number, number | null][] = [
 ];
 const necInputs: AnnualFinancialInput[] = necRows.map(([year, revenue, income, attributableProfit, capex]) => ({ periodId: String(year), revenue, income, attributableProfit, capex }));
 const necNote = "2015年3月期は日本基準、2016年3月期以降はIFRS。2016年3月期はIFRS移行時の比較値。";
-const necDetails = necReports.map(([label, url]) => ({ label, url, retrievedAt: "2026-12-30", periods: label, tableName: "連結損益計算書・連結キャッシュ・フロー計算書" }));
+const necDetails = necReports.map(([label, url]) => ({ label, url, retrievedAt: url.includes("irbank.net") ? "2027-01-01" : "2026-12-30", periods: label, tableName: url.includes("irbank.net") ? "連結キャッシュ・フロー計算書（有形・無形固定資産の取得支出）" : "連結損益計算書・連結キャッシュ・フロー計算書" }));
 export const necAnnualFinancials: CompanyAnnualFinancials = {
   slug: "nec", revenueLabel: "売上収益", incomeLabel: "営業利益", note: necNote, retrievedAt: "2026-12-30", sourceName: "決算短信", reports: necReports, reportDetails: necDetails,
-  ...buildAnnualFinancialSeries({ slug: "nec", endMonth: 3, inputs: necInputs, note: necNote, capexNote: "有形固定資産及び無形資産の取得支出。2015年3月期は有形資産の取得と売却が純額表示のため欠測。", reports: necReports, reportDetails: necDetails, retrievedAt: "2026-12-30", sourceName: "決算短信" }),
+  ...buildAnnualFinancialSeries({ slug: "nec", endMonth: 3, inputs: necInputs, note: necNote, capexNote: "有形固定資産及び無形資産の取得支出。2015年3月期は第177期有価証券報告書の連結CF総額（有形42,461＋無形8,974百万円、取得日2027年1月1日）。", reports: necReports, reportDetails: necDetails, retrievedAt: "2026-12-30", sourceName: "決算短信" }),
 };
 
 // 売上収益と調整後営業利益は同一の短信6本の連結損益計算書から取得。
-const hitachiReports = hitachiAdjustedOperatingAnnual.reports;
+export const hitachiReports = hitachiAdjustedOperatingAnnual.reports;
 const hitachiRows: readonly [number, number, number, number][] = [
   [2015, 9774930, 217482, 358141 + 128808], [2016, 10034305, 172155, 369494 + 116438],
   [2017, 9162264, 231261, 316116 + 101034], [2018, 9368614, 362988, 349388 + 90924],
@@ -60,7 +61,7 @@ export const hitachiAnnualFinancials: CompanyAnnualFinancials = {
   },
 };
 
-const fujitsuReports: [string, string][] = [
+export const fujitsuReports: [string, string][] = [
   ["2015・2016年3月期", "https://global.fujitsu/-/media/Project/Fujitsu/Fujitsu-HQ/ir/documents/Financial_Results/2015/FY/2015FY-Financial-Results-ja.pdf"],
   ["2017年3月期", "https://global.fujitsu/-/media/Project/Fujitsu/Fujitsu-HQ/ir/documents/Financial_Results/2016/FY/2016FY-Financial-Results-ja.pdf"],
   ["2018・2019年3月期", "https://global.fujitsu/-/media/Project/Fujitsu/Fujitsu-HQ/ir/documents/Financial_Results/2018/FY/2018FY-Financial-Results-ja.pdf"],

@@ -139,7 +139,7 @@ it("日立の対象2事業は4期MAで移管前後の区切りと範囲を示し
     fireEvent.click(within(chart).getByRole("tab", { name: "4期MA" }));
     expect(chart.textContent).toContain("2025年度Q3までは移管前、Q4からは移管後の事業範囲で計算しています");
     expect(chart.textContent).toContain("2025年度Q1〜Q3は単独表示と集計範囲が異なります");
-    expect(chart.textContent).toContain("同じ基準の過去4四半期が揃っていない");
+    expect(chart.textContent).toContain("新区分・新定義（持分法損益を含まないAdjusted EBITA）の四半期値を会社資料で確認できていないため");
     expect(chart.querySelector("[data-scope-separator]" )).not.toBeNull();
     expect(chart.querySelector("svg desc")?.textContent).toContain("移管前");
     expect(chart.querySelector("svg desc")?.textContent).toContain("移管後");

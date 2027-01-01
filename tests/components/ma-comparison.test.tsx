@@ -686,11 +686,14 @@ it("日立の費用・概算ROICの算出条件を表示対象に合わせる", 
   fireEvent.click(maMetric("営業費用"));
   fireEvent.click(screen.getByRole("checkbox", { name: /日立製作所/ }));
   const note = () => screen.queryByRole("note", { name: "日立の指標注記" });
-  expect(note()).toHaveTextContent("売上原価と販管費の合計");
+  expect(note()).toHaveTextContent("日立製作所の営業費用は売上原価と販管費の合計です。");
+  fireEvent.change(screen.getByLabelText("参照期"), { target: { value: "0" } });
+  expect(screen.getAllByText("2,243,225").length).toBeGreaterThan(0);
   expect(screen.getByRole("link", { name: /日立製作所.*営業費用/ })).toHaveAttribute("href", "/companies/hitachi#expense-quarterly-heading");
   fireEvent.click(maMetric("ROIC（概算）"));
   fireEvent.click(screen.getByRole("tab", { name: "指数比較" }));
-  expect(note()).toHaveTextContent("調整後営業利益");
+  expect(note()).toHaveTextContent("日立製作所のROICは、調整後営業利益を使った当サイトの概算で、会社公表ROICとは異なります。");
+  expect(screen.getAllByText(/ROIC（概算・調整後営業利益ベース）/).length).toBeGreaterThan(0);
   fireEvent.click(screen.getByRole("checkbox", { name: /日立製作所/ }));
   expect(note()).toBeNull();
 });
@@ -787,4 +790,14 @@ it("一部の企業に系列がないときはその組を隠し、組の切替�
   fireEvent.click(maMetric("売上高・営業収益"));
   expect(screen.getAllByRole("checkbox", { checked: true })).toHaveLength(4);
   expect(screen.getByRole("checkbox", { name: "日本電気株式会社" })).not.toBeChecked();
+});
+
+it("富士通EBITDA系の部分欠測期間と理由を注記する", () => {
+  render(<Compare />);
+  openCompanies();
+  fireEvent.click(maMetric("EBITDA"));
+  fireEvent.click(within(maRegion()).getByRole("button", { name: "全追加" }));
+  const panel = within(maRegion()).getByRole("tabpanel");
+  expect(within(panel).getByText(/富士通の基準期（2024年1〜3月）は2023年度通期合計/)).toBeInTheDocument();
+  expect(within(panel).getByText(/2024年4〜6月〜2024年10〜12月は、継続事業の四半期内訳を会社資料で確認できていないため表示していません/)).toBeInTheDocument();
 });
