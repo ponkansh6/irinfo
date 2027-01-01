@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-/** Marks the chart as visible the first time it enters the viewport. */
+/** 初期表示のグラフは静止画のまま、画面外のグラフだけ初回進入時に動かす。 */
 export function useChartVisibility(element: Element | null): void {
   useEffect(() => {
     if (!element) return;
@@ -10,13 +10,17 @@ export function useChartVisibility(element: Element | null): void {
       return;
     }
 
+    let wasOutside = false;
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (!entry?.isIntersecting) return;
-        element.setAttribute("data-chart-visible", "true");
+        if (!entry?.isIntersecting) {
+          wasOutside = true;
+          return;
+        }
+        if (wasOutside) element.setAttribute("data-chart-visible", "true");
         observer.disconnect();
       },
-      { threshold: 0.05, rootMargin: "0px 0px -20% 0px" },
+      { rootMargin: "80px 0px" },
     );
     observer.observe(element);
     return () => observer.disconnect();

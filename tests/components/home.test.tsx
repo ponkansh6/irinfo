@@ -32,7 +32,8 @@ it("各社の累計額・前年同期比と、実際の直近8四半期の売上
   expect(ntt).toHaveAccessibleDescription(/営業収益.*73,621.5億円.*↑ 8.7%.*営業利益.*8,300.7億円.*↓ 12.2%/);
   const rakuten = within(list).getByRole("link", { name: /^楽天/ });
   expect(rakuten).toHaveTextContent("-736.4億円");
-  expect(within(rakuten).getAllByText("—")).toHaveLength(2);
+  expect(rakuten).toHaveTextContent("↑ 885.8億円");
+  expect(rakuten).toHaveTextContent("↑ 776.6億円");
 
   for (const { company, earnings } of companyPageEntries) {
     const row = within(list).getByRole("heading", { name: company.name }).closest("a")!;

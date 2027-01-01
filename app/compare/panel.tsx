@@ -5,6 +5,8 @@ import s from "./panel.module.css";
 import tabs from "@/components/metric-chart/chart-view-tabs.module.css";
 import { type Mode, Chart, period, styleRows, Swatch, useCompact } from "./chart";
 import MetricPicker from "./metric-picker";
+import HitachiNote from "./hitachi-note";
+import ReferencePeriod from "./reference-period";
 import CompanyPicker from "./company-picker";
 import ComparisonLegend from "./comparison-legend";
 import {
@@ -194,11 +196,7 @@ export default function Panel({ rows }: { rows: Row[] }) {
       ))}
     </div>
   );
-  const hitachiNote = metricKey === "operatingIncome" && selected.some((r) => r.slug === "hitachi") && (
-    <p className={s.excludedNote} role="note" aria-label="日立の指標注記">
-      <span aria-hidden="true">※ </span>日立製作所は会社公表の調整後営業利益を使用しています。他社の営業利益とは定義が異なります。
-    </p>
-  );
+  const hasHitachi = selected.some((r) => r.slug === "hitachi");
   const excludedNote = actualOnly.length > 0 && (
     <p className={s.excludedNote} role="note" aria-label="比較対象の注記">
       <span aria-hidden="true">※ </span>
@@ -255,7 +253,7 @@ export default function Panel({ rows }: { rows: Row[] }) {
                     <Swatch row={r} />
                     <span>
                       {j + 1}. {r.name}
-                      <small>{r.metricLabel ? `（${r.label}）` : r.label}</small>
+                      <small>{r.metricLabel ?? r.label}</small>
                     </span>
                     <span aria-hidden="true">×</span>
                   </button>
@@ -270,22 +268,10 @@ export default function Panel({ rows }: { rows: Row[] }) {
               current={i}
               select={select}
             />
-            {hitachiNote}
+            {hasHitachi && <HitachiNote metric={metricKey} />}
             {excludedNote}
-            <div className={s.bar}>
-              <strong>基準期との比較</strong>
-              <select
-                aria-label="参照期"
-                value={i}
-                onChange={(e) => select(Number(e.target.value))}
-              >
-                {periods.map((k) => (
-                  <option key={k} value={k}>
-                    {period(k)}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <ReferencePeriod title="基準期との比較" unit="四半期" values={periods}
+              current={i} format={period} onChange={select} />
             <div className={s.scroll}>
               <table className={compact ? s.cards : undefined}>
                 <caption>4期MA（{unit}）と指数</caption>
@@ -351,7 +337,7 @@ export default function Panel({ rows }: { rows: Row[] }) {
             )}
             {selected.some((r) => r.key === "operatingExpenses") && (
               <p>
-                営業費用は売上高・営業収益から営業利益を引いた額です。その他の収益・費用も反映されるため、各社の開示額と異なる場合があります。
+                {hasHitachi && "日立製作所以外の"}営業費用は売上高・営業収益から営業利益を引いた額です。その他の収益・費用も反映されるため、各社の開示額と異なる場合があります。
               </p>
             )}
             {selected.some((r) => r.key === "ebitda" || r.key === "ebitdaDepreciation") && (
@@ -427,7 +413,7 @@ export default function Panel({ rows }: { rows: Row[] }) {
       </div>
       <details>
         <summary>比較対象について</summary>
-        <p>4期MAは直近4四半期の移動平均です。ROIC・純利益率・ネットデット/EBITDAは比率の単純平均ではなく、直近4四半期のフロー合計と期首・期末残高から算出します。基準期の値が正で、営業利益・親会社帰属利益・ROIC・純利益率については比較期間中にマイナスの値がない企業を指数比較に表示します。それ以外は実数比較のみに表示します。ネットデット/EBITDAは基準期が正であれば、その後のネットキャッシュ（マイナス）も指数に表示します。基準期が欠測の系列は表示しません。</p>
+        <p>4期MAは直近4四半期の移動平均です。ROIC・純利益率・ネットデット/EBITDAは比率の単純平均ではなく、直近4四半期のフロー合計と期首・期末残高から算出します。基準期の値が正で、営業利益・親会社帰属利益・ROIC・純利益率については比較期間中にマイナスの値がない企業を指数比較に表示します。それ以外は実数比較のみに表示します。ネットデット/EBITDAは基準期が正であれば、その後のネットキャッシュ（マイナス）も指数に表示します。基準期が欠測の系列は実数比較で確認できます。</p>
         {rows
           .filter((r) => r.reason)
           .map((r) => (

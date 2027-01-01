@@ -533,3 +533,61 @@
 @media (max-width: 760px) {
   .controlBar { display: grid; grid-template-columns: 1fr; margin-bottom: 8px; }
 }
+
+.stepper {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  max-width: 100%;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+}
+.panel .stepper :is(button, select) {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.panel .stepper select {
+  border-inline: 1px solid var(--color-border);
+  border-radius: 0;
+  text-align: center;
+  font-size: 1rem;
+}
+.panel .stepper button {
+  display: grid;
+  place-items: center;
+  color: var(--color-accent);
+}
+.panel .stepper button:disabled {
+  color: var(--color-muted);
+  opacity: .4;
+  background: transparent;
+  cursor: default;
+}
+.announcement {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+@media (max-width: 760px) {
+  .bar { margin-bottom: 4px; }
+  .stepper { flex: 1 1 242px; }
+}
+
+@media (min-width: 761px) and (max-width: 940px) {
+  .plotViewport > svg { font-size: 16px; }
+}
+
+@media (min-width: 761px) and (max-width: 1050px) {
+  .bar + .scroll th {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+    padding-inline: var(--space-2);
+  }
+}

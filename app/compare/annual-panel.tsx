@@ -14,6 +14,8 @@ import s from "./panel.module.css";
 import tabs from "@/components/metric-chart/chart-view-tabs.module.css";
 import { AnnualChart, styleRows, Swatch, useCompact } from "./chart";
 import MetricPicker from "./metric-picker";
+import HitachiNote from "./hitachi-note";
+import ReferencePeriod from "./reference-period";
 import CompanyPicker from "./company-picker";
 import ComparisonLegend from "./comparison-legend";
 
@@ -21,10 +23,9 @@ const amount = (n: number | null | undefined) =>
   n == null ? "データなし" : Math.abs(n).toLocaleString("ja-JP");
 const formatSignedAmount = (n: number | null | undefined) =>
   n == null ? "データなし" : n.toLocaleString("ja-JP");
+const indexFormat = new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 1 });
 const change = (index: number | null | undefined) =>
-  index == null ? "データなし" : index.toLocaleString("ja-JP", {
-    maximumFractionDigits: 1,
-  });
+  index == null ? "データなし" : indexFormat.format(index);
 const shortName = (name: string) => name.replace("株式会社", "");
 const endMonth = (label: string | null | undefined) =>
   label?.match(/(\d+月期)$/)?.[1] ?? "";
@@ -51,6 +52,7 @@ export default function AnnualPanel({ datasets }: { datasets: Record<AnnualCompa
   const effectiveMode: "value" | "index" = !canIndex ? "value" : mode;
   const actual = effectiveMode === "value";
   const displayed = actual ? selected : selected.filter((r) => !r.reason);
+  const hasHitachi = displayed.some((r) => r.slug === "hitachi");
   const excludedSelected = selected.filter((r) => r.reason);
   const unit = comparisonUnits[metric];
   const column = actual ? `${data.label}（${unit}）` : `${data.label}指数（${data.baseYear}年度＝100）`;
@@ -253,27 +255,10 @@ export default function AnnualPanel({ datasets }: { datasets: Record<AnnualCompa
               baseYear={data.baseYear}
               metric={metric}
             />
-            {metric === "operatingIncome" && displayed.some((r) => r.slug === "hitachi") && (
-              <p className={s.excludedNote} role="note" aria-label="日立の指標注記">
-                <span aria-hidden="true">※ </span>日立製作所は会社公表の調整後営業利益を使用しています。他社の営業利益とは定義が異なります。
-              </p>
-            )}
+            {hasHitachi && <HitachiNote metric={metric} />}
             {excludedNote}
-            <div className={s.bar}>
-              <strong>{actual ? "参照年度の実績" : "基準期との比較"}</strong>
-              <label>
-                参照年度
-                <select
-                  aria-label="参照年度"
-                  value={data.years[refIndex] ?? ""}
-                  onChange={(e) => setRefYear(Number(e.target.value))}
-                >
-                  {data.years.map((y) => (
-                    <option key={y} value={y}>{y}年度</option>
-                  ))}
-                </select>
-              </label>
-            </div>
+            <ReferencePeriod title={actual ? "参照年度の実績" : "基準期との比較"} unit="年度"
+              values={data.years} current={data.years[refIndex]} format={(year) => `${year}年度`} onChange={setRefYear} />
             <div className={s.scroll}>
               <table className={compact ? s.cards : undefined}>
                 <caption>{column}</caption>
@@ -305,7 +290,7 @@ export default function AnnualPanel({ datasets }: { datasets: Record<AnnualCompa
             </div>
             {metric === "operatingExpenses" && (
               <p>
-                ※ 営業費用は「売上高・営業収益 − 営業利益」の算式で算出した差額であり、その他の収益・費用等を含むため、開示される費用合計とは異なる場合があります。
+                ※ {hasHitachi && "日立製作所以外の"}営業費用は「売上高・営業収益 − 営業利益」の算式で算出した差額であり、その他の収益・費用等を含むため、開示される費用合計とは異なる場合があります。
               </p>
             )}
             {data.note && <p>※ {data.note}</p>}
@@ -368,7 +353,7 @@ export default function AnnualPanel({ datasets }: { datasets: Record<AnnualCompa
       <details>
         <summary>比較対象について</summary>
         <p>
-          年度は期首の年です。3月決算の3社は4月〜翌3月、楽天は1〜12月です。
+          年度は期首の年です。3月決算の企業は4月〜翌3月、楽天は1〜12月です。
           {metric === "personnel"
             ? "人件費は正の金額で表示し、上ほど金額が大きくなります。"
             : metric === "operatingIncome"
@@ -378,7 +363,7 @@ export default function AnnualPanel({ datasets }: { datasets: Record<AnnualCompa
               : metric === "netIncomeAttributableToOwners"
                 ? "親会社帰属利益は親会社の所有者／株主に帰属する当期利益の実績で、帰属損失はマイナスで表示します。"
               : metric === "operatingExpenses"
-                ? "営業費用は「売上高・営業収益 − 営業利益」の算式による差額です。"
+                ? "営業費用の算式は「各社の定義と出典」で確認できます。"
                 : metric === "capitalExpenditures"
                   ? "設備投資額は有形固定資産および無形資産等の取得による支出で、範囲は会社ごとに異なります。"
                   : isRatioKey(metric)

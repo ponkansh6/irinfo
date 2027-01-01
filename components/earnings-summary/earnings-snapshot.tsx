@@ -55,11 +55,14 @@ export function EarningsSnapshot({ summary, chartKeys }: {
               {formatMetricValue(metric)}
             </dd>
             <dd className={styles.change}>
-              <YearChange percent={metric.yoyPercent} />
+              <YearChange metric={metric} />
             </dd>
           </div>
         ))}
       </dl>
+      {metrics.some((m) => m.yoyPercent === null && m.previousValue != null && m.unit !== "%") && (
+        <p className={styles.period}>増減率の記載がない指標は、前年同期との差額を表示しています。</p>
+      )}
     </section>
   );
 }

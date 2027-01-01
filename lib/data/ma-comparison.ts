@@ -1,7 +1,7 @@
 import { ebitdaComparison } from "./companies/ebitda-comparison";
 import { indexPoints } from "./ma-index";
 import { companyPageEntries } from "./companies/company-registry";
-import { ratioLabels, type RatioKey } from "./comparison-metric-definitions";
+import { adjustedRoicBasis, ratioLabels, type RatioKey } from "./comparison-metric-definitions";
 import { netDebtToEbitda, netProfitMargin, roic } from "./comparison-ratios";
 import { quarterlyRatioBalances } from "./companies/comparison-ratio-inputs";
 import type { SourceRef } from "./schema";
@@ -39,8 +39,8 @@ export function comparison(entries = companyPageEntries) {
           slug,
           anchor,
           name: company.name,
-          ...(key === "operatingIncome" && label !== metrics[key]
-            ? { metricLabel: label }
+          ...((key === "operatingIncome" || key === "roic") && label !== metrics[key]
+            ? { metricLabel: key === "roic" ? adjustedRoicBasis : label }
             : {}),
           ticker: company.ticker,
           key,
@@ -85,9 +85,8 @@ export function comparison(entries = companyPageEntries) {
       );
       const revenue = averages.find((s) => s.key === "operatingRevenue");
       const income = averages.find((s) => s.key === "operatingIncome");
-      // 日立は共通営業利益が欠測のため、会社公表の調整後営業利益を比較専用に行へ出す。
-      // 共通指標の探索（営業費用差額・ROIC等）には入力しない。
-      const adjusted = history?.adjustedOperatingIncome;
+      // 日立の調整後値は営業利益比較と概算ROICだけに使い、費用は原価と販管費から算出する。
+      const adjusted = slug === "hitachi" ? history?.adjustedOperatingIncome : undefined;
       if (adjusted && !income) {
         rows.push(
           row(
@@ -99,7 +98,10 @@ export function comparison(entries = companyPageEntries) {
           ),
         );
       }
-      if (revenue && income) {
+      if (history?.operatingExpenses) {
+        const { points, sources } = history.operatingExpenses;
+        rows.push(row("operatingExpenses", metrics.operatingExpenses, points, sources, "expense-quarterly-heading"));
+      } else if (revenue && income) {
         const profits = new Map(income.points.map((p) => [p.periodId, p.value]));
         rows.push(
           row(
@@ -139,7 +141,8 @@ export function comparison(entries = companyPageEntries) {
         const averageByPeriod = (series: typeof revenue | undefined) =>
           new Map((series?.points ?? []).map((point) => [point.periodId, point.value]));
         const revenueAvg = averageByPeriod(revenue);
-        const incomeAvg = averageByPeriod(income);
+        const roicIncome = new Map((adjusted?.movingAverage.points ?? income?.points ?? [])
+          .map((point) => [point.periodId, point.value]));
         const attributableAvg = averageByPeriod(attributable);
         const ebitdaAvg = new Map((ebitdaAverages?.points ?? []).map((point) => [point.periodId, point.value]));
         const openingPeriod = (periodId: string) => {
@@ -161,7 +164,7 @@ export function comparison(entries = companyPageEntries) {
             let value: number | null = null;
             if (key === "roic") {
               value = roic({
-                operatingIncomeSum: sum4(incomeAvg.get(periodId)),
+                operatingIncomeSum: sum4(roicIncome.get(periodId)),
                 openingInvestedCapital: investedCapital(openingPeriod(periodId)),
                 closingInvestedCapital: investedCapital(periodId),
               });
@@ -186,9 +189,11 @@ export function comparison(entries = companyPageEntries) {
         for (const key of ["roic", "netProfitMargin", "netDebtToEbitda"] as const) {
           rows.push(row(
             key,
-            ratioLabels[key],
+            key === "roic" && adjusted ? `ROIC（概算・${adjustedRoicBasis}）` : ratioLabels[key],
             ratioPoints(key),
-            [...flowSources, ...balanceSources, ...(ebitdaAverages?.sources ?? [])],
+            [...flowSources, ...balanceSources,
+              ...(key === "roic" ? adjusted?.sources ?? [] : []),
+              ...(key === "netDebtToEbitda" ? ebitdaAverages?.sources ?? [] : [])],
             key === "netProfitMargin" ? "earnings-summary-heading" : "capital-quarterly-heading",
           ));
         }

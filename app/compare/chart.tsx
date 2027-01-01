@@ -47,20 +47,17 @@ export function styleRows<T extends { slug: string }>(rows: T[]): Styled<T>[] {
   const companies = [
     ...new Set([...companyColors.keys(), ...rows.map((r) => r.slug)]),
   ];
-  const nextSeries = new Map<string, number>();
   return rows.map((row) => {
     const company = companies.indexOf(row.slug);
-    const series = nextSeries.get(row.slug) ?? 0;
-    nextSeries.set(row.slug, series + 1);
-    const pattern = company + series;
+
     return {
       ...row,
       color:
         companyColors.get(row.slug) ??
         fallbackColors[(company - companyColors.size) % fallbackColors.length],
-      dash: dashes[pattern % dashes.length],
+      dash: dashes[company % dashes.length],
       marker:
-        markers[(pattern + Math.floor(pattern / dashes.length)) % markers.length],
+        markers[(company + Math.floor(company / dashes.length)) % markers.length],
     };
   });
 }
@@ -235,7 +232,7 @@ function PlotView({
           style={
             compact
               ? { maxWidth: 500, marginInline: "auto" }
-              : { minWidth: (plotWidth + left + 54) * 0.8 }
+              : { minWidth: Math.max(0, count - 1) * 50 + left + 36 }
           }
           aria-label={ariaLabel}
         >
@@ -313,8 +310,8 @@ function PlotView({
                 height="315"
                 fill="transparent"
                 onClick={() => select(i)}
-                onPointerEnter={(event) => {
-                  if (event.pointerType === "mouse") select(i);
+                onPointerMove={(event) => {
+                  if (event.pointerType === "mouse" && i !== current) select(i);
                 }}
               />
             </g>

@@ -1,42 +1,28 @@
 @media (prefers-reduced-motion: no-preference) {
-  :global(html[data-chart-motion="enabled"]) .barGrowPositive {
-    clip-path: inset(100% 0 0 0);
+  [data-chart-visible] .barGrowPositive {
+    animation: chart-bar-grow-positive 300ms cubic-bezier(0.23, 1, 0.32, 1) both;
   }
 
-  :global(html[data-chart-motion="enabled"]) .barGrowNegative {
-    clip-path: inset(0 0 100% 0);
+  [data-chart-visible] .barGrowNegative {
+    animation: chart-bar-grow-negative 300ms cubic-bezier(0.23, 1, 0.32, 1) both;
   }
 
-  :global(html[data-chart-motion="enabled"]) .lineDraw {
-    clip-path: inset(-6px calc(100% + 6px) -6px -6px);
-  }
-
-  :global(html[data-chart-motion="enabled"]) .pointEnter {
-    opacity: 0;
-  }
-
-  :global(html[data-chart-motion="enabled"]) [data-chart-visible] .barGrowPositive {
-    animation: chart-bar-grow-positive 500ms cubic-bezier(0.23, 1, 0.32, 1) both;
-  }
-
-  :global(html[data-chart-motion="enabled"]) [data-chart-visible] .barGrowNegative {
-    animation: chart-bar-grow-negative 500ms cubic-bezier(0.23, 1, 0.32, 1) both;
-  }
-
-  :global(html[data-chart-motion="enabled"]) [data-chart-visible] .lineDraw {
+  [data-chart-visible] .lineDraw {
     clip-path: none;
-    animation: chart-line-draw 550ms cubic-bezier(0.23, 1, 0.32, 1);
+    animation: chart-line-draw 350ms cubic-bezier(0.23, 1, 0.32, 1);
   }
 
-  :global(html[data-chart-motion="enabled"]) [data-chart-visible] .pointEnter {
+  [data-chart-visible] .pointEnter {
     animation: chart-point-enter 220ms ease-out both;
   }
 
   @keyframes chart-bar-grow-positive {
+    from { clip-path: inset(100% 0 0 0); }
     to { clip-path: inset(0); }
   }
 
   @keyframes chart-bar-grow-negative {
+    from { clip-path: inset(0 0 100% 0); }
     to { clip-path: inset(0); }
   }
 

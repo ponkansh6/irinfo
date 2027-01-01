@@ -210,7 +210,7 @@ describe("EarningsSummary", () => {
     expect(result.success).toBe(true);
   });
 
-  it("前年同期値があるのに前年比がなければ拒否する", () => {
+  it("前年同期値がある場合は公表率なしの明示を許し、入力漏れを拒否する", () => {
     expect(
       earningsSummarySchema.safeParse({
         ...validSummary,
@@ -218,7 +218,11 @@ describe("EarningsSummary", () => {
           { ...validMetric, previousValue: 1_000_000, yoyPercent: null },
         ],
       }).success,
-    ).toBe(false);
+    ).toBe(true);
+    expect(earningsSummarySchema.safeParse({
+      ...validSummary,
+      metrics: [{ ...validMetric, previousValue: 1_000_000, yoyPercent: undefined }],
+    }).success).toBe(false);
   });
 });
 

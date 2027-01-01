@@ -116,6 +116,10 @@ it("日立の年間指標で調整後営業利益を選ぶと12期の実額・�
   expect(rows.at(-1)?.textContent).toContain("1,199,275百万円");
   expect(section.textContent).toContain("売上収益から売上原価と販売費及び一般管理費を控除した指標");
   expect(section.textContent).toContain("決算短信");
+  fireEvent.change(select, { target: { value: "operatingExpenses" } });
+  expect(within(section).getByRole("heading", { level: 3 })).toHaveTextContent("営業費用");
+  expect(section.querySelector("tbody tr:last-child")).toHaveTextContent("9,387,506百万円");
+  expect(section).toHaveTextContent("売上収益 − 調整後営業利益");
   // 別指標へ移って戻しても同じ系列になる
   fireEvent.change(select, { target: { value: "netIncomeAttributableToOwners" } });
   expect(within(section).getByRole("heading", { level: 3 })).toHaveTextContent("親会社帰属利益");

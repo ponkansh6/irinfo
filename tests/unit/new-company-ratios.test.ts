@@ -15,7 +15,6 @@ it("日立の営業利益が欠測でも純利益率とネットデット倍率�
   const rows = comparison();
   expect(rows.find((row) => row.id === "hitachi:netProfitMargin")?.base).toEqual(expect.any(Number));
   expect(rows.find((row) => row.id === "hitachi:netDebtToEbitda")?.base).toEqual(expect.any(Number));
-  expect(rows.find((row) => row.id === "hitachi:roic")?.base ?? null).toBeNull();
 });
 
 it("富士通の連結負債と純利益率、ROICを計算する", () => {
@@ -35,4 +34,20 @@ it("新3社の年次比率は取得できた決算期を表示する", () => {
   const annualDebt = annualComparison("netDebtToEbitda");
   expect(annualDebt.baseYear).toBe(2023);
   expect(annualDebt.rows.find((row) => row.slug === "fujitsu")?.points.find((point) => point.year === 2023)?.value).toEqual(expect.any(Number));
+});
+
+it("日立の概算ROICは四半期合計と通期公表値の精度をそれぞれ保つ", () => {
+  const averageCapital = (2_213_348 + 4_942_854 + 1_180_022 + 5_703_705) / 2;
+  const ma = comparison().find((r) => r.id === "hitachi:roic")!;
+  expect(ma.base).toBeCloseTo(755_700 * 0.7 / averageCapital * 100, 10);
+  expect(ma.points.filter(Boolean)).toHaveLength(11);
+  expect(ma.points[0]?.index).toBe(100);
+  expect(ma.sources.some((s) => s.label.includes("決算補足資料"))).toBe(true);
+  const annual = annualComparison("roic").rows.find((r) => r.slug === "hitachi")!;
+  expect(annual.points.filter((p) => p.value !== null).map((p) => p.year)).toEqual([2023, 2024, 2025]);
+  const base = annual.points.find((p) => p.year === 2023)!;
+  expect(base.value).toBeCloseTo(755_816 * 0.7 / averageCapital * 100, 10);
+  expect(base.index).toBe(100);
+  expect(annual.note).toContain("調整後営業利益");
+  expect(annual.note).toContain("リース負債");
 });

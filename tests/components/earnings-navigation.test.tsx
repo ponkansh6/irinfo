@@ -37,7 +37,7 @@ it("欠損・ゼロ・円単位を区別して表示する", () => {
   expect(formatMetricValue({ value: null, unit: "百万円" })).toBe("—");
   expect(formatMetricValue({ value: 0, unit: "百万円" })).toBe("0億円");
   expect(formatMetricValue({ value: 12, unit: "円" })).toBe("12円");
-  render(<YearChange percent={0} />);
+  render(<YearChange metric={{ value: 1, unit: "百万円", yoyPercent: 0 }} />);
   expect(screen.getByText("± 0.0%")).toBeInTheDocument();
 });
 
@@ -61,4 +61,16 @@ it("サマリーは営業利益と調整後営業利益が両方あっても帰�
   expect(screen.getByText("営業利益")).toBeInTheDocument();
   expect(screen.queryByText("調整後営業利益")).toBeNull();
   expect(screen.getByText("親会社帰属利益")).toBeInTheDocument();
+});
+
+it("増減率なしと明示された金額だけ前年同期との差額を出し、ゼロや損失も扱う", () => {
+  const metric = { value: 0, previousValue: 100, unit: "百万円" as const, yoyPercent: null };
+  const { rerender } = render(<YearChange metric={metric} />);
+  expect(screen.getByText("↓ 1億円")).toBeInTheDocument();
+  rerender(<YearChange metric={{ ...metric, previousValue: 0 }} />);
+  expect(screen.getByText("± 0億円")).toBeInTheDocument();
+  rerender(<YearChange metric={{ ...metric, previousValue: null }} />);
+  expect(screen.getByText("—")).toBeInTheDocument();
+  rerender(<YearChange metric={{ ...metric, yoyPercent: undefined }} />);
+  expect(screen.getByText("—")).toBeInTheDocument();
 });

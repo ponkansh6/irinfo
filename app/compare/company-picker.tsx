@@ -40,10 +40,9 @@ export default function CompanyPicker({
 }) {
   const sheet = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
-  const choices = companies.filter((company) =>
-    (company.name + (company.ticker ?? ""))
-      .toLowerCase()
-      .includes(query.trim().toLowerCase()),
+  const term = query.normalize("NFKC").trim().toLowerCase();
+  const choices = companies.filter(({ name, ticker, slug }) =>
+    [name, ticker, slug].some((value) => value?.normalize("NFKC").toLowerCase().includes(term)),
   );
   const allChecked = choices.length > 0 && choices.every((c) => selectedSlugs.includes(c.slug));
   const anyChecked = choices.some((c) => selectedSlugs.includes(c.slug));

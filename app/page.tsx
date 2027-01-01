@@ -57,7 +57,7 @@ export default function Home() {
                           <dd>{metric ? formatMetricValue(metric) : "—"}</dd>
                           <dd>
                             <span className={styles.srOnly}>前年同期比 </span>
-                            <YearChange percent={metric?.value == null ? null : metric.yoyPercent} />
+                            <YearChange metric={metric} />
                           </dd>
                         </div>
                       );
@@ -77,7 +77,7 @@ export default function Home() {
       </section>
       <p className={styles.note}>
         折れ線は売上高・営業収益・売上収益の4期移動平均（直近8四半期）です。縦軸は企業ごとに異なります。
-        「—」はデータなしを示します。
+        前年同期比は公表率を優先し、増減率の記載がない場合は前年同期との差額を表示します。「—」はデータなしを示します。
       </p>
     </PageFrame>
   );

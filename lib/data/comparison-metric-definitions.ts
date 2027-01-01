@@ -52,6 +52,9 @@ export function isRatioKey(key: string): key is RatioKey {
   return (ratioKeys as readonly string[]).includes(key);
 }
 
+export const adjustedRoicBasis = "調整後営業利益ベース";
+const ratioFormat = new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 2 });
+
 /** Formats an actual (non-index) comparison value with its unit. */
 export function formatComparisonValue(
   key: string,
@@ -59,7 +62,7 @@ export function formatComparisonValue(
 ): string {
   if (value == null || !Number.isFinite(value)) return "データなし";
   if (isRatioKey(key)) {
-    return value.toLocaleString("ja-JP", { maximumFractionDigits: 2 }) + comparisonUnits[key];
+    return ratioFormat.format(value) + comparisonUnits[key];
   }
   return value.toLocaleString("ja-JP");
 }
@@ -67,7 +70,7 @@ export function formatComparisonValue(
 /** Formats an axis tick for an actual comparison value (unit shown separately). */
 export function formatComparisonTick(key: string, value: number): string {
   if (isRatioKey(key)) {
-    return value.toLocaleString("ja-JP", { maximumFractionDigits: 2 });
+    return ratioFormat.format(value);
   }
   return (+value.toFixed(2)).toLocaleString("ja-JP");
 }

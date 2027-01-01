@@ -32,3 +32,13 @@ it("長期比較の営業利益に日立が調整後営業利益として入る"
   // 他社の基準年度と指数は不変。
   expect(result.rows.find((row) => row.slug === "ntt")?.points.find((point) => point.year === 2015)?.index).toBe(100);
 });
+
+it("日立の年間営業費用は同じ年度の売上収益から調整後営業利益を引く", () => {
+  const row = annualComparison("operatingExpenses").rows.find((r) => r.slug === "hitachi")!;
+  expect(row).toBeDefined();
+  expect(row.points.filter((p) => p.value !== null)).toHaveLength(12);
+  expect(row.points.find((p) => p.year === 2023)?.value).toBe(8_972_900);
+  expect(row.points.find((p) => p.year === 2025)?.value).toBe(9_387_506);
+  expect(row.note).toContain("売上収益 − 調整後営業利益");
+  expect(row.reports).toEqual(hitachiAdjustedOperatingAnnual.reports);
+});

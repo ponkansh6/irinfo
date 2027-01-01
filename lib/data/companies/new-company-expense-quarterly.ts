@@ -1,4 +1,4 @@
-import { fy2024To2026Q2Chart, type QuarterlyChartMovingAverageSeries, type QuarterlyChartSeries } from "@/lib/data/quarterly";
+import { fy2024To2026Q2Chart, movingAverageAtPeriod, type QuarterlyChartMovingAverageSeries, type QuarterlyChartSeries } from "@/lib/data/quarterly";
 import type { SourceRef } from "@/lib/data/schema";
 import { fujitsuCumulativeRecords } from "./fujitsu-quarterly";
 import { hitachiCumulativeRecords } from "./hitachi-quarterly";
@@ -37,17 +37,28 @@ function buildExpense(slug: string, note: string, sources: readonly SourceRef[],
     chart: fy2024To2026Q2Chart, latestNote: fy2024To2026Q2Chart.latestNote, sources,
     points: display.map((point, index) => ({ ...point, value: values[index + 4] ?? null })),
   }));
-  const movingAverageSeries: QuarterlyChartMovingAverageSeries[] = inputs.map(({ key, label, values }) => ({
+  const averages = inputs.map(({ values }) => {
+    const history = new Map<string, number>();
+    periodIds.forEach((periodId, index) => {
+      const value = values[index];
+      if (value != null && Number.isFinite(value)) history.set(periodId, value);
+    });
+    return periodIds.slice(3).map((periodId) => movingAverageAtPeriod(history, periodId));
+  });
+  const movingAverageSeries: QuarterlyChartMovingAverageSeries[] = inputs.map(({ key, label }, item) => ({
     key: `${slug}-expense-${key}`, label, unit: "百万円",
-    points: display.map((point, index) => {
-      const window = values.slice(index + 1, index + 5);
-      const value = window.length === 4 && window.every((item) => item !== null)
-        ? window.reduce((sum, item) => sum + (item as number), 0) / 4
-        : null;
-      return { ...point, value };
-    }),
+    points: display.map((point, index) => ({ ...point, value: averages[item][index + 1] })),
   }));
-  return { series, movingAverageSeries };
+  // 企業ページより1期早い比較基準期も含め、負の寄与を費用の正額に戻す。
+  const comparisonExpenses = {
+    sources,
+    points: periodIds.slice(3).map((periodId, index) => {
+      const cost = averages[0][index];
+      const sga = averages[1][index];
+      return { periodId, value: cost == null || sga == null ? null : -cost - sga };
+    }),
+  };
+  return { series, movingAverageSeries, comparisonExpenses };
 }
 
 const sourcesOf = (records: readonly { source: SourceRef }[]) =>

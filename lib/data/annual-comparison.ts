@@ -3,6 +3,7 @@ import { companyPageEntries, type CompanyPageEntry } from "./companies/company-r
 import type { AnnualReportDetail, AnnualSeries } from "./quarterly";
 import type { AnnualMetricKey } from "./annual-metrics";
 import {
+  adjustedRoicBasis,
   annualComparisonLabels,
   isRatioKey,
   type AnnualComparisonKey,
@@ -74,11 +75,11 @@ function ratioSource(metric: RatioKey, entry: CompanyPageEntry): AnnualSource | 
   const inputs = annualRatioInputs[entry.slug];
   if (!inputs) return undefined;
   const financials = entry.earnings.annualFinancials;
-  const flowByEndingYear = (key: "operatingRevenue" | "operatingIncome" | "netIncomeAttributableToOwners") =>
-    new Map(financials[key].points.map((point) => [Number(point.periodId), point.value]));
-  const revenue = flowByEndingYear("operatingRevenue");
-  const income = flowByEndingYear("operatingIncome");
-  const attributable = flowByEndingYear("netIncomeAttributableToOwners");
+  const flowByEndingYear = (series: AnnualSeries) =>
+    new Map(series.points.map((point) => [Number(point.periodId), point.value]));
+  const adjusted = metric === "roic" && entry.slug === "hitachi" ? entry.earnings.adjustedOperatingAnnual : undefined;
+  const roicIncome = flowByEndingYear(adjusted ?? financials.operatingIncome);
+  const attributable = flowByEndingYear(financials.netIncomeAttributableToOwners);
   const investedCapital = (input: (typeof inputs)[number] | undefined) =>
     input && input.debt !== null && input.equity !== null ? input.debt + input.equity : null;
   const byYear = new Map<number, { label: string | null; value: number | null }>();
@@ -91,15 +92,16 @@ function ratioSource(metric: RatioKey, entry: CompanyPageEntry): AnnualSource | 
       });
     }
   }
-  inputs.forEach((input, index) => {
+  const byEndingYear = new Map(inputs.map((input) => [input.endingYear, input]));
+  inputs.forEach((input) => {
     const year = fiscalStartYear(String(input.endingYear), entry.fiscalStart);
     if (year < 2014) return;
     if (metric === "netProfitMargin") return;
     let value: number | null = null;
     if (metric === "roic") {
       value = roic({
-        operatingIncomeSum: income.get(input.endingYear) ?? null,
-        openingInvestedCapital: investedCapital(inputs[index - 1]),
+        operatingIncomeSum: roicIncome.get(input.endingYear) ?? null,
+        openingInvestedCapital: investedCapital(byEndingYear.get(input.endingYear - 1)),
         closingInvestedCapital: investedCapital(input),
       });
     } else {
@@ -114,11 +116,13 @@ function ratioSource(metric: RatioKey, entry: CompanyPageEntry): AnnualSource | 
     ...new Map([
       ...inputs.flatMap((input) => input.sources.map((source) => [source.label, source.url] as [string, string])),
       ...financials.reports,
+      ...(adjusted?.reports ?? []),
     ].map((report) => [report[1], report] as const)).values(),
   ];
   return {
     entry,
-    note: ratioDefinitionNotes[entry.slug] ?? "",
+    ...(adjusted ? { metricLabel: adjustedRoicBasis } : {}),
+    note: (adjusted ? "分子には会社公表の調整後営業利益を使用します。" : "") + (ratioDefinitionNotes[entry.slug] ?? ""),
     reports,
     byYear,
   };

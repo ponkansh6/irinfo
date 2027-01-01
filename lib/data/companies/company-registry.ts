@@ -34,13 +34,7 @@ import type {
   NonGaapOperatingIncome,
 } from "@/lib/data/quarterly";
 import type { SourceRef } from "@/lib/data/schema";
-import type {
-  KddiSegmentKey,
-  RakutenSegmentKey,
-  SegmentCompositionView,
-  SegmentKey,
-  SoftbankSegmentKey,
-} from "@/lib/data/segment-composition";
+import type { SegmentCompositionView } from "@/lib/data/segment-composition";
 import { nttCompany, nttEarningsSummary, nttPresentation } from "./ntt";
 import {
   nttQuarterlySeries,
@@ -191,6 +185,7 @@ export type CompanyPageEntry = {
   comparisonHistory?: () => {
     metrics: readonly QuarterlyMovingAverageSeries<string>[];
     cash: readonly FcfMovingAveragePoint<string>[];
+    operatingExpenses?: typeof hitachiExpense.comparisonExpenses;
     adjustedOperatingIncome?: {
       label: string;
       movingAverage: QuarterlyChartMovingAverageSeries<string>;
@@ -578,6 +573,7 @@ export const companyPageEntries: readonly CompanyPageEntry[] = [
         cash: data.comparisonFcf,
         ...(slug === "hitachi"
           ? {
+              operatingExpenses: hitachiExpense.comparisonExpenses,
               adjustedOperatingIncome: {
                 label: hitachiAdjustedOperatingComparison.movingAverageSeries[0].label,
                 movingAverage: hitachiAdjustedOperatingComparison.movingAverageSeries[0],

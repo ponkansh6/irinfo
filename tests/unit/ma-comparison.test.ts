@@ -283,15 +283,24 @@ it("日立の調整後営業利益を営業利益比較に1行だけ出す", () 
   expect(row.sources.some((source) => source.url.includes("hitachi"))).toBe(true);
   const without = comparison(companyPageEntries.filter((entry) => entry.slug !== "hitachi"));
   expect(without.some((r) => r.id === "hitachi:operatingIncome")).toBe(false);
-  // 調整後値は共通営業利益依存の営業費用差額・ROICに漏れない。
-  for (const id of ["hitachi:operatingExpenses", "hitachi:roic"]) {
-    const leaked = rows.find((r) => r.id === id);
-    expect(leaked?.points.every((point) => point?.value == null) ?? true, id).toBe(true);
-    expect(leaked?.base ?? null, id).toBeNull();
-  }
   // 他社の営業利益の基準値は日立追加で変わらない。
   for (const slug of ["ntt", "rakuten", "kddi", "softbank", "nec", "fujitsu"]) {
     expect(rows.find((r) => r.id === `${slug}:operatingIncome`)?.base, slug)
       .toBe(without.find((r) => r.id === `${slug}:operatingIncome`)?.base);
+  }
+});
+
+it("日立の営業費用は原価と販管費から基準期を含む11期を計算する", () => {
+  const expenses = comparison().filter((row) => row.id === "hitachi:operatingExpenses");
+  expect(expenses).toHaveLength(1);
+  const [row] = expenses;
+  expect(row.anchor).toBe("expense-quarterly-heading");
+  expect(row.points).toHaveLength(11);
+  expect(row.points[0]).toEqual({ value: 2_243_225, index: 100 });
+  expect(row.points[8]?.value).toBe(2_346_876.5);
+  expect(row.sources.some((source) => source.url.includes("2024_An.pdf"))).toBe(true);
+  const series = companyPageEntries.find((entry) => entry.slug === "hitachi")!.earnings.expenseQuarterlyMovingAverageSeries!;
+  for (const [i, point] of row.points.slice(1).entries()) {
+    expect(point?.value).toBe(-series[0].points[i].value! - series[1].points[i].value!);
   }
 });

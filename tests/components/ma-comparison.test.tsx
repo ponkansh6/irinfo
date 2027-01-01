@@ -679,3 +679,71 @@ it("日立の調整後営業利益を営業利益比較に定義差注記付き�
   fireEvent.click(maMetric("売上高・営業収益"));
   expect(within(panel).queryByRole("note", { name: "日立の指標注記" })).toBeNull();
 });
+
+it("日立の費用・概算ROICの算出条件を表示対象に合わせる", () => {
+  render(<Compare />);
+  openCompanies();
+  fireEvent.click(maMetric("営業費用"));
+  fireEvent.click(screen.getByRole("checkbox", { name: /日立製作所/ }));
+  const note = () => screen.queryByRole("note", { name: "日立の指標注記" });
+  expect(note()).toHaveTextContent("売上原価と販管費の合計");
+  expect(screen.getByRole("link", { name: /日立製作所.*営業費用/ })).toHaveAttribute("href", "/companies/hitachi#expense-quarterly-heading");
+  fireEvent.click(maMetric("ROIC（概算）"));
+  fireEvent.click(screen.getByRole("tab", { name: "指数比較" }));
+  expect(note()).toHaveTextContent("調整後営業利益");
+  fireEvent.click(screen.getByRole("checkbox", { name: /日立製作所/ }));
+  expect(note()).toBeNull();
+});
+
+it("前後の四半期を1回ずつ移動し、先頭と末尾では止まる", () => {
+  render(<Compare />);
+  const ref = screen.getByLabelText("参照期");
+  const prev = screen.getByRole("button", { name: "前の四半期" });
+  const next = screen.getByRole("button", { name: "次の四半期" });
+  expect(next).toBeDisabled();
+  fireEvent.click(prev);
+  expect(ref).toHaveValue("9");
+  fireEvent.click(next);
+  expect(ref).toHaveValue("10");
+  fireEvent.change(ref, { target: { value: "0" } });
+  expect(prev).toBeDisabled();
+  fireEvent.click(next);
+  expect(ref).toHaveValue("1");
+});
+
+it("全角の証券コードや英字略称で企業を絞り込める", () => {
+  render(<Compare />);
+  openCompanies();
+  const search = screen.getByRole("searchbox");
+  fireEvent.change(search, { target: { value: " ６５０１ " } });
+  expect(screen.getAllByRole("checkbox").map((item) => item.closest("label")?.textContent)).toEqual([expect.stringContaining("日立製作所")]);
+  fireEvent.change(search, { target: { value: "ＮＥＣ" } });
+  fireEvent.click(screen.getByRole("button", { name: "全追加" }));
+  expect(screen.getByRole("checkbox", { name: /日本電気/ })).toBeChecked();
+  expect(screen.getByRole("link", { name: /日本電気.*売上/ })).toBeInTheDocument();
+});
+
+it("指標シートを閉じてポインターの下に図が現れても参照期を動かさない", () => {
+  render(<Compare />);
+  const first = screen.getByRole("img").querySelector('rect[fill="transparent"]')!;
+  const ref = screen.getByLabelText("参照期");
+  fireEvent.pointerOver(first, { pointerType: "mouse" });
+  expect(ref).toHaveValue("10");
+  fireEvent.pointerMove(first, { pointerType: "mouse" });
+  expect(ref).toHaveValue("0");
+});
+
+it("指標を切り替えても企業の線種とマーカーが変わらない", () => {
+  render(<Compare />);
+  const styles = () => Array.from(screen.getByRole("img").querySelectorAll("path[stroke]"), (p) => [
+    p.getAttribute("stroke"),
+    p.getAttribute("stroke-dasharray"),
+    p.parentElement?.querySelector("path[transform]")?.getAttribute("d"),
+  ]);
+  const revenue = styles();
+  expect(revenue).toHaveLength(4);
+  fireEvent.click(maMetric("営業費用"));
+  expect(styles()).toEqual(revenue);
+  fireEvent.click(maMetric("ROIC（概算）"));
+  expect(styles()).toEqual(revenue);
+});

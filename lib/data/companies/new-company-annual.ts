@@ -1,3 +1,4 @@
+import { hitachiAdjustedOperatingAnnual } from "./hitachi-adjusted-annual";
 import { buildAnnualFinancialSeries, type AnnualFinancialInput, type CompanyAnnualFinancials } from "./annual-financials";
 
 const necReports: [string, string][] = [
@@ -31,14 +32,8 @@ export const necAnnualFinancials: CompanyAnnualFinancials = {
   ...buildAnnualFinancialSeries({ slug: "nec", endMonth: 3, inputs: necInputs, note: necNote, capexNote: "有形固定資産及び無形資産の取得支出。2015年3月期は有形資産の取得と売却が純額表示のため欠測。", reports: necReports, reportDetails: necDetails, retrievedAt: "2026-12-30", sourceName: "決算短信" }),
 };
 
-const hitachiReports: [string, string][] = [
-  ["2015・2016年3月期", "https://www.hitachi.com/content/dam/hitachi/global/ja_jp/press/articles/2016/05/0513/2015_An_00j_all.pdf"],
-  ["2017・2018年3月期", "https://www.hitachi.com/content/dam/hitachi/global/ja_jp/press/articles/2018/04/0427/2017_An.pdf"],
-  ["2019・2020年3月期", "https://www.hitachi.com/content/dam/hitachi/global/ja_jp/press/articles/2020/05/0529/2019_An.pdf"],
-  ["2021・2022年3月期", "https://www.hitachi.com/content/dam/hitachi/global/ja_jp/press/articles/2022/04/0428/2021_An.pdf"],
-  ["2023・2024年3月期", "https://www.hitachi.com/content/dam/hitachi/global/ja_jp/press/articles/2024/04/0426/2023_An.pdf"],
-  ["2025・2026年3月期", "https://www.hitachi.com/content/dam/hitachi/global/ja_jp/press/files/2026/04/0427/2025_An.pdf"],
-];
+// 売上収益と調整後営業利益は同一の短信6本の連結損益計算書から取得。
+const hitachiReports = hitachiAdjustedOperatingAnnual.reports;
 const hitachiRows: readonly [number, number, number, number][] = [
   [2015, 9774930, 217482, 358141 + 128808], [2016, 10034305, 172155, 369494 + 116438],
   [2017, 9162264, 231261, 316116 + 101034], [2018, 9368614, 362988, 349388 + 90924],
@@ -50,9 +45,19 @@ const hitachiRows: readonly [number, number, number, number][] = [
 const hitachiInputs: AnnualFinancialInput[] = hitachiRows.map(([year, revenue, attributableProfit, capex]) => ({ periodId: String(year), revenue, income: null, attributableProfit, capex }));
 const hitachiNote = "IFRS連結。日立は売上収益から売上原価と販売費及び一般管理費を引いた額を調整後営業利益として公表しています。";
 const hitachiDetails = hitachiReports.map(([label, url]) => ({ label, url, retrievedAt: "2026-12-30", periods: label, tableName: "連結損益計算書・連結キャッシュ・フロー計算書" }));
+const hitachiSeries = buildAnnualFinancialSeries({ slug: "hitachi", endMonth: 3, inputs: hitachiInputs, note: hitachiNote, capexNote: "有形固定資産及び無形資産の取得支出。賃貸資産の取得は含まない。", reports: hitachiReports, reportDetails: hitachiDetails, retrievedAt: "2026-12-30", sourceName: "決算短信" });
+const adjustedByYear = new Map(hitachiAdjustedOperatingAnnual.points.map((p) => [p.periodId, p.value]));
 export const hitachiAnnualFinancials: CompanyAnnualFinancials = {
   slug: "hitachi", revenueLabel: "売上収益", incomeLabel: "営業利益", note: hitachiNote, retrievedAt: "2026-12-30", sourceName: "決算短信", reports: hitachiReports, reportDetails: hitachiDetails,
-  ...buildAnnualFinancialSeries({ slug: "hitachi", endMonth: 3, inputs: hitachiInputs, note: hitachiNote, capexNote: "有形固定資産及び無形資産の取得支出。賃貸資産の取得は含まない。", reports: hitachiReports, reportDetails: hitachiDetails, retrievedAt: "2026-12-30", sourceName: "決算短信" }),
+  ...hitachiSeries,
+  operatingExpenses: {
+    ...hitachiSeries.operatingExpenses,
+    note: "売上収益 − 調整後営業利益で算出した売上原価と販売費及び一般管理費の合計です。その他の収益・費用は含みません。",
+    points: hitachiSeries.operatingRevenue.points.map(({ periodId, label, value }) => {
+      const adjusted = adjustedByYear.get(periodId);
+      return { periodId, label, value: value == null || adjusted == null ? null : value - adjusted };
+    }),
+  },
 };
 
 const fujitsuReports: [string, string][] = [

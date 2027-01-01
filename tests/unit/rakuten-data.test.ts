@@ -67,7 +67,7 @@ describe("rakutenEarningsSummary", () => {
       value: 89_924,
       unit: "百万円",
     });
-    expect(byKey.get("operatingIncome")?.previousValue).toBeUndefined();
+    expect(byKey.get("operatingIncome")).toMatchObject({ previousValue: 1_346, yoyPercent: null });
     expect(byKey.get("pretaxIncome")).toMatchObject({
       label: "税引前四半期利益",
       value: 19_188,
@@ -78,7 +78,7 @@ describe("rakutenEarningsSummary", () => {
       value: -73_638,
       unit: "百万円",
     });
-    expect(byKey.get("netIncomeAttributableToOwners")?.previousValue).toBeUndefined();
+    expect(byKey.get("netIncomeAttributableToOwners")).toMatchObject({ previousValue: -151_294, yoyPercent: null });
     expect(byKey.get("basicEarningsPerShare")).toMatchObject({
       label: "基本的1株当たり四半期純損失",
       value: -33.81,

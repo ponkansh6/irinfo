@@ -10,13 +10,19 @@ export function formatMetricValue({ value, unit }: Pick<FinancialMetric, "value"
     : `${amount.format(value)}${unit}`;
 }
 
-export function YearChange({ percent }: { percent?: number | null }) {
-  if (percent == null) return <>—</>;
-  const direction = percent > 0 ? "up" : percent < 0 ? "down" : "flat";
+type ChangeMetric = Pick<FinancialMetric, "value" | "previousValue" | "yoyPercent" | "unit">;
+
+export function YearChange({ metric }: { metric?: ChangeMetric }) {
+  if (metric?.value == null) return <>—</>;
+  const { value, previousValue, yoyPercent, unit } = metric;
+  const delta = yoyPercent === null && previousValue != null && unit !== "%" ? value - previousValue : null;
+  const change = yoyPercent ?? delta;
+  if (change == null) return <>—</>;
+  const direction = change > 0 ? "up" : change < 0 ? "down" : "flat";
   return (
-    <span className={styles[direction]}>
-      {percent > 0 ? "↑ " : percent < 0 ? "↓ " : "± "}
-      {Math.abs(percent).toFixed(1)}%
+    <span className={styles[direction]} title={delta != null ? "前年同期との差額" : undefined}>
+      {change > 0 ? "↑ " : change < 0 ? "↓ " : "± "}
+      {delta != null ? formatMetricValue({ value: Math.abs(delta), unit }) : `${Math.abs(change).toFixed(1)}%`}
     </span>
   );
 }

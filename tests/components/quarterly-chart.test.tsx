@@ -403,3 +403,26 @@ describe("事業概要注釈", () => {
     expect(screen.queryByText("事業内容・主な構成企業")).toBeNull();
   });
 });
+
+it("初めから画面内にあるグラフは再生待ちにせず、画面外のグラフだけ進入時に動かす", () => {
+  const observers: IntersectionObserverCallback[] = [];
+  vi.stubGlobal("IntersectionObserver", class {
+    constructor(callback: IntersectionObserverCallback) { observers.push(callback); }
+    observe() {}
+    disconnect() {}
+  });
+  try {
+    const { container } = render(<><QuarterlyChart series={revenue} /><QuarterlyChart series={revenue} /></>);
+    const [visible, below] = container.querySelectorAll("svg");
+    const notify = (i: number, isIntersecting: boolean) =>
+      observers[i]([{ isIntersecting } as IntersectionObserverEntry], {} as IntersectionObserver);
+    notify(0, true);
+    notify(1, false);
+    expect(visible).not.toHaveAttribute("data-chart-visible");
+    expect(below).not.toHaveAttribute("data-chart-visible");
+    notify(1, true);
+    expect(below).toHaveAttribute("data-chart-visible", "true");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

@@ -81,9 +81,10 @@ export const earningsSummarySchema = z
     (summary) =>
       summary.metrics.every(
         (metric) =>
-          metric.previousValue == null || typeof metric.yoyPercent === "number",
+          metric.previousValue == null || typeof metric.yoyPercent === "number" ||
+          (metric.yoyPercent === null && metric.value != null && metric.unit !== "%"),
       ),
-    { message: "前年同期値がある指標には前年比が必要です" },
+    { message: "前年同期値がある指標には前年比を指定し、金額の増減率が非公表なら null を明示してください" },
   );
 
 export const presentationPointSchema = provenanceSchema.extend({

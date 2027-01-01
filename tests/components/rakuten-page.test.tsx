@@ -17,6 +17,9 @@ describe("CompanyPage（楽天）", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("楽天グループ株式会社");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("2026年12月期 第3四半期");
     expect(container.textContent).toContain("証券コード: 4755");
+    const snapshot = screen.getByRole("region", { name: "業績サマリー" });
+    expect(snapshot).toHaveTextContent("↑ 885.8億円");
+    expect(snapshot).toHaveTextContent("↑ 776.6億円");
     const navigation = screen.getByRole("navigation", { name: "ページ内目次" });
     expect(within(navigation).getByRole("link", { name: "投下資本" })).toHaveAttribute(
       "href",

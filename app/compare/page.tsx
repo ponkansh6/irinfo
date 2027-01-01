@@ -20,7 +20,12 @@ export default function Compare() {
       <ComparisonView
         rows={comparison()}
         annual={Object.fromEntries(
-          annualComparisonKeys.map((key) => [key, annualComparison(key)]),
+          annualComparisonKeys.map((key) => {
+            const data = annualComparison(key);
+            // 出典リンクは reports を使う。検証用の詳細メタデータはサーバーに残す。
+            const rows = data.rows.map(({ reportDetails: _details, ...row }) => row);
+            return [key, { ...data, rows }];
+          }),
         ) as Record<AnnualComparisonKey, ReturnType<typeof annualComparison>>}
       />
     </PageFrame>

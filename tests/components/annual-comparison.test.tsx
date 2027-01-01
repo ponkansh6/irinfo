@@ -298,7 +298,7 @@ it("keeps scale line short and puts explanation in closed details at the end", (
   const summary = screen.getAllByText("比較対象について").at(-1)!;
   const details = summary.closest("details")!;
   expect(details.open).toBe(false);
-  expect(details).toHaveTextContent("年度は期首の年です。3月決算の3社は4月〜翌3月、楽天は1〜12月です。");
+  expect(details).toHaveTextContent("年度は期首の年です。3月決算の企業は4月〜翌3月、楽天は1〜12月です。");
   expect(details).toHaveTextContent("人件費は正の金額で表示し");
   expect(details).toHaveTextContent("2015年度＝100。各社の人件費が基準年度から10%増えると指数110");
   fireEvent.click(summary);
@@ -596,4 +596,22 @@ it("長期でも日立の調整後営業利益を定義差注記付きで出し�
   expect(within(panel).getAllByRole("rowheader", { name: /日立製作所（調整後営業利益）/ }).length).toBeGreaterThanOrEqual(1);
   fireEvent.click(annualMetric("売上高・営業収益"));
   expect(within(panel).queryByRole("note", { name: "日立の指標注記" })).toBeNull();
+});
+
+it("前後の年度に移動して日立の費用と概算ROICの定義を確認できる", () => {
+  render(<Compare />);
+  fireEvent.click(screen.getByRole("radio", { name: "長期比較" }));
+  fireEvent.click(annualMetric("営業費用"));
+  const panel = within(annualRegion());
+  const next = panel.getByRole("button", { name: "次の年度" });
+  expect(next).toBeDisabled();
+  fireEvent.click(panel.getByRole("button", { name: "前の年度" }));
+  expect(panel.getByLabelText("参照年度")).toHaveValue("2024");
+  fireEvent.click(next);
+  expect(panel.getByLabelText("参照年度")).toHaveValue("2025");
+  expect(panel.getByRole("note", { name: "日立の指標注記" })).toHaveTextContent("売上原価と販管費の合計");
+  fireEvent.click(annualMetric("ROIC（概算）"));
+  expect(panel.getByRole("note", { name: "日立の指標注記" })).toHaveTextContent("調整後営業利益");
+  fireEvent.click(annualMetric("人件費"));
+  expect(panel.queryByRole("note", { name: "日立の指標注記" })).toBeNull();
 });
