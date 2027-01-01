@@ -15,6 +15,11 @@ export type PickerCompany = {
 
 const shortName = (name: string) => name.replace("株式会社", "");
 
+const groups = [
+  { label: "通信4社のみ", slugs: ["ntt", "rakuten", "kddi", "softbank"] },
+  { label: "日立・NEC・富士通のみ", slugs: ["hitachi", "nec", "fujitsu"] },
+];
+
 export default function CompanyPicker({
   idPrefix,
   compact,
@@ -25,6 +30,7 @@ export default function CompanyPicker({
   onQueryChange,
   onToggle,
   onToggleAll,
+  onReplace,
   unavailableNames = [],
 }: {
   idPrefix: string;
@@ -36,6 +42,7 @@ export default function CompanyPicker({
   onQueryChange: (query: string) => void;
   onToggle: (slug: string, checked: boolean) => void;
   onToggleAll: (visibleSlugs: string[], allChecked: boolean) => void;
+  onReplace: (slugs: string[]) => void;
   unavailableNames?: readonly string[];
 }) {
   const sheet = useRef<HTMLDialogElement>(null);
@@ -47,43 +54,71 @@ export default function CompanyPicker({
   const allChecked = choices.length > 0 && choices.every((c) => selectedSlugs.includes(c.slug));
   const anyChecked = choices.some((c) => selectedSlugs.includes(c.slug));
   const label = `企業を選ぶ（${selectedCount}社）`;
+  const presets = term ? [] : groups.filter(({ slugs }) =>
+    slugs.every((slug) => companies.some((company) => company.slug === slug)),
+  );
+  const visibleSlugs = choices.map((company) => company.slug);
   const options = (
     <div className={s.options}>
-      <label className={s.search}>
-        企業名・証券コード
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => onQueryChange(e.target.value)}
-        />
-      </label>
+      <div className={s.pickerTools}>
+        <label className={s.search}>
+          企業名・証券コード
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => onQueryChange(e.target.value)}
+          />
+        </label>
+        {choices.length > 0 && (
+          <div className={s.bulk}>
+            <button type="button" disabled={allChecked} onClick={() => onToggleAll(visibleSlugs, false)}>
+              全追加
+            </button>
+            <button type="button" disabled={!anyChecked} onClick={() => onToggleAll(visibleSlugs, true)}>
+              全削除
+            </button>
+          </div>
+        )}
+        {presets.length > 0 && (
+          <div className={s.presets}>
+            {presets.map(({ label, slugs }) => (
+              <button key={label} type="button" onClick={() => onReplace(slugs)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
       {unavailableNames.length > 0 && (
         <p>{unavailableNames.join("、")}はこの指標で比較できません。</p>
       )}
-      {choices.length ? (
-        <>
-          {anyChecked && <button type="button" onClick={() => onToggleAll(choices.map((c) => c.slug), true)}>全削除</button>}
-          {!allChecked && <button type="button" onClick={() => onToggleAll(choices.map((c) => c.slug), false)}>全追加</button>}
-        </>
-      ) : (
-        <p>該当する企業がありません</p>
-      )}
-      {query.trim() && choices.length > 0 && (
-        <small>検索結果の{choices.length}社が対象</small>
-      )}
-      {choices.map((company) => (
-        <label key={company.slug} style={{ color: company.color }}>
-          <input
-            type="checkbox"
-            style={{ accentColor: company.color }}
-            checked={selectedSlugs.includes(company.slug)}
-            onChange={(e) => onToggle(company.slug, e.target.checked)}
-          />{" "}
-          <Swatch row={company} />{" "}
-          {compact ? shortName(company.name) : company.name}
-          {company.actualOnly ? "（実数比較のみ）" : ""}
-        </label>
-      ))}
+      <div role="status" aria-label="企業の検索結果" className={s.searchStatus}>
+        {!choices.length ? "該当する企業がありません" : term && `検索結果の${choices.length}社が対象`}
+      </div>
+      <div className={s.companyGrid}>
+        {choices.map((company) => {
+          const codeId = `${idPrefix}-ticker-${company.slug}`;
+          return (
+            <label key={company.slug} style={{ color: company.color }}>
+              <input
+                type="checkbox"
+                style={{ accentColor: company.color }}
+                checked={selectedSlugs.includes(company.slug)}
+                aria-describedby={company.ticker ? codeId : undefined}
+                onChange={(e) => onToggle(company.slug, e.target.checked)}
+              />
+              <span>
+                {compact ? shortName(company.name) : company.name}
+                <span className={s.companyMeta}>
+                  <Swatch row={company} />
+                  {company.ticker && <span id={codeId} aria-hidden="true">{company.ticker}</span>}
+                </span>
+                {company.actualOnly && <small>（実数比較のみ）</small>}
+              </span>
+            </label>
+          );
+        })}
+      </div>
     </div>
   );
   if (compact) {

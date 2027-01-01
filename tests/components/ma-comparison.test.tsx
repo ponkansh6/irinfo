@@ -138,7 +138,7 @@ it("restores eligible companies on switching back, excluding manually removed co
   render(<Compare />);
   openCompanies();
   fireEvent.click(screen.getByRole("tab", { name: "指数比較" }));
-  fireEvent.click(screen.getByLabelText("KDDI株式会社"));
+  fireEvent.click(screen.getByRole("checkbox", { name: "KDDI株式会社" }));
   fireEvent.click(maMetric("営業利益"));
   expect(screen.getByRole("img")).not.toHaveAccessibleName(/楽天|KDDI/);
   fireEvent.click(maMetric("売上高・営業収益"));
@@ -203,7 +203,7 @@ it("keeps company colors across metric switches and back", () => {
 it("limits bulk changes to search results and clears unavailable companies on full removal", () => {
   render(<Compare />);
   openCompanies();
-  fireEvent.click(screen.getByLabelText("KDDI株式会社"));
+  fireEvent.click(screen.getByRole("checkbox", { name: "KDDI株式会社" }));
   const search = screen.getByLabelText("企業名・証券コード");
   fireEvent.change(search, { target: { value: "9433" } });
   fireEvent.click(screen.getByText("全追加"));
@@ -411,7 +411,7 @@ it("restores actual-only profits unless manually removed", () => {
   tab("指数比較");
   expect(screen.getByRole("img")).not.toHaveAccessibleName(/楽天/);
   tab("実数比較");
-  fireEvent.click(screen.getByLabelText("楽天グループ株式会社"));
+  fireEvent.click(screen.getByRole("checkbox", { name: "楽天グループ株式会社" }));
   tab("指数比較");
   tab("実数比較");
   expect(screen.getByRole("img")).not.toHaveAccessibleName(/楽天/);
@@ -746,4 +746,45 @@ it("指標を切り替えても企業の線種とマーカーが変わらない"
   expect(styles()).toEqual(revenue);
   fireEvent.click(maMetric("ROIC（概算）"));
   expect(styles()).toEqual(revenue);
+});
+
+it("スマホで日立・NEC・富士通に切り替えて参照期と個別選択を維持できる", () => {
+  stubCompact();
+  try {
+    render(<Compare />);
+    const region = maRegion();
+    mockDialogs(region);
+    fireEvent.change(screen.getByLabelText("参照期"), { target: { value: "1" } });
+    const opener = screen.getByRole("button", { name: "企業を選ぶ（4社）" });
+    fireEvent.click(opener);
+    const picker = within(screen.getByRole("dialog", { name: "企業を選ぶ" }));
+    fireEvent.click(picker.getByRole("button", { name: "日立・NEC・富士通のみ" }));
+    expect(picker.getAllByRole("checkbox", { checked: true })).toHaveLength(3);
+    for (const [name, code] of [["日立製作所", "6501"], ["日本電気", "6701"], ["富士通", "6702"]]) {
+      const box = picker.getByRole("checkbox", { name });
+      expect(box).toBeChecked();
+      expect(box).toHaveAccessibleDescription(code);
+    }
+    fireEvent.click(picker.getByRole("checkbox", { name: "NTT" }));
+    fireEvent.click(picker.getByRole("button", { name: "完了（4社）" }));
+    expect(opener).toHaveFocus();
+    expect(screen.getByLabelText("参照期")).toHaveValue("1");
+    expect(screen.getByRole("img")).toHaveAccessibleName(/NTT.*日立製作所.*日本電気.*富士通/);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("一部の企業に系列がないときはその組を隠し、組の切替で以前の選択を残さない", () => {
+  const rows = comparison().filter((row) => !(row.slug === "nec" && row.key === "operatingIncome"));
+  render(<Panel rows={rows} />);
+  openCompanies();
+  fireEvent.click(screen.getByRole("button", { name: "日立・NEC・富士通のみ" }));
+  fireEvent.click(maMetric("営業利益"));
+  expect(screen.queryByRole("button", { name: "日立・NEC・富士通のみ" })).toBeNull();
+  expect(screen.getByText(/日本電気はこの指標で比較できません/)).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "通信4社のみ" }));
+  fireEvent.click(maMetric("売上高・営業収益"));
+  expect(screen.getAllByRole("checkbox", { checked: true })).toHaveLength(4);
+  expect(screen.getByRole("checkbox", { name: "日本電気株式会社" })).not.toBeChecked();
 });

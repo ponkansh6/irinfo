@@ -91,7 +91,7 @@ export default function AnnualPanel({ datasets }: { datasets: Record<AnnualCompa
     />
   );
   const companyPicker = (
-  <CompanyPicker
+    <CompanyPicker
       idPrefix="annual"
       compact={compact}
       companies={styled.map((r) => ({
@@ -111,7 +111,8 @@ export default function AnnualPanel({ datasets }: { datasets: Record<AnnualCompa
         setSelectedSlugs(checked ? [...new Set([...selectedSlugs, slug])] : selectedSlugs.filter((s2) => s2 !== slug))
       }
       onToggleAll={toggleAll}
-      />
+      onReplace={setSelectedSlugs}
+    />
   );
   const tablist = (
     <>

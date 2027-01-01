@@ -615,3 +615,24 @@ it("前後の年度に移動して日立の費用と概算ROICの定義を確認
   fireEvent.click(annualMetric("人件費"));
   expect(panel.queryByRole("note", { name: "日立の指標注記" })).toBeNull();
 });
+
+it("長期比較で企業の組を切り替え、検索中は結果だけを操作できる", () => {
+  render(<Compare />);
+  fireEvent.click(screen.getByRole("radio", { name: "長期比較" }));
+  const view = within(annualRegion());
+  fireEvent.click(view.getByText("企業を選ぶ（7社）"));
+  expect(view.getByRole("button", { name: "全追加" })).toBeDisabled();
+  fireEvent.click(view.getByRole("button", { name: "日立・NEC・富士通のみ" }));
+  expect(view.getAllByRole("checkbox", { checked: true })).toHaveLength(3);
+  expect(view.getByRole("img")).toHaveAccessibleName(/日立製作所.*日本電気.*富士通/);
+  const search = view.getByRole("searchbox");
+  fireEvent.change(search, { target: { value: "ＮＥＣ" } });
+  expect(view.queryByRole("button", { name: /社のみ|富士通のみ/ })).toBeNull();
+  expect(view.getByRole("status", { name: "企業の検索結果" })).toHaveTextContent("検索結果の1社が対象");
+  fireEvent.click(view.getByRole("button", { name: "全削除" }));
+  expect(view.getByRole("button", { name: "全削除" })).toBeDisabled();
+  fireEvent.change(search, { target: { value: "" } });
+  expect(view.getAllByRole("checkbox", { checked: true })).toHaveLength(2);
+  fireEvent.click(view.getByRole("button", { name: "通信4社のみ" }));
+  expect(view.getByRole("img")).toHaveAccessibleName(/NTT.*楽天.*KDDI.*ソフトバンク/);
+});

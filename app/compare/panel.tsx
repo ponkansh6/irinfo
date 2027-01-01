@@ -152,6 +152,10 @@ export default function Panel({ rows }: { rows: Row[] }) {
       onQueryChange={search}
       onToggle={toggleCompany}
       onToggleAll={toggleAll}
+      onReplace={(slugs) => {
+        set(metricRows.filter((row) => slugs.includes(row.slug)).map((row) => row.id));
+        setUnavailable([]);
+      }}
       unavailableNames={excludedNames}
     />
   );
